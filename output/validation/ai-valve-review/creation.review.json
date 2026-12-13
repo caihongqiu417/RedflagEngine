@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "title": "恢复操作员行走速度并放大阀门提示",
+  "intent": "Valve · 两局按 valve.json 复测。",
+  "systems": [
+    {
+      "name": "assets/scenes/Valve.redflag",
+      "change": "102 / WalkSpeed  0.0 → 2.0 m/s（场景版本已核对）"
+    },
+    {
+      "name": "assets/ui/panel.yaml",
+      "change": "prompt / Font  12 → 26 px（随提案修改，需另查运行效果）"
+    }
+  ],
+  "steps": [
+    {
+      "action": "修改前 · 20261213T195832Z-ee65f455f3",
+      "expect": "第一次移动操作的位移为 0.00 米。valve_open 发生 0 次。发现 2 项问题，首项为移动距离不足（第 17 至 296 帧）。"
+    },
+    {
+      "action": "修改后 · 20261213T195837Z-c0b0748b06",
+      "expect": "第一次移动操作的位移为 1.25 米。valve_open 发生 1 次。满足本次配置中的检查条件。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修改前 · 试玩评测",
+      "file": "baseline.json",
+      "sha256": "b819d9a9c62016d805265061e9a7b548ecf49ccd8d64265871263b0270a654be"
+    },
+    {
+      "label": "修改前 · 第 637 至 646 帧",
+      "file": "baseline.jpg",
+      "sha256": "68ddb667501e9f0a3497102b29749fc94608ea0c2d747f8174e8aff90e5f1e55"
+    },
+    {
+      "label": "修改后 · 试玩评测",
+      "file": "session.json",
+      "sha256": "ca8eeb4b02dd465c39b5179ae81492338aa2915a08a973d8a7f874ebb4546cb1"
+    },
+    {
+      "label": "修改后 · 第 656 至 666 帧",
+      "file": "session.jpg",
+      "sha256": "860c3c76ae6c0c46d868a5f24504c85cec43198ba34ebd60f7d5585f06d58f2e"
+    }
+  ]
+}

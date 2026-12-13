@@ -5,7 +5,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from PIL import Image
 
 from project import ENGINE, PROJECT
@@ -75,7 +75,28 @@ def inspect_review(folder, record, seal):
 
 def publish(project, case, record):
     folder = directory(project, case)
-    checked = inspect_review(folder, record, True)
+    if isinstance(record, dict) and set(record) == {"playtest"}:
+        from playtest_review import collect
+
+        # 两局的回执和画面一起就绪后，Forge 才能发现这个案例。
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=folder.parent) as work:
+            stage = Path(work) / "review"
+            stage.mkdir()
+            checked = inspect_review(stage, collect(project, stage, record["playtest"]), True)
+            if folder.exists():
+                if read(project, case) != checked:
+                    raise ValueError("这个案例已有其他内容，请换一个案例名。")
+            else:
+                save_manifest(stage, checked)
+                stage.rename(folder)
+    else:
+        checked = inspect_review(folder, record, True)
+        save_manifest(folder, checked)
+    return {"case":case, "file":MANIFEST, "title":checked["title"], "evidence":len(checked["evidence"])}
+
+
+def save_manifest(folder, checked):
     # 所有证据都已读到后才换文件，Forge 重新读取时只会看到一份完整记录。
     with NamedTemporaryFile(mode="w", encoding="utf8", dir=folder, delete=False) as stream:
         temporary = Path(stream.name)
@@ -85,7 +106,6 @@ def publish(project, case, record):
         os.replace(temporary, folder / MANIFEST)
     finally:
         temporary.unlink(missing_ok=True)
-    return {"case":case, "file":MANIFEST, "title":checked["title"], "evidence":len(checked["evidence"])}
 
 
 def read(project, case):

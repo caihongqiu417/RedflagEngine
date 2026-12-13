@@ -1,0 +1,221 @@
+{
+  "change": "a8d846bf5933472098634ab2d5dfcd7c",
+  "operations": [
+    {
+      "asset": "assets/scenes/Valve.redflag",
+      "field": [
+        "Entities",
+        {
+          "Entity": "102"
+        },
+        "ScriptComponent",
+        "ScriptFields",
+        {
+          "Name": "WalkSpeed"
+        },
+        "Value"
+      ],
+      "before": 0.0,
+      "after": 2.0,
+      "script": "Workshop.Operator",
+      "script_type": "Float"
+    },
+    {
+      "asset": "assets/ui/panel.yaml",
+      "field": [
+        "Elements",
+        {
+          "Text": "prompt"
+        },
+        "Font"
+      ],
+      "before": 12,
+      "after": 26
+    }
+  ],
+  "scene": "assets/scenes/Valve.redflag",
+  "scene_sha256": "97df5f349efdc4462a529f21723e5bc073e6040cd0ebce04c87eb36526559208",
+  "profile": "valve.json",
+  "rules": {
+    "actor": "102",
+    "actions": {
+      "walk": {
+        "key": "W",
+        "seconds": 1.0,
+        "description": "向阀门走。操作员的 X 小于 0.75 时需要先走过去。"
+      },
+      "open": {
+        "key": "E",
+        "seconds": 0.18,
+        "description": "打开阀门。操作员 X 达到 0.75 米时能够到阀门。"
+      },
+      "retreat": {
+        "key": "S",
+        "seconds": 0.5,
+        "description": "离开阀门，向入口退回。"
+      }
+    },
+    "finish_events": [
+      "valve_open"
+    ],
+    "checks": {
+      "movement": {
+        "walk": {
+          "min_m": 0.15,
+          "until_event": "at_panel"
+        }
+      },
+      "transitions": [
+        {
+          "from": "at_panel",
+          "to": "valve_open",
+          "entity": "102",
+          "within_s": 30
+        }
+      ],
+      "required_channels": [
+        "state",
+        "image",
+        "input",
+        "performance"
+      ]
+    },
+    "editable": {
+      "walk_speed": {
+        "asset": "assets/scenes/Valve.redflag",
+        "field": [
+          "Entities",
+          {
+            "Entity": "102"
+          },
+          "ScriptComponent",
+          "ScriptFields",
+          {
+            "Name": "WalkSpeed"
+          },
+          "Value"
+        ],
+        "unit": "m/s",
+        "range": [
+          0,
+          4
+        ]
+      },
+      "prompt_font": {
+        "asset": "assets/ui/panel.yaml",
+        "field": [
+          "Elements",
+          {
+            "Text": "prompt"
+          },
+          "Font"
+        ],
+        "unit": "px",
+        "range": [
+          10,
+          48
+        ]
+      }
+    }
+  },
+  "assessment": {
+    "session": "20261213T195832Z-ee65f455f3",
+    "actor": "102",
+    "from": 1,
+    "to": 669,
+    "status": "stopped",
+    "verdict": "findings",
+    "channels": {
+      "state": 669,
+      "input": 3,
+      "event": 12,
+      "image": 6,
+      "audio": 0,
+      "performance": 669
+    },
+    "events": {
+      "play": 1,
+      "frame_cost": 11
+    },
+    "frame_ms": {
+      "p50": 4.164100158959627,
+      "p95": 5.844300147145987,
+      "p99": 9.75439976900816
+    },
+    "audio_events": {},
+    "screens": [
+      {
+        "seq": 24,
+        "seq_end": 35,
+        "file": "images/000000024.jpg",
+        "mean_luma": 0.1841,
+        "change": null
+      },
+      {
+        "seq": 150,
+        "seq_end": 160,
+        "file": "images/000000150.jpg",
+        "mean_luma": 0.1841,
+        "change": 0.0
+      },
+      {
+        "seq": 273,
+        "seq_end": 281,
+        "file": "images/000000273.jpg",
+        "mean_luma": 0.1841,
+        "change": 0.0
+      },
+      {
+        "seq": 391,
+        "seq_end": 401,
+        "file": "images/000000391.jpg",
+        "mean_luma": 0.1841,
+        "change": 0.0
+      },
+      {
+        "seq": 515,
+        "seq_end": 523,
+        "file": "images/000000515.jpg",
+        "mean_luma": 0.1841,
+        "change": 0.0
+      },
+      {
+        "seq": 637,
+        "seq_end": 646,
+        "file": "images/000000637.jpg",
+        "mean_luma": 0.1841,
+        "change": 0.0
+      }
+    ],
+    "speech": [],
+    "travel_m": 0.0,
+    "measured_moves_m": [
+      0.0
+    ],
+    "rejected_inputs": [],
+    "redundant_inputs": [],
+    "feedback": [],
+    "findings": [
+      {
+        "kind": "no_progress",
+        "start": 17,
+        "end": 296,
+        "action": "walk",
+        "metres": 0.0,
+        "minimum_m": 0.15
+      },
+      {
+        "kind": "transition_not_observed",
+        "start": 1,
+        "end": 669,
+        "rule": {
+          "from": "at_panel",
+          "to": "valve_open",
+          "entity": "102",
+          "within_s": 30
+        }
+      }
+    ]
+  },
+  "exe_sha256": "6023cfdeecd8752778c2d5e16d75de37aba67ec3f86bd148a5c4133c518a299a"
+}

@@ -404,7 +404,9 @@ def get_creation_review(case: str) -> dict[str, object]:
 
 @app.tool()
 def publish_creation_review(case: str, description: dict[str, object]) -> dict[str, object]:
-    """收集当前项目验证目录中的真实文件，写出供人复查的记录。复测步骤是给作者阅读的文字。"""
+    """将文件整理成 Forge 创作审查记录。比较一次场景修改时，description 传
+    {"playtest":{"change":"修改编号","baseline":"原局","session":"复测局","profile":"配置文件名"}}。
+    也可以在案例目录准备好证据并传入 title、intent、systems、steps 和 evidence。"""
     try:
         return creation_reviews.publish(FORGE, case, description)
     except (OSError, ValueError) as error:

@@ -34,6 +34,38 @@
 
 维修间这份记录从两个文件各取了一项。操作员的速度由 0 恢复为每秒 2 米，界面字号由 12 调为 26 像素。点「撤销这次修改」后能回到造成问题的数值，再次应用即可重新试玩。
 
+## 从一笔修改找到前后两局
+
+　　在 Forge 打开「窗口 → 创作审查 → 创作记录」，点「重新核对」，选择「恢复操作员行走速度并放大阀门提示」。这个案例来自独立的维修间项目。第一局按下 W 后，操作员在第 17 到 296 帧之间移动了 0 米。第二局把速度恢复到每秒 2 米，操作员走了 1.25 米，按 E 后游戏记下一次开阀事件。两局都使用 Windows Release 版、Vulkan 和 896 × 504 的内部画幅。外部 Agent 通过 MCP 发出操作，游戏写下逐帧结果。[修改前的评测](../output/validation/ai-valve-review/baseline.json) · [修改后的评测](../output/validation/ai-valve-review/session.json)
+
+![Forge 实拍，操作员的速度、提示字号和两次试玩的位移](../output/validation/ai-valve-review/steps.png)
+
+　　点「图片」能看到两局最后采集到的画面。蓝绿色的是操作员，橙色的是阀门。图上方的帧号表示采集画面所花的时间范围。想知道玩家什么时候按下按键，可以在原项目的「试玩回放」里按编号选这一局，回到对应帧。随仓库提供的案例包含评测和两张画面，完整回放保存在录制项目的 `captures/playtests`。
+
+![Forge 实拍，维修间两次试玩结束前的画面](../output/validation/ai-valve-review/images.png)
+
+　　让自己的 Agent 做同样的对照时，先用 `begin_playtest` 记录原局。通过 `propose_asset_change` 提出修改，记下修改编号，应用后重新开局。两局都结束后，把下面的示例编号替换成实际回执，作为 `publish_creation_review` 的参数。场景修改和界面调整可以放进同一笔提案。[MCP 入口](../scripts/redflag_mcp/server.py) · [核对两局记录的 collect 函数](../scripts/redflag_mcp/playtest_review.py)
+
+```json
+{
+  "case": "room-walk-01",
+  "description": {
+    "playtest": {
+      "change": "修改编号",
+      "baseline": "原局编号",
+      "session": "复测局编号",
+      "profile": "valve.json"
+    }
+  }
+}
+```
+
+　　发布时，工具逐一核对两次开局时的场景文件和应用时保存的前后版本，再用同一份试玩配置重新评测。填反编号、场景无关、只改了界面或录制仍在进行时，工具会指出缺少的条件。字号等独立资产随提案列出，仍需看实际画面确认。已有案例的内容有变化时，请给这次复测换一个名字。撤销资产后，已经发布的对照仍可打开。
+
+　　第二次验证在维修站副本中进行。把玩家胶囊半径从 0.35 米改为 0.36 米，等开场加载结束再按 W。两局分别走了 3.17 米和 3.14 米，都通过了起步检查。这次只验证能否起步，门洞宽度和贴墙动作需要另外复测。撤销后，维修间和维修站本次修改过的三个文件都与各自原件逐字节一致。
+
+　　如果玩家中途接管，评测仍计算整局路程，跨过接管时刻的那一步会显示「移动期间有人接管」。检查单步距离至少需要连续两帧的角色位置，检查最低亮度需要读到画面。缺少这些记录时，Forge 会列出问题。[试玩评测](../scripts/redflag_mcp/playtest_metrics.py) · [接管与缺少观测的回归](../tests/check_playtest_evidence.py)
+
 ## 把自己的工具输出交给 Forge
 
 在外部游戏项目中，把图片、测试日志或 JSON 放进 `output/validation/案例名/`。Redflag 仓库自带的 Forge 项目沿用仓库根目录的 `output/validation/`。先跑自己的测试，留下原始文件，再写一份短说明。下面假设该目录里已有 `before.png`、`after.png` 和 `result.json`，其中的名称均可更换。

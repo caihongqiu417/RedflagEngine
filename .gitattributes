@@ -6,3 +6,4 @@
 output/captures/** -text whitespace=cr-at-eol
 output/profiling/** -text whitespace=cr-at-eol
 output/scenes/** -text whitespace=cr-at-eol
+output/validation/ai-valve-review/*.json -text whitespace=cr-at-eol

@@ -35,7 +35,8 @@ WORKFLOWS = {
                  "comment_playtest read_job_timeline explore_playtest revise_playtest iterate_playtest", ["redflag-async-performance"]),
     "review": ("比较、保存与撤销资产改动",
                "用资产名、字段、原值与新值提出修改，把依据留给作者。应用时工具重新核对原值。遇到冲突先重读。"
-               "需要撤销时交回同一修改编号；Forge 可查看创作案例。",
+               "保留修改前后的试玩编号。用 publish_creation_review 的 playtest 选项核对场景版本，"
+               "把两局结果交给 Forge 审阅。撤销时给 apply_asset_change 传原编号和 undo=true。",
                "propose_asset_change apply_asset_change list_creation_reviews get_creation_review publish_creation_review", []),
     "package": ("打包场景与本机试玩程序",
                 "从已保存的场景追查脚本、模型、贴图等引用，准备完成后生成包。"
