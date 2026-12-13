@@ -136,6 +136,7 @@ def assess(folder, profile):
     endpoints = {step[key] for step in decisions for key in ("from","to")}
     positions = {}
     observed = 0
+    step_observed = False
     travelled = 0.
 
     def finding(kind, start, end, **values):
@@ -155,7 +156,8 @@ def assess(folder, profile):
         else:
             finding("invalid_frame_time", seq, seq)
         events.extend(dict(item, seq=seq, seconds=now) for item in frame["events"])
-        inputs.extend(dict(item, seq=seq, seconds=now, generation=frame.get("generation", 1))
+        generation = frame.get("generation", 1)
+        inputs.extend(dict(item, seq=seq, seconds=now, generation=generation)
                       for item in frame["inputs"])
         movement_input = any(i.get("owner") == "agent" and i.get("key") in keys for i in frame["inputs"])
         if movement_input and before == seq - 1 and previous is not None:
@@ -166,16 +168,25 @@ def assess(folder, profile):
         if pos is not None and not all(math.isfinite(v) for v in pos):
             finding("invalid_position", seq, seq, actor=actor)
             pos = None
-        if pos is not None:
-            observed += 1
-            if seq in endpoints or movement_input:
-                positions[seq] = pos
-            if previous is not None:
-                delta = math.dist(previous,pos)
-                travelled += delta
-                if "max_step_m" in rules and delta > rules["max_step_m"]:
-                    finding("position_jump", seq-1, seq, metres=delta)
-        previous = pos
+        if pos is None:
+            previous = None
+            continue
+
+        observed += 1
+        if previous is not None and before == seq - 1:
+            step_observed = True
+            delta = math.dist(previous[0], pos)
+            travelled += delta
+            if "max_step_m" in rules and delta > rules["max_step_m"]:
+                finding("position_jump", seq-1, seq, metres=delta)
+
+        # 玩家走过的路也计入总路程。只给 AI 控制的帧保留操作权编号。
+        previous = (pos, generation if frame.get("owner", "agent") == "agent" else None)
+        if seq in endpoints or movement_input:
+            positions[seq] = previous
+
+    if "max_step_m" in rules and not step_observed:
+        finding("step_not_observed", first, last, actor=actor)
 
     # 同一个按键可能既有游戏回执又有模型决策，只计算一次。
     measured, redundant = [], []
@@ -183,10 +194,17 @@ def assess(folder, profile):
         if step["choice"] not in rules.get("movement", {}):
             continue
         start, end = step["from"], step["to"]
-        a,b = positions.get(start), positions.get(end)
-        if a is None or b is None:
+        if start not in positions or end not in positions:
             finding("missing_actor", start, end, actor=actor)
             continue
+
+        # 规划器发现接管后仍会记录最后一步。玩家交还操作权时，游戏会再次递增 generation。
+        a, start_generation = positions[start]
+        b, end_generation = positions[end]
+        if start_generation is None or start_generation != end_generation:
+            finding("movement_interrupted", start, end, action=step["choice"])
+            continue
+
         distance = math.dist(a,b)
         measured.append(distance)
         rule = rules["movement"][step["choice"]]
@@ -229,7 +247,10 @@ def assess(folder, profile):
     pictures, clips = media_evidence(folder,media,rules,finding)
     speech = [r for r in media if r.get("kind") == "audio"]
     channels = dict(state=observed, input=len(inputs), event=len(events), image=len(pictures), audio=len(clips), performance=len(timings))
-    for channel in rules.get("required_channels", []):
+    required = list(rules.get("required_channels", []))
+    if "min_luma" in rules and "image" not in required:
+        required.append("image")
+    for channel in required:
         if not channels[channel]:
             finding("missing_channel",first,last,channel=channel)
     if first is None:

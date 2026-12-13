@@ -201,12 +201,17 @@ def rewrite(path, contents, operations, reverse, proposing):
     return text.encode("utf8")
 
 
+def _edits_by_file(project, operations):
+    files = defaultdict(list)
+    for op in operations:
+        files[project_file(project, op["asset"])].append(op)
+    return files
+
+
 def prepare(project, operations, reverse=False, proposing=False):
     if not operations:
         raise ValueError("这次修改没有字段。")
-    files = defaultdict(list)
-    for op in reversed(operations) if reverse else operations:
-        files[project_file(project,op["asset"])].append(op)
+    files = _edits_by_file(project, reversed(operations) if reverse else operations)
     result = {}
     for path,edits in files.items():
         source = path.read_bytes()
@@ -256,6 +261,9 @@ def recover(project, root):
     folder = change_folder(project,job["id"])
     # 记录已提交、随后程序才退出的情况只需清理日志。否则逐个恢复已写入的文件。
     if read_json(folder/"change.json")["state"] != job["next"]:
+        # 旧日志的两个方向都使用修改目录里的编号文件。
+        if job.get("undo_files"):
+            folder = folder / "undo"
         for i,name in reversed(list(enumerate(job["assets"][:job["attempted"]]))):
             path = project_file(project,name)
             before = (folder/f"{i}.before").read_bytes()
@@ -266,6 +274,35 @@ def recover(project, root):
             elif current != before:
                 raise ValueError(f"{name} 在未结束的保存中又被修改。已保留现场，请对照 {folder} 中的两份文件。")
     journal.unlink()
+
+
+def _restore_format(project, folder, record, revisions):
+    # 旧版撤销失败后，快照可能已按撤销顺序写入，且前后对调。两个方向各按首次遇到的文件编号。
+    undo_indices = {path: i for i, path in enumerate(revisions)}
+    files = _edits_by_file(project, record["operations"])
+    for i, (path, edits) in enumerate(files.items()):
+        current, rewritten = revisions[path]
+        j = undo_indices[path]
+        for applied, original in ((f"{i}.after", f"{i}.before"), (f"{j}.before", f"{j}.after")):
+            if current != (folder / applied).read_bytes():
+                continue
+            before = (folder / original).read_bytes()
+
+            # 互换值时，另一个文件的内容可能恰好等于按字段撤销的结果。
+            # 若它与提案原文不同，继续找旧版撤销留下的原排版。
+            if before == rewritten:
+                name = path.relative_to(project).as_posix()
+                if hashlib.sha256(before).hexdigest() == record["base"].get(name):
+                    break
+                continue
+
+            # 两个文件的内容可能相同。只有原文按本文件的操作能重现当前字节，才沿用原排版。
+            try:
+                if rewrite(path, before, edits, False, False) == current:
+                    revisions[path] = (current, before)
+                    break
+            except ValueError:
+                continue
 
 
 def apply(project, change, undo=False):
@@ -280,19 +317,21 @@ def apply(project, change, undo=False):
         if undo and record["state"] != "applied":
             raise ValueError("这次修改还没有应用。")
         revisions = prepare(project,record["operations"],undo)
+        snapshots = folder
         if undo:
-            # 没有其他手工改动时，连同原先的引号、换行和数字写法一起恢复。
-            paths = dict.fromkeys(project_file(project, op["asset"]) for op in record["operations"])
-            for i, path in enumerate(paths):
-                old, _ = revisions[path]
-                if old == (folder / f"{i}.after").read_bytes():
-                    revisions[path] = (old, (folder / f"{i}.before").read_bytes())
+            _restore_format(project, folder, record, revisions)
+            # 撤销回滚要保留当前的手工修改，重试仍要读到应用时的原文。
+            snapshots = folder / "undo"
+            snapshots.mkdir(exist_ok=True)
+
         names = []
         for i,(path,(old,new)) in enumerate(revisions.items()):
             names.append(path.relative_to(project).as_posix())
-            (folder/f"{i}.before").write_bytes(old)
-            (folder/f"{i}.after").write_bytes(new)
+            (snapshots/f"{i}.before").write_bytes(old)
+            (snapshots/f"{i}.after").write_bytes(new)
         pending = {"id":change,"next":next_state,"assets":names,"attempted":0}
+        if undo:
+            pending["undo_files"] = True
         write_json(root/"pending.json",pending)
         try:
             for i,(path,(old,new)) in enumerate(revisions.items()):
