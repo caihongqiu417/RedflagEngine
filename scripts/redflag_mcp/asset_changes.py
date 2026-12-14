@@ -305,13 +305,51 @@ def _restore_format(project, folder, record, revisions):
                 continue
 
 
-def apply(project, change, undo=False, *, tested=None):
+#========== 复测中的修改 ==========
+
+def pending_trials(project):
+    # 和 Forge 读取同一份修改记录。只有自动写入且还没确认的提案才需要恢复。
+    trials = []
+    for path in (project / "captures/changes").glob("*/change.json"):
+        record = read_json(path)
+        if record.get("trial") and record["state"] == "applied":
+            trials.append(dict(change=path.parent.name, baseline=record["trial"], assets=list(record["base"])))
+    return trials
+
+
+def check_trial(record, baseline):
+    # 同一编号可能被作者撤销后又手动应用。即使字段值相同，也不能再替作者撤销。
+    if record.get("trial") != baseline or record["state"] != "applied":
+        raise ValueError("作者已处理这次试改，请重新试玩。")
+
+
+def confirm_trial(project, change, baseline, review):
+    folder = change_folder(project, change)
+    with writer_lock(folder.parent):
+        recover(project, folder.parent)
+        record = read_json(folder / "change.json")
+        check_trial(record, baseline)
+        for index, name in enumerate(record["base"]):
+            if project_file(project, name).read_bytes() != (folder / f"{index}.after").read_bytes():
+                raise ValueError(f"复测期间 {name} 又被修改，请核对作者的编辑。")
+
+        # 复测结果与试改标记一起更新。进程在这一步之后退出，重开时也会保留通过的修改。
+        del record["trial"]
+        record["verified_by"] = review
+        write_json(folder / "change.json", record)
+
+
+#========== 应用与撤销 ==========
+
+def apply(project, change, undo=False, *, tested=None, trial=None):
     root = project / "captures/changes"
     folder = change_folder(project,change)
     with writer_lock(root):
         recover(project,root)
         record = read_json(folder/"change.json")
         next_state = "undone" if undo else "applied"
+        if undo and trial is not None:
+            check_trial(record, trial)
         # 作者已经处理过的提案不能再交给自动复测，否则失败时会撤掉作者的修改。
         if tested is not None and record["state"] != "proposed":
             raise ValueError("这份提案已被处理，请重新试玩。")
@@ -350,6 +388,11 @@ def apply(project, change, undo=False, *, tested=None):
                 write_json(root/"pending.json",pending)
                 replace_bytes(path,old,new)
             record["state"] = next_state
+            if undo:
+                record.pop("trial", None)
+                record.pop("verified_by", None)
+            elif trial is not None:
+                record["trial"] = trial
             write_json(folder/"change.json",record)
         finally:
             recover(project,root)

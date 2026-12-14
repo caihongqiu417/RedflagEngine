@@ -183,9 +183,14 @@ def iterate_playtest(scene: str, profile: str, intent: str, rounds: int = 4, rev
     """自动试玩并在项目开放的字段内修改。revisions 为零时只试玩。
 
     每次都与原局比较，未通过就撤销，遇到作者修改同一字段时停止并报告冲突。
+    允许修订时会先恢复上次中断的试改，recovered_changes 列出此次恢复的修改编号。
     reviews 可交给 get_creation_review 回看，kept_change 是保留的修改编号，stopped 说明停止原因。
     """
-    return playtest_workflow.iterate(FORGE,scene_file(scene).relative_to(FORGE).as_posix(),intent,profile,rounds,revisions)
+    try:
+        path = scene_file(scene).relative_to(FORGE).as_posix()
+        return playtest_workflow.iterate(FORGE, path, intent, profile, rounds, revisions)
+    except (OSError, ValueError) as error:
+        raise ToolError(str(error)) from error
 
 
 @app.tool()
@@ -337,7 +342,8 @@ def get_capabilities() -> dict[str, object]:
                                 "comment_playtest","revise_playtest","iterate_playtest","read_job_timeline",
                                 "inspect_playtest_profile","read_playtest_image"],
                         "profiles": sorted(p.relative_to(FORGE/"assets/playtests").as_posix() for p in (FORGE/"assets/playtests").rglob("*.json")),
-                        "human_control":"Forge / F6","native_events":"Redflag.Playtest.Record"},
+                        "human_control":"Forge / F6","native_events":"Redflag.Playtest.Record",
+                        "pending_trials": asset_changes.pending_trials(FORGE)},
             "environment": {"source": "saved scene", "tools": ["inspect_environment", "set_zone_description"]},
             "render_settings": {"source": "saved scene", "tools": ["get_render_settings", "set_scene_exposure"]},
             "packaging": {"tools": ["package_scene"], "kinds": ["scene_assets", "local_player_debug"],

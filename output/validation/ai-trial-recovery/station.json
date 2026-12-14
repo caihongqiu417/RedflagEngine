@@ -1,0 +1,113 @@
+{
+  "change": "0345dfc6a01a43f99256845c3258da26",
+  "baseline": "20261214T044454Z-3b7906a7ac",
+  "session": "20261214T044504Z-867443dde9",
+  "operations": [
+    {
+      "asset": "assets/ai/watt.npc.yaml",
+      "field": [
+        "Speed"
+      ],
+      "before": 2.8,
+      "after": 1.0
+    }
+  ],
+  "recorded_frames": 2,
+  "exe_sha256": "fdb3721182ec934793171bf788fbeb121f1760f2ece6df8598c367ccd7ddc581",
+  "worker_exit": 37,
+  "trial_still_pending": true,
+  "loaded_versions_checked": [
+    {
+      "asset": "assets/ai/watt.npc.yaml",
+      "sha256": "c38fb10e8a5840f24890546e2ca20042808256dd0967540436cdf3dae087281d"
+    }
+  ],
+  "manual_note_preserved": true,
+  "byte_equal_after_final_undo": true,
+  "no_edit_on_observe": true,
+  "recovered_changes": [
+    "0345dfc6a01a43f99256845c3258da26"
+  ],
+  "retest": [
+    "20261214T044516Z-3b8e868998",
+    "20261214T044525Z-28b10d7e71",
+    "20261214T044533Z-1458706d79"
+  ],
+  "reviews": [
+    "auto-20261214T044525Z-28b10d7e71",
+    "auto-20261214T044533Z-1458706d79"
+  ],
+  "retained": "58aacf64fb434da69fc0b6bc7ae7cc1b",
+  "model": "Qwen3-VL-2B-Instruct",
+  "stop_reason": "interrupted",
+  "after_review": "undone",
+  "retest_checks": [
+    {
+      "session": "20261214T044516Z-3b8e868998",
+      "verdict": "findings",
+      "findings": [
+        "route_speed"
+      ],
+      "channels": {
+        "state": 51,
+        "input": 0,
+        "event": 31,
+        "image": 3,
+        "audio": 0,
+        "performance": 51
+      },
+      "speech": {
+        "requested": 1,
+        "cancelled": 1
+      },
+      "speed_mps": 1.4999989753886713,
+      "opened": 0,
+      "arrived": 1
+    },
+    {
+      "session": "20261214T044525Z-28b10d7e71",
+      "verdict": "findings",
+      "findings": [
+        "route_speed"
+      ],
+      "channels": {
+        "state": 51,
+        "input": 0,
+        "event": 31,
+        "image": 3,
+        "audio": 0,
+        "performance": 51
+      },
+      "speech": {
+        "requested": 1,
+        "cancelled": 1
+      },
+      "speed_mps": 1.4999991003624085,
+      "opened": 0,
+      "arrived": 1
+    },
+    {
+      "session": "20261214T044533Z-1458706d79",
+      "verdict": "met_checks",
+      "findings": [],
+      "channels": {
+        "state": 72,
+        "input": 0,
+        "event": 32,
+        "image": 4,
+        "audio": 0,
+        "performance": 72
+      },
+      "speech": {
+        "requested": 1,
+        "failed": 1
+      },
+      "speed_mps": 0.9999990659781726,
+      "opened": 0,
+      "arrived": 1
+    }
+  ],
+  "original_with_manual_note": {
+    "assets/ai/watt.npc.yaml": "4bbeb6d11e9094697b055aaade20c7a370139bd535bacbc478d7b04b544d0ebe"
+  }
+}

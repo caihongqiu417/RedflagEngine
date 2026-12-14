@@ -150,7 +150,7 @@
 
 　　要在自己的项目做这种对照，先用 `inspect_playtest_profile` 看 `editable` 开放了哪些字段。在同一级加上 `"one_field_at_a_time": true`，每次只试模型给出的第一个有变化的值。下一次会从候选项里去掉试过的字段。这个选项适合找出哪项设置起作用。要反复微调同一项，或一起调整场景和界面，沿用默认配置即可。
 
-　　只想看建议时用 `revise_playtest`。允许写入项目并自动复测时用 `iterate_playtest`，`rounds` 限制每一局最多操作几次，`revisions` 限制最多尝试几种改法。把后者设为 0 就只试玩。自动修改会短暂写到磁盘，适合在工作副本上运行。程序收到异常时会尝试撤销，强行结束整个工具进程可能来不及执行这一步。
+　　只想看建议时用 `revise_playtest`。允许写入项目并自动复测时用 `iterate_playtest`，`rounds` 限制每一局最多操作几次，`revisions` 限制最多尝试几种改法。把后者设为 0 就只试玩。自动修改会短暂写到磁盘，适合在工作副本上运行。如果工具在复测途中退出，下一轮允许修订的试玩会先检查未完成的修改。
 
 　　每一局的实际画面和操作保存在 `captures/playtests/试玩编号/`。原局目录的 `iteration.json` 汇总整个过程。把 `reviews` 中的编号交给 `get_creation_review` 就能读到和 Forge 同一份对照。所有试过的修改都列在 `changes` 里，最后通过检查并保留下来的那笔才有 `kept_change`。要恢复原值，调用 `apply_asset_change`，把该编号填给 `change`，再把 `undo` 设为 `true`。这里的实测副本在验收后也这样撤销过，文件逐字节回到了开测前的内容。
 
@@ -163,6 +163,26 @@
 　　现在由项目在 `checks.movement` 的对应移动项里写明 `until_event`。如果上一步触发了这个角色的到达事件，下一步就暂时略过刚完成的移动。模型仍可选择开阀或离开。三次复测从到达到开阀分别用了 10.80、10.85 和 10.57 秒。这个时间包含等待模型回答的时间，不能拿来估算帧率或一般性的推理提速。[事件时间、按键与候选操作](../output/validation/ai-iterate-valve/trace.json) · [游戏操作](../scripts/redflag_mcp/playtest_agent.py) · [修订与撤销](../scripts/redflag_mcp/playtest_workflow.py)
 
 　　以上实测通过本机 MCP 在两个工作副本运行，使用 Vulkan Release 和 Qwen3-VL-2B-Instruct。维修站只验收轨迹、画面记录、事件和帧耗时，未接通语音服务。仓库保留选帧、评测和精简操作记录。运行 `tests/check_iteration_recovery.py` 可在临时目录测试冲突、接管和撤销，模型与游戏由测试替代。要重新玩维修间，在仓库根目录启动本机模型网关，准备好 Forge 和 ScriptCore，再用项目的 Python 环境运行 `python tests/check_playtest_iteration.py --exe bin/Release-windows-x86_64/RedflagForge/RedflagForge.exe`。
+
+## 试玩中断后的恢复
+
+　　在「窗口 → 创作审查 → 资产修改」里，橙色的“复测未确认”表示文件已经写了新值，工具还没确认效果。原来的试玩可能仍在运行。只要它还持有项目的试玩锁，另一个客户端就不能替它恢复或开始新一轮自动调参。
+
+　　若工具已经退出，可以点「撤销这次试改」。也可以直接发起下一轮自动调参，让工具在开局前恢复。打开项目、查看记录和查询 MCP 能力都不会撤销。只试玩时若还有待处理的修改，工具会先提示核对。运行中的游戏若已经读过试用值，需要重新开局才能确认恢复后的效果。
+
+　　[中断后的维修站](../output/validation/ai-trial-recovery/station-pending.png) · [同时改了场景与界面的维修间](../output/validation/ai-trial-recovery/valve-pending.png) · [复测通过后的按钮](../output/validation/ai-trial-recovery/station-verified.png)
+
+　　复测通过后，点「查看两局对照」会打开这笔修改对应的创作记录。即使同一场景里有两份同名案例，也按编号打开。想改回旧值，仍可回到「资产修改」点「撤销这次修改」。
+
+　　外部 Agent 先看 `get_capabilities` 返回的 `playtest.pending_trials`。每一项写明修改编号 `change`、原局编号 `baseline` 和涉及的文件 `assets`。按需调用 `apply_asset_change` 并设置 `undo=true`，或让 `iterate_playtest` 在允许修订时先恢复。返回的 `recovered_changes` 只列出这一轮开始前实际撤销的修改。正在运行的工具会持有锁，不能仅凭一条待确认记录判断它已退出。
+
+　　[保存代码](../scripts/redflag_mcp/asset_changes.py)把原局编号随修改一起记进 `change.json` 的 `trial`。人工撤销会清掉这项标记。即使作者接着重新应用了同一个值，先前的任务也不能把它撤掉。确认成功时，工具用 `verified_by` 记下复测案例，替换原局标记。手工改了同一字段时，恢复会停在冲突处，保留现场。旧版没有标记的修改不会被推断成未完成的试改。
+
+　　测试时，我们让负责调参的进程在游戏读入新值后直接退出。重新连接 MCP 后，只试玩没有改动文件。新一轮自动调参先恢复旧值，两份项目都保留了工具退出后新加的备注。最后再撤销测试中通过的修改，文件与原文加上备注逐字节相同。可以在[维修站记录](../output/validation/ai-trial-recovery/station.json)和[维修间记录](../output/validation/ai-trial-recovery/valve.json)核对退出码、文件摘要和各局结果。排错过程见[试玩中的资产版本，第 3 页](../output/pdf/Redflag-Playtest-Assets.pdf#page=3)。
+
+　　在仓库根目录运行 `python tests/check_iteration_interrupt.py`，可在临时项目复查进程中断、并发、冲突和撤销后重做。这个测试用模拟帧和固定的模型回答，在真正持锁的子进程用 [Python 的 os._exit](https://docs.python.org/3/library/os.html#os._exit) 跳过退出清理。编译 Debug 版 Forge 后，再运行 `python tests/check_review_controls.py` 操作实际 ImGui 按钮并读取面板文字。[按钮测试回执](../output/validation/creation-review/controls.json)
+
+　　判断一笔修改是否还需要恢复时，我们参考了 [SQLite 文件锁文档第 4.1 节](https://www.sqlite.org/lockingv3.html#dealing_with_hot_journals) 的检查顺序。项目沿用已有文件锁与修改记录。Windows 在进程退出后释放锁可能需要一点时间，参见 [Microsoft 的 LockFile 说明](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfile#remarks)。这次只验证了进程中断，没有模拟机器断电。
 
 ## 把自己的工具输出交给 Forge
 

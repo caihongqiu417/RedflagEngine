@@ -1,0 +1,114 @@
+{
+  "change": "fc3811a0cb5b48e58a715a4b3e292527",
+  "baseline": "20261214T044015Z-85ea3b1f0a",
+  "session": "20261214T044102Z-fc20cc3e11",
+  "operations": [
+    {
+      "asset": "assets/scenes/Valve.redflag",
+      "field": [
+        "Entities",
+        {
+          "Entity": "102"
+        },
+        "ScriptComponent",
+        "ScriptFields",
+        {
+          "Name": "WalkSpeed"
+        },
+        "Value"
+      ],
+      "before": 0.0,
+      "after": 2.0,
+      "script": "Workshop.Operator",
+      "script_type": "Float"
+    },
+    {
+      "asset": "assets/ui/panel.yaml",
+      "field": [
+        "Elements",
+        {
+          "Text": "prompt"
+        },
+        "Font"
+      ],
+      "before": 12,
+      "after": 26
+    }
+  ],
+  "recorded_frames": 9,
+  "exe_sha256": "c91b4706e14cf359255d67d7a9318c63140e1cf7feed5af0082e7112ff32cbf2",
+  "worker_exit": 37,
+  "trial_still_pending": true,
+  "loaded_versions_checked": [
+    {
+      "asset": "assets/scenes/Valve.redflag",
+      "sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b"
+    },
+    {
+      "asset": "assets/ui/panel.yaml",
+      "sha256": "d70dc7ac5b81e11cce8a59214195ac338463a3b7568d915af58a98e7a1df1adc"
+    }
+  ],
+  "manual_note_preserved": true,
+  "byte_equal_after_final_undo": true,
+  "no_edit_on_observe": true,
+  "recovered_changes": [
+    "fc3811a0cb5b48e58a715a4b3e292527"
+  ],
+  "retest": [
+    "20261214T044111Z-4de8c5b8f7",
+    "20261214T044201Z-f22b96036f"
+  ],
+  "reviews": [
+    "auto-20261214T044201Z-f22b96036f"
+  ],
+  "retained": "fc5ac1638ff44b70a91245761472b36a",
+  "model": "Qwen3-VL-2B-Instruct",
+  "stop_reason": "interrupted",
+  "after_review": "undone",
+  "retest_checks": [
+    {
+      "session": "20261214T044111Z-4de8c5b8f7",
+      "verdict": "findings",
+      "findings": [
+        "no_progress",
+        "no_progress",
+        "no_progress",
+        "transition_not_observed"
+      ],
+      "channels": {
+        "state": 11414,
+        "input": 8,
+        "event": 191,
+        "image": 31,
+        "audio": 0,
+        "performance": 11414
+      },
+      "speech": {},
+      "speed_mps": null,
+      "opened": 0,
+      "arrived": 0
+    },
+    {
+      "session": "20261214T044201Z-f22b96036f",
+      "verdict": "met_checks",
+      "findings": [],
+      "channels": {
+        "state": 5670,
+        "input": 4,
+        "event": 97,
+        "image": 16,
+        "audio": 0,
+        "performance": 5670
+      },
+      "speech": {},
+      "speed_mps": null,
+      "opened": 1,
+      "arrived": 0
+    }
+  ],
+  "original_with_manual_note": {
+    "assets/scenes/Valve.redflag": "812eb4b022a32e8bd29c4d28a55ad14ed0907493845fa46598330a2c22455a50",
+    "assets/ui/panel.yaml": "515dc3c5292867bb992116364af9f4934ac3c863f324a7d355c2d9bd9a7186c3"
+  }
+}

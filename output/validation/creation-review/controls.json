@@ -6,6 +6,8 @@
     "real Undo button completes",
     "undo restores only Brightness",
     "conflicting same field is preserved",
+    "undo unconfirmed changes from the Forge panel",
+    "trial rollback keeps the manual note",
     "human takes over in the panel",
     "panel hands control back to the agent",
     "actor selector opened",
@@ -13,12 +15,14 @@
     "panel writes frame feedback",
     "feedback retains the selected frame, actor and text",
     "open original interrupted station recording",
-    "replay ends after the recorded 14700 device samples"
+    "replay ends after the recorded 14700 device samples",
+    "show a link on the verified change",
+    "open the matching review even when another case has the same title"
   ],
   "feedback": {
     "seq": 1,
     "entity": "101",
     "text": "画面中主相机保持原位。",
-    "time": "2026-11-22T19:48:44.998504+00:00"
+    "time": "2026-12-14T04:50:44.027823+00:00"
   }
 }

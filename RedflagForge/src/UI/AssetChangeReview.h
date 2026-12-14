@@ -12,7 +12,9 @@ namespace Redflag
     {
       public:
         void Select(const std::string& id);
-        void Draw();
+
+        // 点击“查看两局对照”时返回案例编号，交给创作记录页打开。
+        std::string Draw();
 
       private:
         struct Item

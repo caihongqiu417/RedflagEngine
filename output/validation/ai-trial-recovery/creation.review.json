@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "title": "试玩中断后恢复原值",
+  "intent": "自动调参时强制结束工具，再在原文件末尾加一条备注。新一轮调参要从原值开始，备注也要留下。",
+  "systems": [
+    {
+      "name": "Forge · 资产修改",
+      "change": "试用中的值显示为“复测未确认”。通过后可从同一处查看两局对照。"
+    },
+    {
+      "name": "MCP · 自动试玩",
+      "change": "观察模式不会改动文件。下一轮允许修订时先撤销中断的提案。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "维修站 · 试改 Speed 后结束工具进程",
+      "expect": "保留作者的备注，恢复到每秒 2.8 米的行走设置。实际蹲行仍是每秒 1.50 米，调 CrouchSpeed 后达到每秒 1 米。"
+    },
+    {
+      "action": "维修间 · 试改场景和界面后结束工具进程",
+      "expect": "先恢复行走速度 0 和字号 12，在原局确认无法移动。随后改为每秒 2 米和 26 像素，操作员打开了一次阀门。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "维修站 · 中断后查看行走速度",
+      "file": "station-pending.png",
+      "sha256": "94d0b43817521d59796db642cb87298aa57888b7b5d3b8e819c150ffcdc75490"
+    },
+    {
+      "label": "维修站 · 确认蹲行速度后打开两局对照",
+      "file": "station-verified.png",
+      "sha256": "df2a188643cb3db71661169c247cda0e4cd8a9493c8e71d56bc60abcfc9898ce"
+    },
+    {
+      "label": "维修间 · 同时试改移动和字号",
+      "file": "valve-pending.png",
+      "sha256": "a0d3f0944315f33868b223ce70c0e1ee004649a0f8cc8aa7652b77f7d9e4535b"
+    },
+    {
+      "label": "维修站 · 文件版本和复测结果",
+      "file": "station.json",
+      "sha256": "731d748679558eb0fb9a019239691e04dfd57902d9f4e796be70cd07ad35fdb1"
+    },
+    {
+      "label": "维修间 · 文件版本和复测结果",
+      "file": "valve.json",
+      "sha256": "f98c6d4354d8d8acff663bf35e9017d6efb2128165ccd7003ce24f88d328cfae"
+    }
+  ]
+}

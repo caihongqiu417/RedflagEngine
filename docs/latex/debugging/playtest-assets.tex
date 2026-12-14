@@ -79,3 +79,30 @@ RecordPlaytestAsset(path, source);
 在“文字回执”里选“逐帧位置”。\code{seconds} 记录从开局到现在过了多久，\code{game\_seconds} 累加场景实际更新的时间。加载期间人已经等了几秒，角色却还没迈步。算角色速度用后者，检查玩家等了多久用前者。
 
 \note{记录来自 Windows Release 版的五局试玩。复算入口为 \path{tests/check_playtest_route.py}，路段计算见 \path{scripts/redflag_mcp/playtest_route.py} 的 \code{Route.observe}。在仓库根目录运行 \code{python tests/check\_playtest\_route.py}，可用随附的三组坐标表核对结果。}
+
+\clearpage
+\section{试玩中断后的恢复}
+
+在维修站把瓦力的行走速度从每秒 2.8 米调到 1 米。游戏刚读到新值，负责调参的进程就退出了。重新打开工程，文件里仍写着 1。此时我们只知道游戏读到了这份文件，还不知道瓦力走得多快。
+
+旧代码在保存结束时就清掉了恢复记录。复测没通过时，原来的程序会在 \code{finally} 里撤销这次修改。进程被强行结束时，这段代码没有机会运行。写完一个文件只需很短的时间，判断它对游戏的影响却要等角色走完一段路。因此要把这两件事分开记录。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[trim=71bp 291bp 319bp 157bp,clip,width=.94\linewidth]{../../../output/validation/ai-trial-recovery/station-pending.png}
+  \caption{维修站实机。进入“创作审查”中的“资产修改”，可在同一行看到文件里的原值和试用中的值。}
+\end{figure}
+
+\subsection{下一次打开项目}
+
+点“撤销这次试改”，只把这次调整的字段改回去。也可以留到下一轮自动调参再处理。只查看记录时，文件保持原样。若还有试改未确认，单独试玩会先提示你核对。面板显示“复测未确认”时，原来的工具可能还在工作。另一个客户端要先取得这个项目的试玩锁，才能开始恢复。锁由操作系统管理，原来的进程还持有锁时，第二个客户端会停下来。
+
+修改记录 \code{change.json} 里的 \code{trial} 保存原局编号。假设作者手动撤销后又把 1 写了回去，文件内容可能和刚才完全一样。手动撤销时已经清除了原局编号，所以旧任务不会再撤销作者重新应用的值。若作者直接把这一项改成 1.3，撤销时发现它与试用的 1 不同，就会保留 1.3 并报告冲突。
+
+\subsection{恢复后的两局对照}
+
+在维修站副本里，我们先结束进程，再给角色文件加了一行备注。新一轮恢复了原来的 2.8，备注仍在。瓦力这段路一直蹲着，测得每秒 1.50 米。把蹲行速度改成每秒 1 米后，实际速度也到了每秒 1 米。点击“查看两局对照”就能找到这次测量用的两局。
+
+独立维修间还要一起恢复场景和界面。测试副本原来把速度设成了零，提示字号是 12。恢复后按前进键，操作员确实没有移动。重新调到每秒 2 米和 26 像素后，操作员走到阀门前并打开了它。两份副本最后都撤销了测试修改，文件内容与测试前加上那行备注的原文逐字节相同。
+
+\note{保存与确认见 \path{scripts/redflag_mcp/asset_changes.py} 的 \code{apply} 和 \code{confirm\_trial}。进程中断测试为 \path{tests/check_iteration_interrupt.py}，两份实机记录在 \path{output/validation/ai-trial-recovery/}。测试覆盖进程退出，未模拟机器断电。}

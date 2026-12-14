@@ -36,6 +36,7 @@ namespace Redflag
         const char* project = std::getenv("REDFLAG_PROJECT");
         m_Project = project && *project ? fs::absolute(fs::u8path(project)) : fs::current_path();
         std::vector<Item> items;
+        std::string trial;
         std::error_code error;
         for (const auto& entry : fs::directory_iterator(m_Project / "captures/changes", error))
         {
@@ -43,11 +44,19 @@ namespace Redflag
             std::ifstream stream(file);
             if (!stream) continue;
             const YAML::Node row = YAML::Load(stream);
-            items.push_back({file, row["intent"].as<std::string>()});
+            std::string title = row["intent"].as<std::string>();
+            if (row["trial"])
+            {
+                trial = entry.path().filename().u8string();
+                title = "复测未确认 · " + title;
+            }
+            items.push_back({file, title});
         }
         std::sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.File < b.File; });
         m_Items = std::move(items);
-        if (m_ID.empty() && !m_Items.empty()) m_ID = m_Items.front().File.parent_path().filename().u8string();
+        // 第一次打开时优先显示还在试用的值。作者选过记录后不替他切换。
+        if (m_ID.empty() && !m_Items.empty())
+            m_ID = trial.empty() ? m_Items.front().File.parent_path().filename().u8string() : trial;
 
         m_Record.reset();
         for (const Item& item : m_Items)
@@ -59,7 +68,7 @@ namespace Redflag
             }
     }
 
-    void AssetChangeReview::Draw()
+    std::string AssetChangeReview::Draw()
     {
         try
         {
@@ -78,9 +87,10 @@ namespace Redflag
             if (m_Items.empty())
             {
                 ImGui::TextWrapped("还没有待审的资产修改。用 propose_asset_change 选好资产和字段后，可在这里检查并保存。");
-                return;
+                return {};
             }
             ImGui::BeginDisabled(m_Task.valid());
+            ImGui::SetNextItemWidth(-ImGui::CalcTextSize("修改记录").x - ImGui::GetStyle().ItemInnerSpacing.x);
             if (ImGui::BeginCombo("修改记录", m_Record.IsMap() ? m_Record["intent"].Scalar().c_str() : "选择修改"))
             {
                 for (const Item& item : m_Items)
@@ -90,12 +100,29 @@ namespace Redflag
                 }
                 ImGui::EndCombo();
             }
+            if (m_Record.IsMap() && ImGui::IsItemHovered())
+                ImGui::SetTooltip("%s", m_Record["intent"].Scalar().c_str());
             ImGui::EndDisabled();
-            if (!m_Record.IsMap()) return;
+            if (!m_Record.IsMap()) return {};
 
-            const bool applied = m_Record["state"].as<std::string>() == "applied";
-            const char* state = applied ? "已应用" : m_Record["state"].as<std::string>() == "undone" ? "已撤销" : "待应用";
-            ImGui::Text("状态  %s", state);
+            const std::string state = m_Record["state"].as<std::string>();
+            const bool applied = state == "applied";
+            const bool trial = m_Record["trial"].IsDefined();
+            if (trial)
+            {
+                ImGui::TextColored(ImVec4(1.0f, 0.78f, 0.42f, 1.0f), "复测未确认");
+                ImGui::TextWrapped("新值已写入文件。若试玩中断，可以在这里撤销。下一轮自动调参也会先恢复原值。");
+                ImGui::TextDisabled("原局  %s", m_Record["trial"].Scalar().c_str());
+            }
+            else if (m_Record["verified_by"])
+            {
+                ImGui::TextUnformatted("已通过复测");
+                ImGui::SameLine();
+                if (ImGui::Button("查看两局对照")) return m_Record["verified_by"].Scalar();
+            }
+            else
+                ImGui::Text("状态  %s", applied ? "已应用" : state == "undone" ? "已撤销" : "待应用");
+
             int fieldIndex = 0;
             for (const auto& edit : m_Record["operations"])
             {
@@ -125,7 +152,8 @@ namespace Redflag
             }
             ImGui::Spacing();
             ImGui::BeginDisabled(m_Task.valid());
-            if (ImGui::Button(applied ? "撤销这次修改" : "应用到项目文件"))
+            const char* action = applied ? "撤销这次修改" : "应用到项目文件";
+            if (ImGui::Button(trial ? "撤销这次试改" : action))
             {
                 YAML::Node request;
                 request["action"] = "asset-change";
@@ -141,5 +169,6 @@ namespace Redflag
         {
             ImGui::TextWrapped("%s", error.what());
         }
+        return {};
     }
 } // namespace Redflag

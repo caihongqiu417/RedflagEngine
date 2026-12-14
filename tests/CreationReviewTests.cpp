@@ -1,5 +1,6 @@
 #include "rfpch.h"
 #include "../RedflagForge/src/UI/AssetChangeReview.h"
+#include "../RedflagForge/src/UI/CreationReviewPanel.h"
 #include "../RedflagForge/src/UI/PlaytestReview.h"
 #include "Platform/Vulkan/VulkanContext.h"
 #include "Platform/Vulkan/VulkanDraw.h"
@@ -25,10 +26,38 @@ static void Require(bool passed, const char* condition)
     std::cout << "PASS " << condition << '\n';
 }
 
+static void CheckReviewLink(const fs::path& project, const char* change, VulkanContext& context, VulkanDraw& device)
+{
+    _putenv_s("REDFLAG_REVIEW", change);
+    _putenv_s("REDFLAG_REVIEW_PAGE", "change");
+    CreationReviewPanel panel;
+
+    // 读取实际绘制的文字，避免只看标签是否选中就认定跳到了对应的复测。
+    auto draw = [&](const char* log = nullptr) {
+        ImGui::NewFrame();
+        if (log) ImGui::LogToFile(-1, (project / log).u8string().c_str());
+        panel.Draw(context, device);
+        ImGui::Render();
+        if (!log) return std::string{};
+        std::ifstream input(project / log);
+        return std::string(std::istreambuf_iterator<char>(input), {});
+    };
+    for (int i = 0; i < 5; ++i) draw();
+    Require(draw("change.log").find("查看两局对照") != std::string::npos, "show a link on the verified change");
+
+    ImGuiWindow* window = ImGui::FindWindowByName("创作审查");
+    const ImGuiID tab = ImHashStr("资产修改", 0, window->GetID("审查方式"));
+    ImGui::ActivateItem(ImHashStr("查看两局对照", 0, tab));
+    for (int i = 0; i < 6; ++i) draw();
+    const std::string text = draw("review.log");
+    Require(text.find("用时 4 秒") != std::string::npos && text.find("用时 8 秒") == std::string::npos,
+            "open the matching review even when another case has the same title");
+}
+
 int main(int argc, char** argv)
 try
 {
-    if (argc != 5) throw std::runtime_error("Expected --review-panel PROJECT CHANGE SESSION");
+    if (argc != 5 && argc != 7) throw std::runtime_error("Expected --review-panel PROJECT CHANGE SESSION [TRIAL VERIFIED]");
     const fs::path project = fs::absolute(fs::u8path(argv[2]));
     const std::string change = argv[3], session = argv[4];
     const fs::path folder = project / "captures/playtests" / session;
@@ -120,6 +149,22 @@ try
     Require(Read(record)["state"].Scalar() == "undone" && Read(file)["Brightness"].as<int>() == 21,
             "conflicting same field is preserved");
 
+    // 未确认的试改和已应用的修改显示不同的按钮，撤销都要保留作者的备注。
+    if (argc == 7)
+    {
+        const fs::path trial = project / "captures/changes" / argv[5] / "change.json";
+        changes.Select(argv[5]);
+        Require(wait([&] {
+                    if (Read(trial)["state"].Scalar() == "undone") return true;
+                    ImGui::ActivateItem(window->GetID("撤销这次试改"));
+                    return false;
+                }),
+                "undo unconfirmed changes from the Forge panel");
+        const YAML::Node speed = Read(project / "assets/speed.yaml");
+        Require(speed["Walk"].as<int>() == 1 && speed["Caption"].Scalar() == "作者备注",
+                "trial rollback keeps the manual note");
+    }
+
     inPlay = true;
     frame();
     frame();
@@ -159,6 +204,7 @@ try
         if (std::string(event.Name)=="finished") heard=event.DeviceSamples;
     });
     Require(wait([&]{ speaker.Update(); return !speaker.Playing(); }) && heard==14700,"replay ends after the recorded 14700 device samples");
+    if (argc == 7) CheckReviewLink(project, argv[6], context, device);
     context.WaitIdle();
     return 0;
 }

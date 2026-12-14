@@ -20,7 +20,10 @@ class IterationRecovery(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.project = Path(temp.name).resolve()
+        self.prepare(Path(temp.name).resolve())
+
+    def prepare(self, project):
+        self.project = project
         self.scene = "assets/scenes/Hall.redflag"
         self.asset = self.project / self.scene
         self.asset.parent.mkdir(parents=True)

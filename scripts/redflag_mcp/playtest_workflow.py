@@ -1,4 +1,5 @@
 """按一次创作意图试玩、提出字段修改，再从同一场景开局比较。每次应用和撤销沿用 Forge 的修改记录。"""
+from contextlib import ExitStack
 import json
 import math
 import time
@@ -6,9 +7,9 @@ from urllib.request import urlopen
 
 from ruamel.yaml import YAML
 
-from asset_changes import apply, project_file, propose, selected
+from asset_changes import apply, confirm_trial, pending_trials, project_file, propose, recover, selected
 import creation_reviews
-from playtest import append_event, begin, current, await_receipt, issue, read_json, run_folder, write_json
+from playtest import append_event, begin, current, await_receipt, issue, read_json, run_folder, write_json, writer_lock
 from playtest_agent import ask_model, explore, last_rows
 from playtest_metrics import assess, load_profile
 from playtest_review import checked_run, checked_version
@@ -179,9 +180,47 @@ def play(project, scene, intent, profile, rounds, endpoint, executable=None, pla
     return folder, result
 
 
+#========== 中断恢复与复测 ==========
+
+def restore_trials(project, root, revisions):
+    # 写文件和进游戏是两段独立的操作。先处理写到一半的文件，再撤销没测完的提案。
+    with writer_lock(root):
+        if not revisions:
+            if (root / "pending.json").exists() or pending_trials(project):
+                raise ValueError("项目里有未完成的修改。只试玩不会撤销，请先核对资产修改。")
+            return []
+        recover(project, root)
+        trials = pending_trials(project)
+
+    for trial in trials:
+        baseline = trial["baseline"]
+        apply(project, trial["change"], undo=True, trial=baseline)
+        sessions = (project / "captures/playtests").resolve()
+        path = (sessions / baseline / "iteration.json").resolve()
+        if path.parent.parent == sessions and path.is_file():
+            report = read_json(path)
+            report.update(stopped="interrupted", recovered_change=trial["change"], kept_change=None)
+            write_json(path, report)
+    return [trial["change"] for trial in trials]
+
+
 def iterate(project, scene, intent, profile, rounds=4, revisions=1, endpoint="http://127.0.0.1:8716", executable=None):
     if not 1 <= rounds <= 100 or not 0 <= revisions <= 8:
         raise ValueError("每局可走 1 到 100 步，每轮最多修订 8 次。")
+    root = project / "captures/changes"
+    root.mkdir(parents=True, exist_ok=True)
+
+    # 每个项目只开一轮自动复测。退出进程会释放锁，编辑器仍可在两次写盘之间修改资产。
+    with ExitStack() as stack:
+        try:
+            stack.enter_context(writer_lock(root, ".iteration", wait=False))
+        except (BlockingIOError, PermissionError) as error:
+            raise ValueError("这个项目正在自动试玩，请等当前一轮结束。") from error
+        restored = restore_trials(project, root, revisions)
+        return run_iterations(project, scene, intent, profile, rounds, revisions, endpoint, executable, restored)
+
+
+def run_iterations(project, scene, intent, profile, rounds, revisions, endpoint, executable, restored):
     rules = load_profile(project, profile)
     with urlopen(endpoint.rstrip("/") + "/v1/health", timeout=5) as response:
         provider = json.load(response)["model"]
@@ -193,7 +232,7 @@ def iterate(project, scene, intent, profile, rounds=4, revisions=1, endpoint="ht
     original, baseline = play(project, scene, intent, profile, rounds, endpoint, executable, goal)
     trials = []
     report = dict(model=provider, play_goal=goal, sessions=[original.name], attempts=[baseline],
-                  changes=[], reviews=[], kept_change=None, trials=trials)
+                  changes=[], reviews=[], kept_change=None, trials=trials, recovered_changes=restored)
     folder = original
 
     def save():
@@ -228,7 +267,8 @@ def iterate(project, scene, intent, profile, rounds=4, revisions=1, endpoint="ht
                 break
 
             checked_version(original, session, session["scene"], project_file(project, session["scene"]))
-            change = apply(project, suggestion["change"], tested=tested)
+            save()
+            change = apply(project, suggestion["change"], tested=tested, trial=original.name)
             try:
                 report["changes"].append(change["id"])
                 save()
@@ -259,16 +299,14 @@ def iterate(project, scene, intent, profile, rounds=4, revisions=1, endpoint="ht
                     report["stopped"] = reason
                     break
                 if result["verdict"] == "met_checks" and not stop_reason(result):
-                    _, loaded = checked_run(project, folder.name)
-                    for name in change["base"]:
-                        checked_version(folder, loaded, name, project_file(project, name))
+                    confirm_trial(project, change["id"], original.name, case)
                     report["kept_change"] = change["id"]
                 else:
                     trials.append(dict(fields=suggestion["fields"], findings=[f["kind"] for f in result["findings"]],
                                        speed_mps=(result.get("route") or {}).get("speed_mps")))
             finally:
                 if report["kept_change"] is None:
-                    apply(project, change["id"], undo=True)
+                    apply(project, change["id"], undo=True, trial=original.name)
             save()
     except Exception as error:
         report.update(stopped="error", error=str(error))

@@ -239,7 +239,7 @@ namespace Redflag
         }
         if (ImGui::BeginTabBar("审查方式"))
         {
-            if (ImGui::BeginTabItem("创作记录"))
+            if (ImGui::BeginTabItem("创作记录", nullptr, m_Page == "steps" ? ImGuiTabItemFlags_SetSelected : 0))
             {
                 DrawRecords(context, device);
                 ImGui::EndTabItem();
@@ -266,7 +266,13 @@ namespace Redflag
                     m_Page.clear();
                     m_DeepLink.clear();
                 }
-                m_Changes.Draw();
+                const std::string review = m_Changes.Draw();
+                if (!review.empty())
+                {
+                    m_DeepLink = review;
+                    m_Page = "steps";
+                    m_Refresh = true;
+                }
                 ImGui::EndTabItem();
             }
             ImGui::EndTabBar();
@@ -279,24 +285,35 @@ namespace Redflag
         if (m_Refresh)
         {
             List();
-            if (!m_DeepLink.empty() && m_Page != "playtest" && m_Page != "jobs" && m_Page != "change")
+            const bool openCase = !m_DeepLink.empty() && m_Page != "playtest" && m_Page != "jobs" && m_Page != "change";
+            if (openCase)
             {
+                // 记录可能已被移走，不能把列表里的第一项当成这次复测。
+                m_Selected.clear();
                 for (const auto& [file, title] : m_Cases)
                     if (file.parent_path().filename().u8string() == m_DeepLink) m_Selected = file;
-                m_DeepLink.clear();
             }
             Load(context, device);
+            if (openCase)
+            {
+                if (m_Selected.empty()) m_Error = "找不到这次复测的记录 " + m_DeepLink;
+                if (!m_Error.empty()) m_Page.clear();
+                m_DeepLink.clear();
+            }
             m_Refresh = false;
         }
         const char* title = m_Record.IsMap() ? m_Record["title"].Scalar().c_str() : "选择案例";
         if (ImGui::BeginCombo("案例", title))
         {
             for (const auto& [file, label] : m_Cases)
-                if (ImGui::Selectable(label.c_str(), file == m_Selected) && file != m_Selected)
+            {
+                const std::string id = label + "##" + file.parent_path().filename().u8string();
+                if (ImGui::Selectable(id.c_str(), file == m_Selected) && file != m_Selected)
                 {
                     m_Selected = file;
                     Load(context, device);
                 }
+            }
             ImGui::EndCombo();
         }
         ImGui::SameLine();
@@ -307,8 +324,9 @@ namespace Redflag
             ImGui::TextWrapped("还没有审查记录。请在本项目的 output/validation/案例名 中发布 creation.review.json。");
         else if (ImGui::BeginTabBar("审查内容"))
         {
-            if (ImGui::BeginTabItem("改动与复测"))
+            if (ImGui::BeginTabItem("改动与复测", nullptr, m_Page == "steps" ? ImGuiTabItemFlags_SetSelected : 0))
             {
+                if (m_Page == "steps") m_Page.clear();
                 ImGui::TextWrapped("%s", m_Record["intent"].Scalar().c_str());
                 ImGui::Separator();
                 for (const auto& row : m_Record["systems"])
