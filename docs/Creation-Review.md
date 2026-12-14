@@ -125,7 +125,7 @@ python tests/check_iteration_recovery.py
 
 　　上节的两次复测发现，模型还在看图时，原先的程序要等它发来第一行回答，才能发现请求已经撤回。现在[本机模型服务](../scripts/decision_service.py)在发送前记住本次连接。撤回时，`ModelCancel.set` 调用 [socket.shutdown](https://docs.python.org/3.14/library/socket.html#socket.socket.shutdown) 中断收发，读取线程退出时再关闭连接。这个处理只用于本机回环地址的 HTTP 请求。外部服务和 HTTPS 仍走原来的连接方式。
 
-　　以图中那局为例。从第一份请求开始计算，llama.cpp 在第 1.00 秒记录了取消，第 6.54 秒才结束旧任务。二者相差五秒多，因为[等待第一条回答时可以检查断连](https://github.com/ggml-org/llama.cpp/blob/b10887/tools/server/server-context.cpp#L3981-L3988)，[已经开始的计算还需要时间完成](https://github.com/ggml-org/llama.cpp/blob/b10887/tools/server/server-context.cpp#L2174-L2179)。新任务读取文字和图片用了 18.40 秒，生成回答用了 0.40 秒。现在剩下的大部分等待花在读输入上。
+　　以图中那局为例。从第一份请求开始计算，llama.cpp 在第 1.00 秒记录了取消，第 6.54 秒才结束旧任务。二者相差五秒多，因为[等待第一条回答时可以检查断连](https://github.com/ggml-org/llama.cpp/blob/b10887/tools/server/server-context.cpp#L4381-L4389)，[已经开始的计算还需要时间完成](https://github.com/ggml-org/llama.cpp/blob/b10887/tools/server/server-context.cpp#L2374-L2380)。新任务读取文字和图片用了 18.40 秒，生成回答用了 0.40 秒。现在剩下的大部分等待花在读输入上。
 
 　　这次沿用上节的两句批注，给同一个 Release 程序交替使用新旧服务。下表从批注所指的游戏帧量到游戏收到新按键，每格是三局的中位数，括号内为最慢的一局，单位为秒。三局按最近秩法取第 95 百分位恰好是最大值，样本太少，不能据此估计日常使用中有多大概率遇到卡顿。
 
@@ -149,6 +149,45 @@ python tests/check_model_cancellation.py
 python tests/check_playtest_feedback.py
 python scripts/redflag_mcp/creation_reviews.py check ai-wait-station
 python scripts/redflag_mcp/creation_reviews.py check ai-wait-valve
+```
+
+## 两个客户端接力
+
+　　在 Forge 的「创作记录」里打开「维修间 · 两个客户端接力」，选「操作对照」。左上角的字很小，可以点开原图看。操作员已经站在阀门前，地上橙色的阀门和蓝绿色的操作员几乎重合。判断这一步有没有成功，先看游戏收到了什么键，再看有没有开阀事件。
+
+　　复现时，一个 MCP 客户端请求 AI 试玩。测试程序暂时扣住第一张实机图，第二个客户端用 W 把操作员带到阀门前并松键，再让第一个客户端继续。两个客户端都使用本局的 AI 操作权。这个测试专门控制了截图返回的先后，游戏里的位置和事件均由实际操作产生。
+
+　　原先，模型拿到的是出发时的位置。等它回答后，程序发现这一局又有了输入，放弃旧回答，再问一次。这时位置已经正确，模型还是选了前进。[接力过程](../output/validation/ai-handoff-valve/handoff.json)里，`previous` 和 `fresh_frame` 两局最后都按了 W。后者已经在截图返回后重读位置，只需问一次，但角色仍然原地不动。
+
+　　问题出在选项上。负责试玩的客户端只查了自己过去的选择，另一个客户端直接按的 W 没写进这份记录。现在 [play_rounds](../scripts/redflag_mcp/playtest_agent.py) 同时读游戏确认的按键。第 461 帧按下 W，第 549 帧角色 102 触发到达事件，第 789 帧松键。[试玩配置](../examples/valve-room/assets/playtests/valve.json)里，`checks.movement.walk.until_event` 写的是 `at_panel`。这一次前进已经到达目标，下一步先让模型从打开和后退之间选。玩家专门要求重试时，原来的动作仍可选。
+
+　　打开「文字回执」查看 `handoff` 的三局。两局目标是开阀，模型都选了 E，游戏各报告一次 `valve_open`。另一局只要求走到阀门前，到达以后没有再问模型。删去到达规则后，两局只给一步的测试都没打开。另两局允许尝试四步，前两次 W 都没有移动，第三次换 E 才打开。这是连续尝试的结果，给其他游戏配置时仍要核对自己的事件名称和角色编号。
+
+## 截图与角色状态
+
+　　试着对照[操作记录](../output/validation/ai-handoff-valve/choices.json)里的三个时间。截图采自第 1132 至 1138 帧，角色位置取自第 1157 帧，游戏在第 1380 帧收到 E。截图写完时，场景可能已经变化。程序现在把截图的时间范围和角色状态的帧号告诉模型，等待期间如果有人先按了键，就重新找按键后的画面。如果目标已达成，直接结束本轮。
+
+　　把原图和事件原文保留下来，仍然可以减少重复计算。比如瓦力在走动，坐标一直在变，但开局发生过的事没有变。把已有事件排在附近对象的坐标之前，支持[复用相同开头的模型服务](https://github.com/ggml-org/llama.cpp/blob/b10887/tools/server/server-context.cpp#L3217-L3225)可以少算一段输入。发给模型的 JSON 还[省去了分隔符旁的空格](https://docs.python.org/3/library/json.html#json.dump)。字符串内部的空格、精确坐标和完整 JPEG 都保留。试过把图片排到文字之前，同图追问能复用更多输入，但换图时有一次等待从 4.76 秒增加到 6.94 秒，因此保留原顺序。
+
+　　沿用前面的改令方法，两个客户端分别负责发起试玩和写批注。Windows Release、Vulkan、RTX 5070 Ti Laptop、1280 × 720 截图、llama.cpp b10887 和 Qwen3-VL-2B-Instruct Q4_K_M，模型一次处理一个请求。模型就绪后交替运行两版，收到第一次请求约 55 毫秒后写批注。两份数据里各有十二局。下表每格为六局中位数，括号内是最慢的一局。表中的输入量按 llama.cpp 实际重新处理的 token 数计算，包含图片。每个 token 是模型处理的一小段文字或图像。不同批次使用的游戏程序版本可能不同，只在这张表内比较。
+
+| 场景 | 实际处理量（修改前 → 修改后） | 原来，从批注到按键 | 现在，从批注到按键 |
+| --- | ---: | ---: | ---: |
+| [维修站](../output/validation/ai-picture-station/timings.json) | 2466.5 → 1750.5 | 4.96 秒（5.21） | 4.26 秒（6.35） |
+| [独立维修间](../output/validation/ai-picture-valve/timings.json) | 1137 → 1140 | 1.36 秒（1.48） | 1.35 秒（1.60） |
+
+　　维修站六局里有五局快于旧版最快的一局，另一次旧请求直到 3.08 秒才结束。维修间的角色和事件少，补上截图时间以及另一个客户端的操作后，处理量基本不变。只凭这些样本还看不出稳定的提速。
+
+　　另外，我们拿[维修站原图](../output/validation/ai-handoff-valve/station.jpg)和阀门打开前后的画面单独提问，没有提供游戏事件。五道题各调换一次选项顺序。模型两次都找到了右边的蓝桶，却把货架脚下的红箱看成蓝色，把左下角的 Q 读成 E。开阀前的提示也有一次读错。[十次回答](../output/validation/ai-handoff-valve/vision.json)都有原图指纹和备选项。游戏报告了开阀事件，可以据此确认功能生效。提示是否清楚仍要单独检查。
+
+　　用 MCP 调用 `get_creation_review`，案例名为 `ai-handoff-valve`，输入编号为 3。也可以从仓库根目录用项目的 Python 环境复查。
+
+```powershell
+# 查看原图、确认按键和开阀事件
+python scripts/redflag_mcp/creation_reviews.py open ai-handoff-valve --page choices
+
+# 用临时项目检查等待中的新输入、批注和交接
+python tests/check_playtest_feedback.py
 ```
 
 ## 检查资产修改

@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "title": "维修间 · 两个客户端接力",
+  "intent": "同事把操作员带到阀门前，接下来的操作交给模型。",
+  "systems": [
+    {
+      "name": "最近操作",
+      "change": "按游戏确认的输入编号核对上一步，包括另一个客户端按下的键。"
+    },
+    {
+      "name": "到达事件",
+      "change": "试玩配置指定到达事件后，下一步可以先做别的操作。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "在“操作对照”里检查输入 3",
+      "expect": "按 E 之前，左上角提示打开阀门。松开后可以看见“阀门已打开”。"
+    },
+    {
+      "action": "在“文字回执”里选“接力过程”",
+      "expect": "核对两个客户端的按键顺序和开阀事件。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "本局 · 试玩评测",
+      "file": "session.json",
+      "sha256": "60142c4554ec13a3226ef363a854802851106562c50ce57fec3891c2062e24d7"
+    },
+    {
+      "label": "模型收到的画面 · 第 1132 至 1138 帧",
+      "file": "seen-3.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "松键后的画面 · 第 1500 至 1507 帧",
+      "file": "result-3.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "模型选择与实际按键",
+      "file": "choices.json",
+      "sha256": "b475725f8c012641b97a0539eea7220fadd8745b16562e4002bdfad90ba69a63"
+    },
+    {
+      "label": "修改前 · 重复前进后的提示",
+      "file": "previous.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "识图复查 · 维修站",
+      "file": "station.jpg",
+      "sha256": "25631fe6352fcd123f3fe851ec8b22d7bd3ce227e288e8f2afb31c246e233149"
+    },
+    {
+      "label": "接力过程",
+      "file": "handoff.json",
+      "sha256": "753130b84cd092ac5a96db0a65fa75aaebcf9355523d64f6c0ad49f400c4f3a7"
+    },
+    {
+      "label": "只看实机图的五道题",
+      "file": "vision.json",
+      "sha256": "38122aee6223f96f94d4ce9461750ab0e72e26a133f7b94effac960f8f0871f6"
+    }
+  ]
+}

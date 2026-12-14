@@ -229,4 +229,84 @@ RecordPlaytestAsset(path, source);
 
 表中每个数取三局的中位数。维修站每次都向右移动，维修间每次都后退并保持阀门关闭。维修间两组时间有重叠，还不能断言有稳定提升。另试过让 CPU 每批少算一些数据，维修站却用了 27.32 秒，因此保留原来的设置。
 
-\note{本次用同一份 Release 程序和 1280 × 720 图片。详见 \path{output/validation/ai-wait-*/timings.json}。连接的处理见 \path{scripts/decision_service.py} 的 \code{model\_stream} 与 \code{ModelCancel.set}。参考 \href{https://docs.python.org/3.14/library/socket.html\#socket.socket.shutdown}{Python 的连接关闭说明}和 \href{https://github.com/ggml-org/llama.cpp/blob/b10887/tools/server/server-context.cpp\#L3981-L3988}{llama.cpp b10887 等候首次回复的代码}。}
+\note{本次用同一份 Release 程序和 1280 × 720 图片。详见 \path{output/validation/ai-wait-*/timings.json}。连接的处理见 \path{scripts/decision_service.py} 的 \code{model\_stream} 与 \code{ModelCancel.set}。参考 \href{https://docs.python.org/3.14/library/socket.html\#socket.socket.shutdown}{Python 的连接关闭说明}和 \href{https://github.com/ggml-org/llama.cpp/blob/b10887/tools/server/server-context.cpp\#L4381-L4389}{llama.cpp b10887 等候首次回复的代码}。}
+
+\clearpage
+\section{两个客户端接力}
+
+操作员已站在阀门前。左上角写着“E 打开阀门”，模型却选了 W。看两次实机画面，操作员都停在原地。把按键和提示对起来，就能分清他是在继续往前走，还是已经把阀门打开了。
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{.46\linewidth}
+    \centering
+    \includegraphics[viewport=19 655 124 701,clip,width=.90\linewidth]{../../../output/validation/ai-handoff-valve/previous.jpg}\\[3pt]
+    {\small 修改前 · 再次按 W 后}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{.46\linewidth}
+    \centering
+    \includegraphics[viewport=19 655 124 701,clip,width=.90\linewidth]{../../../output/validation/ai-handoff-valve/result-3.jpg}\\[3pt]
+    {\small 修改后 · 按 E 后}
+  \end{minipage}
+  \caption{独立维修间两局实机的左上角。两图取相同区域，右图对应游戏报告的开阀事件。}
+\end{figure}
+
+测试时，先让负责试玩的客户端等一张截图，另一个客户端按住 W，走到阀门前再松开。我们特意等松键后才让第一张图返回。原来的程序在等图之前就读好了角色位置，模型看到的仍是出发点。改成等图后再读位置，同时看看有没有人先按了键，程序就能舍弃过早的画面。
+
+只改这一处，模型仍选了前进。重新查记录，发现试玩程序只记得模型自己上次选了什么。另一个客户端直接按了 W，游戏收到了，模型的选择记录里却没有这一步。
+
+\subsection{按键和到达事件}
+
+下面是其中一局。输入编号 1 和 2 由另一个客户端发出，3 和 4 来自模型选择的操作。
+
+{\small\noindent
+\begin{tabularx}{\linewidth}{@{}rllY@{}}
+\toprule
+帧号 & 输入编号 & 操作 & 游戏里的变化\\
+\midrule
+461 & 1 & 按住 W & 操作员开始前进。\\
+549 & & 到达事件 & 角色 102 已进入阀门的交互范围。\\
+789 & 2 & 松开 W & 操作员停在阀门前。\\
+1380 & 3 & 按住 E & 游戏报告 \code{valve\_open}。\\
+1434 & 4 & 松开 E & 下一张截图里，提示已经更新。\\
+\bottomrule
+\end{tabularx}\par}
+\smallskip
+
+现在，程序会按输入编号核对游戏确认的最后一步。维修间规定，前进期间出现 \code{at\_panel} 就表示操作员走到了。所以下一步先从打开和后退里选。两局都选了打开。另有一局只要求到达阀门，目标已经完成，就不用再问模型。
+
+把到达规则拿掉，再给四次尝试的机会。两局都是前两次按 W 没移动，第三次才改按 E。给新关卡填写到达事件，可以让模型少走这两步。
+
+\note{试玩规则见 \path{examples/valve-room/assets/playtests/valve.json}。按键确认见 \path{scripts/redflag_mcp/playtest_exploration.py} 的 \code{Exploration.observe}，下一步的候选见 \path{playtest_agent.py} 的 \code{available\_actions}。实机记录见 \path{output/validation/ai-handoff-valve/handoff.json}。}
+
+\clearpage
+\section{截图和角色位置的时间}
+
+上一页打开阀门的那一局，电脑从第 1132 帧开始截图，到第 1138 帧截完。试玩程序读到角色位置时，游戏已经到了第 1157 帧。现在两处时间都随请求发给模型。需要回看时，在 Forge 的“创作记录”里选择“维修间 · 两个客户端接力”，再打开“操作对照”。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.81\linewidth]{../../../output/validation/ai-handoff-valve/station.jpg}
+  \caption{维修站实机。先找到右边的蓝桶，再看货架脚下草丛边的小红箱。图中左下角还能看见相位操作的按键。}
+\end{figure}
+
+我们单独拿这张图提问，换一次候选答案的顺序，再问一遍。同一个模型两次都能指出蓝桶在画面右边，却把小红箱说成蓝色，把左下角的 Q 读成 E。再看维修间的两张图，模型也有一次把开阀前的提示读成了“阀门已打开”。核实是否开阀时，还得看游戏记录的事件。
+
+\subsection{相同内容的重复计算}
+
+这次保留了原始截图。瓦力每走一步，位置都会变，之前发生的事情仍然相同。把已有事件放在附近角色的位置之前，模型服务就有机会复用开头相同的那段计算。发给模型的文字也省去了 JSON 分隔符旁的空格，数字精度和对白原文都保留。
+
+{\small\noindent
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+场景 & 模型重新处理的输入量 & 修改前（秒） & 修改后（秒）\\
+\midrule
+维修站 & 2466.5 $\rightarrow$ 1750.5 & 4.96 & 4.26\\
+独立维修间 & 1137 $\rightarrow$ 1140 & 1.36 & 1.35\\
+\bottomrule
+\end{tabularx}\par}
+\smallskip
+
+每个数取六局的中位数。输入量按模型实际计算的文字和图像单元（token）统计，时间从写批注的游戏帧算到新按键生效。维修站仍有一局等了 6.35 秒，旧版最慢一局为 5.21 秒。维修间的时间差很小，还看不出稳定提升。
+
+\note{Windows Release、Vulkan、RTX 5070 Ti Laptop、1280 × 720 截图，模型为 Qwen3-VL-2B-Instruct Q4\_K\_M。参考 \href{https://github.com/ggml-org/llama.cpp/blob/b10887/tools/server/server-context.cpp\#L3217-L3225}{llama.cpp b10887 复用输入的实现}。两组实测见 \path{output/validation/ai-picture-*/timings.json}，只看图的回答见 \path{output/validation/ai-handoff-valve/vision.json}。}

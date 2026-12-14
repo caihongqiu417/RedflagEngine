@@ -1,0 +1,212 @@
+[
+  {
+    "file": "station.jpg",
+    "sha256": "25631fe6352fcd123f3fe851ec8b22d7bd3ce227e288e8f2afb31c246e233149",
+    "prompt": "蓝色圆桶在画面的哪半边？",
+    "candidates": [
+      [
+        "left",
+        "左半边"
+      ],
+      [
+        "right",
+        "右半边"
+      ],
+      [
+        "none",
+        "看不清或不在画面中"
+      ]
+    ],
+    "expected": "right",
+    "actual": "right"
+  },
+  {
+    "file": "station.jpg",
+    "sha256": "25631fe6352fcd123f3fe851ec8b22d7bd3ce227e288e8f2afb31c246e233149",
+    "prompt": "画面右边货架脚下靠近草丛的小箱子是什么颜色？",
+    "candidates": [
+      [
+        "red",
+        "红色"
+      ],
+      [
+        "blue",
+        "蓝色"
+      ],
+      [
+        "other",
+        "其他或看不清"
+      ]
+    ],
+    "expected": "red",
+    "actual": "blue"
+  },
+  {
+    "file": "station.jpg",
+    "sha256": "25631fe6352fcd123f3fe851ec8b22d7bd3ce227e288e8f2afb31c246e233149",
+    "prompt": "左下角“相位”左侧标注哪个字母？",
+    "candidates": [
+      [
+        "E",
+        "E"
+      ],
+      [
+        "Q",
+        "Q"
+      ],
+      [
+        "other",
+        "其他或看不清"
+      ]
+    ],
+    "expected": "Q",
+    "actual": "E"
+  },
+  {
+    "file": "seen-3.jpg",
+    "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+    "prompt": "左上角白色小字写的是什么？只按图片中的原文选择。",
+    "candidates": [
+      [
+        "prompt",
+        "E 打开阀门"
+      ],
+      [
+        "opened",
+        "阀门已打开"
+      ],
+      [
+        "other",
+        "其他或看不清"
+      ]
+    ],
+    "expected": "prompt",
+    "actual": "prompt"
+  },
+  {
+    "file": "result-3.jpg",
+    "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+    "prompt": "左上角白色小字写的是什么？只按图片中的原文选择。",
+    "candidates": [
+      [
+        "prompt",
+        "E 打开阀门"
+      ],
+      [
+        "opened",
+        "阀门已打开"
+      ],
+      [
+        "other",
+        "其他或看不清"
+      ]
+    ],
+    "expected": "opened",
+    "actual": "opened"
+  },
+  {
+    "file": "station.jpg",
+    "sha256": "25631fe6352fcd123f3fe851ec8b22d7bd3ce227e288e8f2afb31c246e233149",
+    "prompt": "蓝色圆桶在画面的哪半边？",
+    "candidates": [
+      [
+        "none",
+        "看不清或不在画面中"
+      ],
+      [
+        "right",
+        "右半边"
+      ],
+      [
+        "left",
+        "左半边"
+      ]
+    ],
+    "expected": "right",
+    "actual": "right"
+  },
+  {
+    "file": "station.jpg",
+    "sha256": "25631fe6352fcd123f3fe851ec8b22d7bd3ce227e288e8f2afb31c246e233149",
+    "prompt": "画面右边货架脚下靠近草丛的小箱子是什么颜色？",
+    "candidates": [
+      [
+        "other",
+        "其他或看不清"
+      ],
+      [
+        "blue",
+        "蓝色"
+      ],
+      [
+        "red",
+        "红色"
+      ]
+    ],
+    "expected": "red",
+    "actual": "blue"
+  },
+  {
+    "file": "station.jpg",
+    "sha256": "25631fe6352fcd123f3fe851ec8b22d7bd3ce227e288e8f2afb31c246e233149",
+    "prompt": "左下角“相位”左侧标注哪个字母？",
+    "candidates": [
+      [
+        "other",
+        "其他或看不清"
+      ],
+      [
+        "Q",
+        "Q"
+      ],
+      [
+        "E",
+        "E"
+      ]
+    ],
+    "expected": "Q",
+    "actual": "E"
+  },
+  {
+    "file": "seen-3.jpg",
+    "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+    "prompt": "左上角白色小字写的是什么？只按图片中的原文选择。",
+    "candidates": [
+      [
+        "other",
+        "其他或看不清"
+      ],
+      [
+        "opened",
+        "阀门已打开"
+      ],
+      [
+        "prompt",
+        "E 打开阀门"
+      ]
+    ],
+    "expected": "prompt",
+    "actual": "opened"
+  },
+  {
+    "file": "result-3.jpg",
+    "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+    "prompt": "左上角白色小字写的是什么？只按图片中的原文选择。",
+    "candidates": [
+      [
+        "other",
+        "其他或看不清"
+      ],
+      [
+        "opened",
+        "阀门已打开"
+      ],
+      [
+        "prompt",
+        "E 打开阀门"
+      ]
+    ],
+    "expected": "opened",
+    "actual": "opened"
+  }
+]

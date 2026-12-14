@@ -1,0 +1,79 @@
+{
+  "scene": "assets/scenes/Valve.redflag",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "profile": "probe.json",
+  "model_choices": [
+    {
+      "input": 3,
+      "choice": "retreat",
+      "image_seq": 788
+    }
+  ],
+  "assessment": {
+    "session": "20261214T085154Z-4e90c29bfd",
+    "actor": "102",
+    "actor_name": "操作员",
+    "from": 1,
+    "to": 1608,
+    "status": "stopped",
+    "verdict": "observed",
+    "channels": {
+      "state": 1608,
+      "input": 4,
+      "event": 28,
+      "image": 5,
+      "audio": 0,
+      "performance": 1608
+    },
+    "frame_ms": {
+      "p50": 4.170599859207869,
+      "p95": 5.840600002557039,
+      "p99": 7.871200330555439
+    },
+    "events": {
+      "play": 1,
+      "frame_cost": 26,
+      "at_panel": 1
+    },
+    "probes": [],
+    "findings": [],
+    "screens": [
+      {
+        "seq": 43,
+        "seq_end": 49,
+        "file": "images/000000043.jpg",
+        "mean_luma": 0.1844,
+        "change": null
+      },
+      {
+        "seq": 412,
+        "seq_end": 418,
+        "file": "images/000000412.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0069
+      },
+      {
+        "seq": 788,
+        "seq_end": 795,
+        "file": "images/000000788.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 1165,
+        "seq_end": 1170,
+        "file": "images/000001165.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 1540,
+        "seq_end": 1546,
+        "file": "images/000001540.jpg",
+        "mean_luma": 0.1843,
+        "change": 0.0067
+      }
+    ]
+  },
+  "exe_sha256": "fda0a3c3576d675e89e85170949962857b430fe5ef3a4a31550bb14dacc0c7ef"
+}

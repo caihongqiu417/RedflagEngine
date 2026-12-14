@@ -1,0 +1,35 @@
+{
+  "session": "20261214T084851Z-8bfc7b5165",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "choices": [
+    {
+      "input": 3,
+      "choice": "open",
+      "key": "E",
+      "allowed": [
+        "open",
+        "retreat"
+      ],
+      "state_seq": 1157,
+      "press": 1380,
+      "release": 1434,
+      "peak_m": 0.0,
+      "events": [
+        "valve_open"
+      ],
+      "state_changed": false,
+      "wait_ms": 916,
+      "retries": 0,
+      "seen": {
+        "file": "seen-3.jpg",
+        "seq": 1132,
+        "seq_end": 1138
+      },
+      "result": {
+        "file": "result-3.jpg",
+        "seq": 1500,
+        "seq_end": 1507
+      }
+    }
+  ]
+}

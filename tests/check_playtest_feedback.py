@@ -1,4 +1,5 @@
 """核对 Forge 批注、等待模型期间的取消和游戏实际收到的按键。"""
+import base64
 from io import BytesIO
 import json
 from pathlib import Path
@@ -7,6 +8,8 @@ from tempfile import TemporaryDirectory
 import threading
 import unittest
 from unittest.mock import Mock, patch
+
+from PIL import Image
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path[:0] = [str(SCRIPTS / "redflag_mcp"), str(SCRIPTS)]
@@ -107,6 +110,89 @@ class PlaytestFeedback(unittest.TestCase):
             issue(self.run, 1, "tap", key="D", feedback_id=0)
         released = issue(self.run, 1, "release", key="W", feedback_id=0)
         self.assertEqual(released["id"], 2)
+
+    def delayed_picture(self, folder, after_seq, active):
+        # 截图只覆盖前两帧。图片写好时，角色已经走到门口，作者也补了一条批注。
+        self.frame(2)
+        actors = [dict(id="4", position=[1.23456789, 0, -2]), dict(id="5", position=[1.23456789, 0, -1])]
+        event = dict(entity="4", kind="arrived", text='门牌写着 "A  2"，门仍关着。')
+        append_event(folder / "frames.jsonl", dict(seq=3, seconds=3 / 60, frame_ms=16,
+                                                  actors=actors, inputs=[], events=[event]))
+        self.forge_note(3, "4", "先看门牌，别开门。")
+        Image.new("RGB", (16, 16), "blue").save(folder / "door.jpg")
+        return dict(image="door.jpg", seq=1, seq_end=2)
+
+    def test_current_state_after_waiting_for_picture(self):
+        step = {"actor": "4", "choice": "walk", "generation": 1, "input": 1, "from": 0, "to": 1}
+        append_event(self.run / "decisions.jsonl", step)
+        with patch("playtest_agent.latest_picture", self.delayed_picture), \
+             patch("playtest_agent.ask_model", return_value=None) as model:
+            explore(self.project, self.run, "room.json", 1)
+
+        request = model.call_args.args[1]
+        facts = {item["id"]: json.loads(item["description"]) for item in request["observations"]}
+        self.assertEqual(facts["角色"]["position"], [1.23456789, 0, -2])
+        self.assertEqual(facts["周围"], [dict(id="5", position=[1.23456789, 0, -1], distance_m=1)])
+        self.assertEqual(facts["最近事件"], [dict(seq=3, entity="4", kind="arrived", text='门牌写着 "A  2"，门仍关着。')])
+        self.assertEqual(facts["最近操作"], [step])
+        self.assertEqual(facts["开发者意见"], [read_json(self.run / "feedback.jsonl")])
+        self.assertEqual(list(facts)[:4], ["角色", "最近事件", "最近操作", "周围"])
+        self.assertEqual(facts["画面时间"], "截图采自第 1 至 2 帧，角色状态取自第 3 帧。")
+        self.assertEqual(base64.b64decode(request["images"][0]["data"]), (self.run / "door.jpg").read_bytes())
+
+    def test_goal_reached_while_waiting_for_picture(self):
+        profile = self.project / "assets/playtests/room.json"
+        write_json(profile, dict(read_json(profile), finish_events=["arrived"]))
+        with patch("playtest_agent.latest_picture", self.delayed_picture), \
+             patch("playtest_agent.ask_model", return_value="walk") as model:
+            explore(self.project, self.run, "room.json", 1)
+        model.assert_not_called()
+        self.assertFalse(any((self.run / "commands").glob("*.json")))
+
+    def test_input_while_waiting_for_picture(self):
+        # 另一个客户端已经按了键。第一张图早于按键，要等拍到按键后的画面再问模型。
+        def picture(folder, after_seq, active):
+            if after_seq == 0:
+                self.frame(2, inputs=[dict(id=1, op="tap", key="W", owner="agent")])
+                return dict(image="first.jpg", seq=1)
+            self.assertEqual(after_seq, 2)
+            return dict(image="second.jpg", seq=2)
+
+        for name, color in (("first", "blue"), ("second", "red")):
+            Image.new("RGB", (16, 16), color).save(self.run / f"{name}.jpg")
+
+        with patch("playtest_agent.latest_picture", picture), \
+             patch("playtest_agent.ask_model", return_value=None) as model:
+            explore(self.project, self.run, "room.json", 1)
+
+        model.assert_called_once()
+        image = model.call_args.args[1]["images"][0]
+        self.assertEqual(base64.b64decode(image["data"]), (self.run / "second.jpg").read_bytes())
+
+    def test_other_client_already_reached_the_door(self):
+        profile = self.project / "assets/playtests/room.json"
+        movement = {"walk": dict(min_m=.2, until_event="at_door")}
+        write_json(profile, dict(read_json(profile), checks=dict(movement=movement)))
+
+        # 另一客户端走到门口，游戏只记下了按键与到达事件，没有模型决策。
+        self.frame(2, inputs=[dict(id=1, op="hold", key="W", owner="agent")])
+        event = dict(entity="4", kind="at_door", text="已到门口")
+        append_event(self.run / "frames.jsonl", dict(seq=3, seconds=.05, actors=[dict(id="4", position=[0, 0, 0])],
+                                                    inputs=[], events=[event]))
+        self.frame(4, inputs=[dict(id=2, op="release", key="W", owner="agent")])
+
+        with patch("playtest_agent.ask_model", return_value=None) as model:
+            explore(self.project, self.run, "room.json", 1, see=False)
+            request = model.call_args.args[1]
+            self.assertEqual([item["id"] for item in request["candidates"]], ["turn"])
+            recent = next(item for item in request["observations"] if item["id"] == "最近操作")
+            last, = json.loads(recent["description"])
+            self.assertEqual((last["input"], last["key"], last["events"]), (1, "W", ["at_door"]))
+
+            # 作者明确要求重试时，前进仍然可选。
+            self.forge_note(4, "4", "再往前走一步。")
+            explore(self.project, self.run, "room.json", 1, see=False)
+            self.assertIn("walk", [item["id"] for item in model.call_args.args[1]["candidates"]])
 
     def play_step(self, answer):
         inputs = []

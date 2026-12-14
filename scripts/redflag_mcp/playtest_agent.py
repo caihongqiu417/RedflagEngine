@@ -142,18 +142,22 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
     steps = []
     exploration = Exploration(controls)
     offset = 0
+    latest_frame = start["frame"]
+    last_step = None
     history = []
-    last_action = last_rows(folder/"decisions.jsonl",1)
-    after_seq = last_action[0]["to"] if last_action else 0
+    decisions = last_rows(folder/"decisions.jsonl", 1)
+    after_seq = decisions[0]["to"] if decisions else 0
     if not actions and not controls.get("finish_events"):
         raise ValueError("只观察角色时，请在 finish_events 指定观察到哪个事件结束。")
 
     def reached_goal():
-        nonlocal offset, after_seq
+        # 从上次读完的位置继续。角色状态、按键和到达事件都来自同一批完整帧。
+        nonlocal offset, after_seq, latest_frame, last_step
         while True:
             batch = frames(folder,offset,600)
             offset = batch["offset"]
             for item in batch["frames"]:
+                latest_frame = item
                 if actions:
                     # 人接管过，或另一个客户端先按了键，上一张截图就不能代表这次操作后的状态。
                     if item.get("generation", 1) != generation or item.get("owner", "agent") != "agent":
@@ -161,7 +165,9 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
                     elif item.get("inputs"):
                         after_seq = item["seq"]
                     target = next((a for a in item["actors"] if str(a["id"]) == actor), None)
-                    exploration.observe(item, target)
+                    step = exploration.observe(item, target)
+                    if step and step["generation"] == generation:
+                        last_step = step
                 # 每 60 帧写一次的耗时会挤掉“已经到达”等提示。评测仍读取完整帧记录。
                 history.extend(dict(event, seq=item["seq"]) for event in item["events"]
                                if event["kind"] != "frame_cost")
@@ -174,7 +180,6 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
     observe_until = time.monotonic() + 90
     retries = 0
     while len(steps) < rounds and active():
-        frame = current(folder)["frame"]
         if reached_goal():
             break
         # 队友可以自己行动。没有玩家按键时，等游戏报告结束事件，最长等 90 秒。
@@ -183,6 +188,17 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
                 break
             time.sleep(.1)
             continue
+
+        # 等截图时游戏仍在运行。把这段时间的事件和角色位置一起读完，再决定还需不需要操作。
+        media = None
+        if see:
+            media = latest_picture(folder, after_seq, active)
+            if not active() or reached_goal():
+                break
+            if media and media["seq"] < after_seq:
+                continue
+
+        frame = latest_frame
         character = next((a for a in frame["actors"] if str(a["id"]) == actor), {})
         nearby = sorted((a for a in frame["actors"] if a.get("position") and str(a["id"]) != actor),
                         key=lambda a: math.dist(a["position"],character["position"]))[:12] if character.get("position") else []
@@ -190,7 +206,14 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         previous = last_rows(folder/"decisions.jsonl",4)
         recent = [step for step in previous
                   if step.get("generation") == generation and step.get("actor") == actor]
-        facts = {"角色":character, "周围":nearby, "最近事件":history, "最近操作":recent}
+
+        # 其他客户端直接按键时没有模型记录。用游戏确认的最后一步补齐它，避免到达后又选同一步。
+        if (last_step and last_step["to"] == after_seq
+                and not any(s.get("input") == last_step["input"] for s in recent)):
+            recent = recent[-3:] + [last_step]
+
+        # 同伴走动会改变坐标。把它们放在已有事件之后，模型服务可以复用开头相同的那段文字。
+        facts = {"角色":character, "最近事件":history, "最近操作":recent, "周围":nearby}
         probe = exploration.pending
         play_request = folder/"play-goal.json"
         goal = read_json(play_request)["text"] if play_request.exists() else start["session"]["intent"]
@@ -200,17 +223,15 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         last_input = after_seq
         photo = None
         digest = None
-        if see:
-            media = latest_picture(folder, after_seq, active)
-            if not active():
-                break
-            if media:
-                path = (folder / media["image"]).resolve()
-                if path.is_relative_to(folder) and path.is_file():
-                    photo = media["seq"]
-                    jpeg = path.read_bytes()
-                    digest = hashlib.sha256(jpeg).hexdigest()
-                    ask["images"] = [{"id":"game","mime":"image/jpeg","data":base64.b64encode(jpeg).decode("ascii")}]
+        if media:
+            path = (folder / media["image"]).resolve()
+            if path.is_relative_to(folder) and path.is_file():
+                photo = media["seq"]
+                end = media.get("seq_end", photo)
+                facts["画面时间"] = f"截图采自第 {photo} 至 {end} 帧，角色状态取自第 {frame['seq']} 帧。"
+                jpeg = path.read_bytes()
+                digest = hashlib.sha256(jpeg).hexdigest()
+                ask["images"] = [{"id":"game","mime":"image/jpeg","data":base64.b64encode(jpeg).decode("ascii")}]
 
         # 等截图的时间里作者也可能留下意见。只在发送前取最近三条，原文留在本局。
         notes = feedback_notes(folder)
@@ -234,7 +255,10 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
                 facts["换个操作"] = f"连续两次按 {key}，角色位置和记录的属性都没变，也没有收到相关事件。请结合当前目标换个键试一次。"
 
         ask["candidates"] = [{"id":key,"description":value["description"]} for key,value in offered.items()]
-        ask["observations"] = [dict(id=key, description=json.dumps(value, ensure_ascii=False)) for key, value in facts.items()]
+        ask["observations"] = [
+            dict(id=key, description=json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+            for key, value in facts.items()
+        ]
 
         def still_current():
             return active() and len(feedback_notes(folder)) == len(notes)

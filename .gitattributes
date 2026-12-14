@@ -19,3 +19,5 @@ output/validation/ai-probe-*/*.json -text whitespace=cr-at-eol
 output/validation/ai-choices-*/*.json -text whitespace=cr-at-eol
 output/validation/ai-feedback-*/*.json -text whitespace=cr-at-eol
 output/validation/ai-wait-*/*.json -text whitespace=cr-at-eol
+output/validation/ai-picture-*/*.json -text whitespace=cr-at-eol
+output/validation/ai-handoff-valve/*.json -text whitespace=cr-at-eol

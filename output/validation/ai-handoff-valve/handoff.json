@@ -1,0 +1,659 @@
+[
+  {
+    "trial": "before-open",
+    "session": "20261214T084554Z-5b2c9a73a3",
+    "build": "fda0a3c3576d675e89e85170949962857b430fe5ef3a4a31550bb14dacc0c7ef",
+    "scene": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "held_picture": 397,
+    "arrival": 595,
+    "commands": [
+      {
+        "id": 1,
+        "seq": 505,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 2,
+        "seq": 837,
+        "op": "release",
+        "key": "W"
+      },
+      {
+        "id": 3,
+        "seq": 1354,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 4,
+        "seq": 1606,
+        "op": "release",
+        "key": "W"
+      }
+    ],
+    "requests": [
+      {
+        "candidates": [
+          "walk",
+          "open",
+          "retreat"
+        ],
+        "position": [
+          0,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play"
+        ],
+        "timing": null,
+        "answer": "walk"
+      },
+      {
+        "candidates": [
+          "walk",
+          "open",
+          "retreat"
+        ],
+        "position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play",
+          "at_panel"
+        ],
+        "timing": null,
+        "answer": "walk"
+      }
+    ],
+    "opened": 0,
+    "phase": "previous",
+    "goal": "valve_open"
+  },
+  {
+    "trial": "after-open",
+    "session": "20261214T084606Z-f6aeb6af21",
+    "build": "fda0a3c3576d675e89e85170949962857b430fe5ef3a4a31550bb14dacc0c7ef",
+    "scene": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "held_picture": 405,
+    "arrival": 565,
+    "commands": [
+      {
+        "id": 1,
+        "seq": 475,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 2,
+        "seq": 810,
+        "op": "release",
+        "key": "W"
+      },
+      {
+        "id": 3,
+        "seq": 1377,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 4,
+        "seq": 1633,
+        "op": "release",
+        "key": "W"
+      }
+    ],
+    "requests": [
+      {
+        "candidates": [
+          "walk",
+          "open",
+          "retreat"
+        ],
+        "position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play",
+          "at_panel"
+        ],
+        "timing": "截图采自第 1152 至 1160 帧，角色状态取自第 1174 帧。",
+        "answer": "walk"
+      }
+    ],
+    "opened": 0,
+    "phase": "fresh_frame",
+    "goal": "valve_open"
+  },
+  {
+    "trial": "after-open",
+    "session": "20261214T084851Z-8bfc7b5165",
+    "build": "fda0a3c3576d675e89e85170949962857b430fe5ef3a4a31550bb14dacc0c7ef",
+    "scene": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "held_picture": 388,
+    "arrival": 549,
+    "commands": [
+      {
+        "id": 1,
+        "seq": 461,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 2,
+        "seq": 789,
+        "op": "release",
+        "key": "W"
+      },
+      {
+        "id": 3,
+        "seq": 1380,
+        "op": "hold",
+        "key": "E"
+      },
+      {
+        "id": 4,
+        "seq": 1434,
+        "op": "release",
+        "key": "E"
+      }
+    ],
+    "requests": [
+      {
+        "recent": [
+          {
+            "key": "W",
+            "choice": "walk",
+            "op": "hold",
+            "input": 1,
+            "from": 460,
+            "generation": 1,
+            "before": [
+              0,
+              0.449999988,
+              0
+            ],
+            "peak_m": 1.25,
+            "state_changed": false,
+            "events": [
+              "at_panel"
+            ],
+            "to": 789,
+            "after": [
+              1.25,
+              0.449999988,
+              0
+            ]
+          }
+        ],
+        "candidates": [
+          "open",
+          "retreat"
+        ],
+        "position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play",
+          "at_panel"
+        ],
+        "timing": "截图采自第 1132 至 1138 帧，角色状态取自第 1157 帧。",
+        "answer": "open"
+      }
+    ],
+    "opened": 1,
+    "phase": "handoff",
+    "goal": "valve_open"
+  },
+  {
+    "trial": "after-stop",
+    "session": "20261214T084901Z-90104f6a34",
+    "build": "fda0a3c3576d675e89e85170949962857b430fe5ef3a4a31550bb14dacc0c7ef",
+    "scene": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "held_picture": 402,
+    "arrival": 547,
+    "commands": [
+      {
+        "id": 1,
+        "seq": 457,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 2,
+        "seq": 792,
+        "op": "release",
+        "key": "W"
+      }
+    ],
+    "requests": [],
+    "opened": 0,
+    "phase": "handoff",
+    "goal": "at_panel"
+  },
+  {
+    "trial": "after-open",
+    "session": "20261214T084907Z-04a60a82ec",
+    "build": "fda0a3c3576d675e89e85170949962857b430fe5ef3a4a31550bb14dacc0c7ef",
+    "scene": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "held_picture": 418,
+    "arrival": 589,
+    "commands": [
+      {
+        "id": 1,
+        "seq": 500,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 2,
+        "seq": 832,
+        "op": "release",
+        "key": "W"
+      },
+      {
+        "id": 3,
+        "seq": 1404,
+        "op": "hold",
+        "key": "E"
+      },
+      {
+        "id": 4,
+        "seq": 1461,
+        "op": "release",
+        "key": "E"
+      }
+    ],
+    "requests": [
+      {
+        "recent": [
+          {
+            "key": "W",
+            "choice": "walk",
+            "op": "hold",
+            "input": 1,
+            "from": 499,
+            "generation": 1,
+            "before": [
+              0,
+              0.449999988,
+              0
+            ],
+            "peak_m": 1.25,
+            "state_changed": false,
+            "events": [
+              "at_panel"
+            ],
+            "to": 832,
+            "after": [
+              1.25,
+              0.449999988,
+              0
+            ]
+          }
+        ],
+        "candidates": [
+          "open",
+          "retreat"
+        ],
+        "position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play",
+          "at_panel"
+        ],
+        "timing": "截图采自第 1168 至 1175 帧，角色状态取自第 1200 帧。",
+        "answer": "open"
+      }
+    ],
+    "opened": 1,
+    "phase": "handoff",
+    "goal": "valve_open"
+  },
+  {
+    "trial": "after-open",
+    "session": "20261214T085430Z-d5d82d2488",
+    "build": "fda0a3c3576d675e89e85170949962857b430fe5ef3a4a31550bb14dacc0c7ef",
+    "scene": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "held_picture": 376,
+    "arrival": 562,
+    "commands": [
+      {
+        "id": 1,
+        "seq": 472,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 2,
+        "seq": 807,
+        "op": "release",
+        "key": "W"
+      },
+      {
+        "id": 3,
+        "seq": 1352,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 4,
+        "seq": 1604,
+        "op": "release",
+        "key": "W"
+      }
+    ],
+    "requests": [
+      {
+        "position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play",
+          "at_panel"
+        ],
+        "timing": "截图采自第 1126 至 1132 帧，角色状态取自第 1155 帧。",
+        "answer": "walk"
+      }
+    ],
+    "opened": 0,
+    "goal": "valve_open",
+    "phase": "no_rule_one_step"
+  },
+  {
+    "trial": "after-open",
+    "session": "20261214T085442Z-1fc53945aa",
+    "build": "fda0a3c3576d675e89e85170949962857b430fe5ef3a4a31550bb14dacc0c7ef",
+    "scene": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "held_picture": 424,
+    "arrival": 599,
+    "commands": [
+      {
+        "id": 1,
+        "seq": 510,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 2,
+        "seq": 842,
+        "op": "release",
+        "key": "W"
+      },
+      {
+        "id": 3,
+        "seq": 1366,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 4,
+        "seq": 1621,
+        "op": "release",
+        "key": "W"
+      }
+    ],
+    "requests": [
+      {
+        "position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play",
+          "at_panel"
+        ],
+        "timing": "截图采自第 1161 至 1167 帧，角色状态取自第 1194 帧。",
+        "answer": "walk"
+      }
+    ],
+    "opened": 0,
+    "goal": "valve_open",
+    "phase": "no_rule_one_step"
+  },
+  {
+    "trial": "after-open",
+    "session": "20261214T085545Z-421b119daa",
+    "build": "fda0a3c3576d675e89e85170949962857b430fe5ef3a4a31550bb14dacc0c7ef",
+    "scene": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "held_picture": 414,
+    "arrival": 588,
+    "commands": [
+      {
+        "id": 1,
+        "seq": 500,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 2,
+        "seq": 834,
+        "op": "release",
+        "key": "W"
+      },
+      {
+        "id": 3,
+        "seq": 1393,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 4,
+        "seq": 1648,
+        "op": "release",
+        "key": "W"
+      },
+      {
+        "id": 5,
+        "seq": 2134,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 6,
+        "seq": 2387,
+        "op": "release",
+        "key": "W"
+      },
+      {
+        "id": 7,
+        "seq": 2883,
+        "op": "hold",
+        "key": "E"
+      },
+      {
+        "id": 8,
+        "seq": 2941,
+        "op": "release",
+        "key": "E"
+      }
+    ],
+    "requests": [
+      {
+        "candidates": [
+          "walk",
+          "open",
+          "retreat"
+        ],
+        "position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play",
+          "at_panel"
+        ],
+        "timing": "截图采自第 1166 至 1173 帧，角色状态取自第 1200 帧。",
+        "answer": "walk"
+      },
+      {
+        "candidates": [
+          "walk",
+          "open",
+          "retreat"
+        ],
+        "position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play",
+          "at_panel"
+        ],
+        "timing": "截图采自第 1922 至 1928 帧，角色状态取自第 1952 帧。",
+        "answer": "walk"
+      },
+      {
+        "candidates": [
+          "open",
+          "retreat"
+        ],
+        "position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play",
+          "at_panel"
+        ],
+        "timing": "截图采自第 2674 至 2681 帧，角色状态取自第 2694 帧。",
+        "answer": "open"
+      }
+    ],
+    "opened": 1,
+    "goal": "valve_open",
+    "phase": "no_rule_up_to_four_steps"
+  },
+  {
+    "trial": "after-open",
+    "session": "20261214T085602Z-1c2af51531",
+    "build": "fda0a3c3576d675e89e85170949962857b430fe5ef3a4a31550bb14dacc0c7ef",
+    "scene": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "held_picture": 415,
+    "arrival": 589,
+    "commands": [
+      {
+        "id": 1,
+        "seq": 500,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 2,
+        "seq": 832,
+        "op": "release",
+        "key": "W"
+      },
+      {
+        "id": 3,
+        "seq": 1374,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 4,
+        "seq": 1626,
+        "op": "release",
+        "key": "W"
+      },
+      {
+        "id": 5,
+        "seq": 2113,
+        "op": "hold",
+        "key": "W"
+      },
+      {
+        "id": 6,
+        "seq": 2364,
+        "op": "release",
+        "key": "W"
+      },
+      {
+        "id": 7,
+        "seq": 2912,
+        "op": "hold",
+        "key": "E"
+      },
+      {
+        "id": 8,
+        "seq": 2967,
+        "op": "release",
+        "key": "E"
+      }
+    ],
+    "requests": [
+      {
+        "candidates": [
+          "walk",
+          "open",
+          "retreat"
+        ],
+        "position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play",
+          "at_panel"
+        ],
+        "timing": "截图采自第 1161 至 1169 帧，角色状态取自第 1199 帧。",
+        "answer": "walk"
+      },
+      {
+        "candidates": [
+          "walk",
+          "open",
+          "retreat"
+        ],
+        "position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play",
+          "at_panel"
+        ],
+        "timing": "截图采自第 1906 至 1914 帧，角色状态取自第 1939 帧。",
+        "answer": "walk"
+      },
+      {
+        "candidates": [
+          "open",
+          "retreat"
+        ],
+        "position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "events": [
+          "play",
+          "at_panel"
+        ],
+        "timing": "截图采自第 2648 至 2655 帧，角色状态取自第 2675 帧。",
+        "answer": "open"
+      }
+    ],
+    "opened": 1,
+    "goal": "valve_open",
+    "phase": "no_rule_up_to_four_steps"
+  }
+]
