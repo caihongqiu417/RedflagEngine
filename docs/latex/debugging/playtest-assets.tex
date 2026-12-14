@@ -95,9 +95,11 @@ RecordPlaytestAsset(path, source);
 
 \subsection{下一次打开项目}
 
-点“撤销这次试改”，只把这次调整的字段改回去。也可以留到下一轮自动调参再处理。只查看记录时，文件保持原样。若还有试改未确认，单独试玩会先提示你核对。面板显示“复测未确认”时，原来的工具可能还在工作。另一个客户端要先取得这个项目的试玩锁，才能开始恢复。锁由操作系统管理，原来的进程还持有锁时，第二个客户端会停下来。
+点“撤销这次试改”，只把调过的字段改回去。也可以留到下一轮自动调参再处理。只查看记录不会改文件。看到“复测未确认”时，原来的程序可能还在工作。系统给正在复测的进程加了锁，第二个客户端要等它释放锁才能开始恢复。
 
 修改记录 \code{change.json} 里的 \code{trial} 保存原局编号。假设作者手动撤销后又把 1 写了回去，文件内容可能和刚才完全一样。手动撤销时已经清除了原局编号，所以旧任务不会再撤销作者重新应用的值。若作者直接把这一项改成 1.3，撤销时发现它与试用的 1 不同，就会保留 1.3 并报告冲突。
+
+在 Windows 上，我们让另一个程序打开 \code{change.json}，再点“应用到项目文件”。亮度刚从 18 改到 30，系统就拒绝替换记录，报出 \code{WinError 5}。原来，读取时没有允许其他程序\href{https://learn.microsoft.com/zh-cn/windows/win32/api/fileapi/nf-fileapi-createfilew}{重命名文件}。现在工具会短暂等待读取结束，只重试保存记录。若仍然失败，亮度恢复到 18，作者手写的标题也还在。
 
 \subsection{恢复后的两局对照}
 
@@ -105,7 +107,7 @@ RecordPlaytestAsset(path, source);
 
 独立维修间还要一起恢复场景和界面。测试副本原来把速度设成了零，提示字号是 12。恢复后按前进键，操作员确实没有移动。重新调到每秒 2 米和 26 像素后，操作员走到阀门前并打开了它。两份副本最后都撤销了测试修改，文件内容与测试前加上那行备注的原文逐字节相同。
 
-\note{保存与确认见 \path{scripts/redflag_mcp/asset_changes.py} 的 \code{apply} 和 \code{confirm\_trial}。进程中断测试为 \path{tests/check_iteration_interrupt.py}，两份实机记录在 \path{output/validation/ai-trial-recovery/}。测试覆盖进程退出，未模拟机器断电。}
+\note{保存与确认见 \path{scripts/redflag_mcp/asset_changes.py} 的 \code{apply} 和 \code{confirm\_trial}。占用文件与进程退出分别见 \path{tests/check_asset_edit_recovery.py} 和 \path{tests/check_iteration_interrupt.py}。实机记录在 \path{output/validation/ai-trial-recovery/}。测试未模拟断电。}
 
 \clearpage
 \section{重复按键与角色反应}

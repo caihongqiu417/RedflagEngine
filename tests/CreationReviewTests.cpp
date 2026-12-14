@@ -168,6 +168,11 @@ try
             if (check()) return true;
             std::this_thread::sleep_for(std::chrono::milliseconds(12));
         }
+
+        // 临时项目退出后会被清理。超时时把面板上的保存结果留在测试日志里。
+        frame("review-timeout.log");
+        std::ifstream panel(project / "review-timeout.log");
+        std::cerr << panel.rdbuf() << '\n';
         return false;
     };
     frame();

@@ -42,6 +42,44 @@ class AssetEditRecovery(unittest.TestCase):
     def undo(self):
         asset_changes.apply(self.project, self.change, undo=True)
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows 文件共享")
+    def test_reader_finishes_during_undo(self):
+        record = self.folder / "change.json"
+        with record.open("rb") as reader:
+            # 让 Windows 真正拒绝一次替换，进入等待时再结束读取。
+            with patch.object(asset_changes.time, "sleep", lambda seconds: reader.close()):
+                self.undo()
+            self.assertTrue(reader.closed)
+
+        self.check_files(self.original, "undone")
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows 文件共享")
+    def test_record_changed_while_waiting(self):
+        record = self.folder / "change.json"
+        with record.open("rb") as reader:
+            def rename(seconds):
+                reader.close()
+                write_json(record, dict(read_json(record), intent="作者改过的标题"))
+
+            with patch.object(asset_changes.time, "sleep", rename), self.assertRaisesRegex(ValueError, "记录已更新"):
+                self.undo()
+
+        self.check_files(self.applied, "applied")
+        self.assertEqual(read_json(record)["intent"], "作者改过的标题")
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows 文件共享")
+    def test_locked_record_preserves_manual_edit(self):
+        self.undo()
+        manual = self.original[0] + b"# author\r\n"
+        self.a.write_bytes(manual)
+
+        with (self.folder / "change.json").open("rb"), self.assertRaisesRegex(PermissionError, "只读或仍被其他程序占用"):
+            asset_changes.apply(self.project, self.change)
+        self.check_files((manual, self.original[1]), "undone")
+
+        asset_changes.apply(self.project, self.change)
+        self.check_files((self.applied[0] + b"# author\r\n", self.applied[1]), "applied")
+
     def fail_second_write(self, manual=None):
         save = asset_changes.replace_bytes
 

@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
@@ -241,6 +242,28 @@ def propose(project, intent, operations):
     return record
 
 
+def _save_change(folder, previous, record):
+    path = folder / "change.json"
+    # Forge 读记录时，Windows 可能暂时不允许替换文件。尝试次数和间隔沿用 PlaytestSession。
+    attempts = 8
+    for attempt in range(1, attempts + 1):
+        try:
+            write_json(path, record)
+            return
+        except PermissionError as error:
+            if error.filename2 != str(path) or getattr(error, "winerror", None) not in (5, 32):
+                raise
+            if attempt == attempts:
+                raise PermissionError(
+                    f"无法保存修改记录 change.json（WinError {error.winerror}）。请检查文件是否只读或仍被其他程序占用。"
+                ) from error
+
+        # 只重试这份记录，不能重新写一遍场景。等待期间改过的记录也要保留。
+        time.sleep(0.001)
+        if read_json(path) != previous:
+            raise ValueError("保存期间修改记录已更新，请重新查看这次修改。")
+
+
 def replace_bytes(path, previous, data):
     with NamedTemporaryFile(dir=path.parent,delete=False) as out:
         temporary = Path(out.name)
@@ -334,9 +357,9 @@ def confirm_trial(project, change, baseline, review):
                 raise ValueError(f"复测期间 {name} 又被修改，请核对作者的编辑。")
 
         # 复测结果与试改标记一起更新。进程在这一步之后退出，重开时也会保留通过的修改。
-        del record["trial"]
-        record["verified_by"] = review
-        write_json(folder / "change.json", record)
+        confirmed = dict(record, verified_by=review)
+        del confirmed["trial"]
+        _save_change(folder, record, confirmed)
 
 
 #========== 应用与撤销 ==========
@@ -387,16 +410,16 @@ def apply(project, change, undo=False, *, tested=None, trial=None):
                 pending["attempted"] = i+1
                 write_json(root/"pending.json",pending)
                 replace_bytes(path,old,new)
-            record["state"] = next_state
+            updated = dict(record, state=next_state)
             if undo:
-                record.pop("trial", None)
-                record.pop("verified_by", None)
+                updated.pop("trial", None)
+                updated.pop("verified_by", None)
             elif trial is not None:
-                record["trial"] = trial
-            write_json(folder/"change.json",record)
+                updated["trial"] = trial
+            _save_change(folder, record, updated)
         finally:
             recover(project,root)
-    return record
+    return updated
 
 
 if __name__ == "__main__":
