@@ -30,10 +30,11 @@ WORKFLOWS = {
     "playtest": ("用当前 Agent 自己的模型试玩",
                  "先读项目的试玩配置，取得动作按键和要观察的事件。开局后读状态和实机图，根据观察输入，"
                  "核对每个命令的回执与下一段位移、事件。由人接管后停止操作。结束后按相同规则评测，可传上一局作比较。"
+                 "把 read_playtest 的 feedback_id 随下一步传给 control_playtest。批注有变化就重读再选择，已经按住的键仍要松开。"
                  "测速时看 checks.route 指定的角色、路段和目标。没有走完这段路就先补测。"
                  "检查语音时用 checks.speech 指定角色，查看 speech_lines。finish 为 true 时要确认整句播完。"
                  "用 explore_playtest 试玩，revise_playtest 只提议。要让本地模型自动修改和复测，用 iterate_playtest。"
-                 "用 reviews 查看每次与原局的对照，kept_change 表示最终保留的修改。"
+                 "用 reviews 查看每次与原局的对照，kept_change 表示最终保留的修改。遇到 feedback_changed 先读新意见。"
                  "playtest.pending_trials 列出复测未确认的改动，也包含正在试玩的改动。下一轮自动调参先恢复已中断的试改，冲突时核对作者的编辑。",
                  "inspect_playtest_profile begin_playtest read_playtest read_playtest_image control_playtest evaluate_playtest "
                  "comment_playtest read_job_timeline explore_playtest revise_playtest iterate_playtest", ["redflag-async-performance"]),

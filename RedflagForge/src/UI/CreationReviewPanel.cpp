@@ -151,8 +151,21 @@ namespace Redflag
             Choice choice;
             choice.Title = "第 " + std::to_string(m_Choices.size() + 1) + " 步    " + row["choice"].as<std::string>() +
                            "  (" + row["key"].as<std::string>() + ")    输入编号 " + row["input"].as<std::string>();
-            choice.Options = "第 " + row["state_seq"].as<std::string>() + " 帧的角色状态    可选操作";
-            for (const auto& name : row["allowed"]) choice.Options += "  " + name.as<std::string>();
+            choice.Request = "第 " + row["state_seq"].as<std::string>() + " 帧的角色状态    可选操作";
+            for (const auto& name : row["allowed"]) choice.Request += "  " + name.as<std::string>();
+
+            // 只列这一步随请求发送的批注。正文留在原局，后来补写的意见也不会混进来。
+            const YAML::Node notes = row["feedback"];
+            if (notes && notes.size())
+            {
+                choice.Request += "\n随请求发送";
+                for (const auto& note : notes)
+                {
+                    const std::string entity = note["entity"].as<std::string>();
+                    choice.Request += "  批注 " + note["id"].Scalar() + "（第 " + note["seq"].Scalar() + " 帧，" +
+                                      (entity.empty() ? "整帧" : "对象 " + entity) + "）";
+                }
+            }
 
             std::ostringstream out;
             out << "第 " << row["press"].Scalar() << " 帧按下，第 " << row["release"].Scalar() << " 帧松开。";
@@ -189,7 +202,8 @@ namespace Redflag
             ImGui::EndCombo();
         }
         const Choice& choice = m_Choices[m_Choice];
-        ImGui::TextWrapped("%s", choice.Options.c_str());
+        DrawRecordingLink(choice);
+        ImGui::TextWrapped("%s", choice.Request.c_str());
         ImGui::Spacing();
         if (ImGui::BeginTable("操作画面", 2, ImGuiTableFlags_SizingStretchSame))
         {
@@ -204,8 +218,16 @@ namespace Redflag
         DrawZoom();
         ImGui::Separator();
         ImGui::TextWrapped("%s", choice.Outcome.c_str());
+    }
+
+    void CreationReviewPanel::DrawRecordingLink(const Choice& choice)
+    {
         if (choice.Seen < 0 || choice.Result < 0 || !m_Files[choice.Seen].Error.empty() ||
             !m_Files[choice.Result].Error.empty()) return;
+
+        ImGui::SameLine();
+        const float width = ImGui::CalcTextSize("回到原局").x + ImGui::GetStyle().FramePadding.x * 2;
+        if (ImGui::GetContentRegionAvail().x < width) ImGui::NewLine();
         if (ImGui::Button("回到原局"))
         {
             if (m_Playtest.Compare(m_Session, m_SceneHash, {choice.Before, m_Files[choice.Seen].Hash},

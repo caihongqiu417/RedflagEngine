@@ -1,0 +1,221 @@
+{
+  "before": {
+    "session": "20261214T070355Z-2c98ce237a",
+    "game": "valve",
+    "model": "Qwen3-VL-2B-Instruct",
+    "requests": [
+      {
+        "notes": [],
+        "candidates": [
+          "walk",
+          "open",
+          "retreat"
+        ],
+        "answer": "open",
+        "cancelled": false
+      }
+    ],
+    "inputs": [
+      {
+        "id": 1,
+        "key": "W",
+        "op": "hold",
+        "seq": 209
+      },
+      {
+        "id": 2,
+        "key": "W",
+        "op": "release",
+        "seq": 566
+      },
+      {
+        "id": 3,
+        "key": "E",
+        "op": "hold",
+        "seq": 3591
+      },
+      {
+        "id": 4,
+        "key": "E",
+        "op": "release",
+        "seq": 3647
+      }
+    ],
+    "comment": {
+      "seq": 928,
+      "entity": "102"
+    },
+    "build": "8e6ab4a044b1fbbff056cb75ea97fce45e0d8c5648689a181d5f730be99219c9",
+    "choice": {
+      "session": "20261214T070355Z-2c98ce237a",
+      "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+      "input": 3,
+      "choice": "open",
+      "key": "E",
+      "allowed": [
+        "walk",
+        "open",
+        "retreat"
+      ],
+      "state_seq": 913,
+      "press": 3591,
+      "release": 3647,
+      "peak_m": 0.0,
+      "events": [
+        "valve_open"
+      ],
+      "state_changed": false,
+      "seen": {
+        "seq": 789,
+        "seq_end": 797
+      },
+      "result": {
+        "file": "before.jpg",
+        "seq": 3782,
+        "seq_end": 3790
+      }
+    },
+    "actor": "102",
+    "start_m": [
+      1.25,
+      0.449999988,
+      0
+    ],
+    "end_m": [
+      1.25,
+      0.449999988,
+      0
+    ],
+    "frame_seconds": {
+      "928": 3.8951799937609906,
+      "3591": 15.12048310500964,
+      "3647": 15.354022304204278
+    },
+    "scene": "assets/scenes/Valve.redflag",
+    "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "events": {
+      "play": 1,
+      "frame_cost": 64,
+      "at_panel": 1,
+      "valve_open": 1
+    },
+    "tools": "98defa27"
+  },
+  "after": {
+    "session": "20261214T070415Z-6020362ac9",
+    "game": "valve",
+    "model": "Qwen3-VL-2B-Instruct",
+    "requests": [
+      {
+        "notes": [],
+        "candidates": [
+          "walk",
+          "open",
+          "retreat"
+        ],
+        "cancelled": true
+      },
+      {
+        "notes": [
+          1
+        ],
+        "candidates": [
+          "walk",
+          "open",
+          "retreat"
+        ],
+        "answer": "retreat",
+        "cancelled": false
+      }
+    ],
+    "inputs": [
+      {
+        "id": 1,
+        "key": "W",
+        "op": "hold",
+        "seq": 228
+      },
+      {
+        "id": 2,
+        "key": "W",
+        "op": "release",
+        "seq": 584
+      },
+      {
+        "id": 3,
+        "key": "S",
+        "op": "hold",
+        "seq": 6145
+      },
+      {
+        "id": 4,
+        "key": "S",
+        "op": "release",
+        "seq": 6283
+      }
+    ],
+    "comment": {
+      "seq": 957,
+      "entity": "102"
+    },
+    "build": "8e6ab4a044b1fbbff056cb75ea97fce45e0d8c5648689a181d5f730be99219c9",
+    "choice": {
+      "session": "20261214T070415Z-6020362ac9",
+      "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+      "input": 3,
+      "choice": "retreat",
+      "key": "S",
+      "allowed": [
+        "walk",
+        "open",
+        "retreat"
+      ],
+      "state_seq": 978,
+      "press": 6145,
+      "release": 6283,
+      "peak_m": 1.149215609,
+      "events": [],
+      "state_changed": false,
+      "feedback": [
+        {
+          "id": 1,
+          "seq": 957,
+          "entity": "102"
+        }
+      ],
+      "seen": {
+        "file": "seen-3.jpg",
+        "seq": 769,
+        "seq_end": 775
+      },
+      "result": {
+        "file": "result-3.jpg",
+        "seq": 6319,
+        "seq_end": 6325
+      }
+    },
+    "actor": "102",
+    "start_m": [
+      1.25,
+      0.449999988,
+      0
+    ],
+    "end_m": [
+      0.100784391,
+      0.449999988,
+      0
+    ],
+    "frame_seconds": {
+      "957": 4.026787298437426,
+      "6145": 26.161115692197797,
+      "6283": 26.735796491117668
+    },
+    "scene": "assets/scenes/Valve.redflag",
+    "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "events": {
+      "play": 1,
+      "frame_cost": 106,
+      "at_panel": 1
+    }
+  }
+}

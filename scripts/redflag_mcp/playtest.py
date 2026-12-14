@@ -40,6 +40,14 @@ def append_event(path: Path, row: dict):
         stream.write((json.dumps(row,ensure_ascii=False,allow_nan=False) + "\n").encode("utf8"))
 
 
+def rows(path):
+    if path.exists():
+        with path.open("rb") as stream:
+            for line in stream:
+                if line.endswith(b"\n"):
+                    yield json.loads(line)
+
+
 @contextmanager
 def writer_lock(folder: Path, name=".writer", wait=True):
     # 系统在进程退出时释放文件锁。两个 MCP 客户端同时按键也会取得不同的命令编号。
@@ -106,17 +114,36 @@ def begin(project: Path, scene: str, intent: str, launch=True, executable=None, 
     return metadata
 
 
+class FeedbackChanged(ValueError):
+    """模型还在选操作时，作者又保存了批注。"""
+
+
+def feedback_notes(folder):
+    # 批注只在文件末尾追加。旧记录没有编号，按原来的行号读取，不改写文件。
+    notes = list(rows(folder / "feedback.jsonl"))
+    for index, note in enumerate(notes, 1):
+        note.setdefault("id", index)
+    return notes
+
+
 def feedback(folder: Path, seq: int, entity: str, text: str):
-    last = current(folder)["frame"]
-    if not last or seq < 0 or seq > last["seq"] or not text.strip():
+    # 回放中选的对象可能已经离场，要看作者停下来的那一帧。
+    frame = current(folder)["frame"]
+    if frame and seq < frame["seq"]:
+        frame = next((row for row in rows(folder / "frames.jsonl") if row["seq"] == seq), None)
+    if not frame or seq != frame["seq"] or not text.strip():
         raise ValueError("请选择已记录的帧，并填写意见。")
-    note = {"seq":seq, "entity":entity, "text":text, "time":datetime.now(timezone.utc).isoformat()}
+    if entity and not any(str(actor["id"]) == entity for actor in frame["actors"]):
+        raise ValueError("这一帧没有选中的对象。请重新选择，或给整帧写批注。")
+
     with writer_lock(folder):
+        note = dict(id=len(feedback_notes(folder)) + 1, seq=seq, entity=entity,
+                    text=text, time=datetime.now(timezone.utc).isoformat())
         append_event(folder / "feedback.jsonl", note)
     return note
 
 
-def issue(folder: Path, generation: int, op: str, key="", owner="", x=None, y=None, lease_ms=None):
+def issue(folder: Path, generation: int, op: str, key="", owner="", x=None, y=None, lease_ms=None, *, feedback_id=None):
     if op not in ("hold", "release", "tap", "move", "handoff", "end"):
         raise ValueError("未知的操作。")
     if op in ("hold", "release", "tap") and not key:
@@ -130,6 +157,11 @@ def issue(folder: Path, generation: int, op: str, key="", owner="", x=None, y=No
         control = read_json(folder / "handoff.json")
         if control["generation"] != generation or (op != "handoff" and control["owner"] != "agent"):
             raise ValueError("操作权已转交。请重新读取本局状态。")
+
+        # 保存批注和写入按键共用这把锁。新意见可以改变下一步，已按住的键仍要松开。
+        if feedback_id is not None and op in ("hold", "tap", "move") and feedback_id != len(feedback_notes(folder)):
+            raise FeedbackChanged("有新批注。请重新读取本局状态，再选择操作。")
+
         counter = folder / "next-command.json"
         number = read_json(counter) if counter.exists() else 1
         while (folder / "commands" / f"{number:06}.json").exists() or (folder / "receipts" / f"{number:06}.json").exists():

@@ -409,10 +409,15 @@ namespace Redflag
         ImGui::BeginDisabled(m_Task.valid() || !m_Comment[0]);
         if (ImGui::Button("保存到这一帧")) Submit("feedback");
         ImGui::EndDisabled();
-        for (auto note = m_Notes.rbegin(); note != m_Notes.rend(); ++note)
-            if ((*note)["seq"].as<uint64_t>() == m_Track.Frames[m_Selected].Seq)
-                ImGui::TextWrapped("%s  %s", (*note)["entity"].as<std::string>("").c_str(),
-                                   (*note)["text"].as<std::string>().c_str());
+        for (auto it = m_Notes.rbegin(); it != m_Notes.rend(); ++it)
+        {
+            const YAML::Node& note = *it;
+            if (note["seq"].as<uint64_t>() != m_Track.Frames[m_Selected].Seq) continue;
+            std::string label = note["entity"].as<std::string>("");
+            if (note["id"])
+                label = "批注 " + note["id"].Scalar() + "（" + (label.empty() ? "整帧" : "对象 " + label) + "）";
+            ImGui::TextWrapped("%s  %s", label.c_str(), note["text"].as<std::string>().c_str());
+        }
     }
 
     // ---- 时间线、原始状态和画面对照 ----
@@ -484,6 +489,7 @@ namespace Redflag
                 {
                     const YAML::Node& note = m_Notes[index];
                     std::string label = "第 " + note["seq"].Scalar() + " 帧   " + note["text"].as<std::string>();
+                    if (note["id"]) label = "批注 " + note["id"].Scalar() + "    " + label;
                     if (ImGui::Selectable((label + "##" + std::to_string(index)).c_str()))
                     {
                         m_RequestedFrame = note["seq"].as<uint64_t>();
@@ -743,14 +749,15 @@ namespace Redflag
                 {
                     if (result["error"])
                         m_Message = result["error"].as<std::string>();
-                    else if (result["id"])
+                    // 批注也有编号。只有交接命令需要等游戏回执。
+                    else if (result["op"].as<std::string>("") == "handoff")
                     {
                         m_PendingCommand = result["id"].as<uint64_t>();
                         m_Message = "已提交交接，等待游戏回执。";
                     }
                     else
                     {
-                        m_Message = "已保存批注。";
+                        m_Message = result["id"] ? "已保存批注 " + result["id"].Scalar() + "。" : "已保存批注。";
                         m_Comment[0] = 0;
                     }
                 }

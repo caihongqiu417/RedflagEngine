@@ -273,7 +273,8 @@ class Decisions:
         with self.lock:
             _, future, _, trace = self.jobs[key]
             if not future.done():
-                return {"status":"pending"}
+                # 前一项可能还在读取图片。让调用方区分排队和模型已经开始处理。
+                return {"status":"pending", "queued":not future.running()}
             evidence = {"model_trace":trace} if trace else {}
             try:
                 return {"status":"completed", **future.result(), **evidence}

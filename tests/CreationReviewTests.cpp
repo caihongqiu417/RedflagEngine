@@ -65,6 +65,19 @@ static void CheckReviewLinks(const fs::path& project, const char* change, Vulkan
         for (int i = 0; i < 5; ++i) draw(review);
         const std::string buttons = draw(review, (name + "-link.log").c_str());
         Require(buttons.find("回到原局") != std::string::npos, "show the original session link in the choice tab");
+        if (name == "stale")
+            Require(buttons.find("随请求发送") == std::string::npos, "leave older choices without feedback references");
+        else
+        {
+            Require(buttons.find("随请求发送  批注 1（第 1 帧，对象 101）") != std::string::npos &&
+                        buttons.find("只留在原局的批注") == std::string::npos && buttons.find("后补的批注") == std::string::npos,
+                    "show the sent frame and actor without the private note text");
+            if (name == "offline")
+                Require(buttons.find("批注 2（第 1 帧，整帧）") != std::string::npos && buttons.find("批注 3") == std::string::npos,
+                        "show the sent whole-frame note without later feedback");
+            else
+                Require(buttons.find("批注 2") == std::string::npos, "exclude feedback added after this input");
+        }
 
         ImGui::ActivateItem(ImHashStr("回到原局", 0, choices));
         for (int i = 0; i < 6; ++i) draw(review);
@@ -125,8 +138,9 @@ try
     io.DisplaySize = {1600, 1200};
     io.DeltaTime = .1f;
     bool inPlay = false;
-    auto frame = [&]() {
+    auto frame = [&](const char* log = nullptr) {
         ImGui::NewFrame();
+        if (log) ImGui::LogToFile(-1, (project / log).u8string().c_str());
         ImGui::SetNextWindowPos({0, 0});
         ImGui::SetNextWindowSize(io.DisplaySize);
         ImGui::Begin("审查验收");
@@ -137,10 +151,10 @@ try
         ImGui::End();
         ImGui::Render();
     };
-    auto wait = [&](const auto& check) {
+    auto wait = [&](const auto& check, const char* log = nullptr) {
         for (int i = 0; i < 300; ++i)
         {
-            frame();
+            frame(log);
             if (check()) return true;
             std::this_thread::sleep_for(std::chrono::milliseconds(12));
         }
@@ -230,9 +244,17 @@ try
     click("保存到这一帧");
     Require(wait([&] { return fs::exists(folder / "feedback.jsonl"); }), "panel writes frame feedback");
     const auto note = Read(folder / "feedback.jsonl");
-    Require(note["seq"].as<int>() == 1 && note["entity"].Scalar() == "101" &&
+    Require(note["id"].as<int>() == 1 && note["seq"].as<int>() == 1 && note["entity"].Scalar() == "101" &&
                 note["text"].Scalar() == "画面中主相机保持原位。",
-            "feedback retains the selected frame, actor and text");
+            "feedback retains its id, selected frame, actor and text");
+    Require(wait([&] {
+                std::ifstream input(project / "feedback.log");
+                const std::string text{std::istreambuf_iterator<char>(input), {}};
+                return text.find("已保存批注 1。") != std::string::npos &&
+                       text.find("批注 1（对象 101）  画面中主相机保持原位。") != std::string::npos;
+            }, "feedback.log"),
+            "show the assigned note id without waiting for a handoff receipt");
+
     // 同一段 2.16 秒的台词在维修站中途被打断。检查设备只读到当时记录的那一部分。
     const fs::path recording = "../output/validation/playtest-audio/station/speech-7-1102-4.wav";
     std::ifstream wav(recording,std::ios::binary);

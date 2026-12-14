@@ -39,9 +39,10 @@ def make_choice_review(project, case):
     run = playtest.run_folder(project, session["session"])
     folder = creation_reviews.directory(project, case)
     folder.mkdir(parents=True)
+    actors = [dict(id="101", name="操作员")]
     for seq in range(1, 7):
         playtest.append_event(run / "frames.jsonl", dict(seq=seq, seconds=seq * .1, frame_ms=100,
-                                                        actors=[], events=[], inputs=[]))
+                                                        actors=actors, events=[], inputs=[]))
     playtest.write_json(run / "status.json", dict(state="stopped", seq=6))
 
     def picture(name, seq, color):
@@ -54,6 +55,14 @@ def make_choice_review(project, case):
     choice = dict(input=7, choice="walk", key="W", allowed=["walk", "open"], state_seq=1,
                   press=3, release=4, peak_m=1.25, events=["arrive"],
                   seen=picture("left.png", 1, "blue"), result=picture("right.png", 5, "orange"))
+    # walk 发送对象批注，offline 多发整帧批注。后来补写的只留在原局，stale 沿用旧记录。
+    if case != "stale":
+        notes = [playtest.feedback(run, 1, "101", "只留在原局的批注")]
+        if case == "offline":
+            notes.append(playtest.feedback(run, 1, "", "整帧的批注"))
+        choice["feedback"] = [{key: note[key] for key in ("id", "seq", "entity")} for note in notes]
+        playtest.feedback(run, 5, "101", "后补的批注")
+
     playtest.write_json(folder / "choices.json", dict(session=session["session"],
                                                       scene_sha256=session["scene_sha256"], choices=[choice]))
     creation_reviews.publish(project, case, dict(
@@ -103,5 +112,5 @@ if __name__=="__main__":
         passed=[line[5:] for line in output.splitlines() if line.startswith("PASS ")]
         assert len(passed)>=11,passed
         data={"checks":passed,"feedback":json.loads((project/"captures/playtests"/session/"feedback.jsonl").read_text("utf8"))}
-        assert data["feedback"]["entity"]=="101",data
+        assert data["feedback"]["id"] == 1 and data["feedback"]["entity"] == "101", data
         (ROOT/"output/validation/creation-review/controls.json").write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf8")

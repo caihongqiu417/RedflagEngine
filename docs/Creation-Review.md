@@ -88,6 +88,33 @@ python tests/check_playtest_choices.py
 python tests/check_review_controls.py
 ```
 
+## 试玩中途给 AI 留意见
+
+　　让 AI 在维修站往前走。趁它还在看图，打开「窗口 → 创作审查 → 试玩回放」，选中正在运行的那局。在「本帧批注」里选玩家，写下“先向右移一步，暂时不要往前走。”，点「保存到这一帧」。也可以选整帧，记录几个角色一起出现时的问题。回放停在你选的帧，游戏仍在运行。需要马上制止操作时，请直接接管。
+
+　　AI 等待回答时收到新意见，会放弃旧回答，重新看当前的游戏状态。最新的要求只在下一步单独提醒一次，最近三条批注仍会随之后的请求发给配置的模型。已经交给游戏的按键会照常松开。给结束的试玩补批注可以帮助复查，已经发生的动作会原样保留。
+
+![维修站的操作对照，批注对应第 26 帧，游戏在第 750 帧收到 D](../output/validation/ai-feedback-station/forge.png)
+
+　　打开「创作记录 → 操作对照」。图中「随请求发送」说明模型收到了哪条批注。接下来要看它选了什么，游戏又做了什么。左图里角色站在空地上，右图里已经走到了蓝桶旁的草丛。下方的 1.25 米是从按下 D 到松开 D，玩家离起点最远的距离。「回到原局」可以查原话。对外分享的操作记录只带批注编号、帧号和对象，发布图片前仍要检查画面里有没有私人内容。
+
+　　这次用两个 MCP 客户端分别负责试玩和写批注，给同一版 Release 游戏换用修改前后的工具。[维修站记录](../output/validation/ai-feedback-station/comparison.json)中，旧工具仍按 W 前进了 1.29 米，新工具只按了 D。[独立维修间](../output/validation/ai-feedback-valve/forge.png)的要求是“先往入口退一步，阀门先别开。”，旧工具按 E 打开了阀门，新工具按 S 后退了 1.15 米。[逐次请求与游戏事件](../output/validation/ai-feedback-valve/comparison.json)里能看到第一次请求被取消，这一局没有开阀事件。两次改令都用普通中文，没给模型指定按键。
+
+　　让外部 Agent 也能处理临时改令，先调用 `read_playtest`，取回当前的操作权编号 `control.generation` 和最新批注编号 `feedback_id`。没有批注时编号为 0，也要原样传给 `control_playtest`。如果此时另一个人刚写了批注，按住、点按和移动鼠标的请求会被拒绝。重新读取意见和现场，再选操作。松键和交接操作权始终能走原来的流程。旧客户端省略编号就没有这项保护。
+
+　　自动调参还会合并原局和失败复测中最近六条意见。生成建议、试用修改或准备保留结果时，若相关局又有新批注，会以 `feedback_changed` 停下。复测通过的那局有人写了意见，也要停下。试用中的改动会按原来的撤销规则处理，遇到手工改过的同一字段，先检查冲突再决定用哪一版。
+
+　　[试玩程序](../scripts/redflag_mcp/playtest_agent.py)和 [VS Code 的取消处理](https://github.com/microsoft/vscode/blob/main/src/vs/base/common/async.ts#L18-L75)都要处理一种情况。调用者已经不需要结果了，原来的任务却还在运行。本机服务一次只处理一个请求，现在给排队和作答各留 35 秒。用 CPU 运行 Qwen3-VL-2B-Instruct 时，从批注所指的帧到按键生效，维修站这一局用了 40.61 秒，维修间用了 22.13 秒。两次间隔都包括等待旧请求和处理图片的时间。它们不能直接当成模型生成文字的耗时，也不足以估计平均延迟。
+
+　　在仓库根目录使用项目的 Python 环境，可以打开上图、核对另一局的文件，再用临时项目检查改令和撤销。通过 MCP 复查时，调用 `get_creation_review`，维修站选 `ai-feedback-station` 的输入 1，维修间选 `ai-feedback-valve` 的输入 3。
+
+```powershell
+python scripts/redflag_mcp/creation_reviews.py open ai-feedback-station --page choices
+python scripts/redflag_mcp/creation_reviews.py check ai-feedback-valve
+python tests/check_playtest_feedback.py
+python tests/check_iteration_recovery.py
+```
+
 ## 检查资产修改
 
 要查维修站玩家的碰撞尺寸，在 Forge 的层级选「玩家」，展开属性中的「3D 胶囊碰撞体」。将鼠标停在半径上可看它的单位、用途和允许范围。展开「取值记录」可看当初定为 0.35 米的依据。若改过半径，输入框显示新的尺寸，记录仍保留当时的决定。AI 可用 `inspect_scene_fields` 按实体编号 1101 查询同一份说明，拿到磁盘里保存的值，再为本次提案另写理由。预览不会写文件。[属性面板实拍与重开数据](../output/validation/forge-reflection/README.md)

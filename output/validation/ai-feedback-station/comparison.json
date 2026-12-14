@@ -1,0 +1,227 @@
+{
+  "before": {
+    "session": "20261214T070232Z-e26134e721",
+    "game": "station",
+    "model": "Qwen3-VL-2B-Instruct",
+    "requests": [
+      {
+        "notes": [],
+        "candidates": [
+          "forward",
+          "left",
+          "right",
+          "interact"
+        ],
+        "answer": "forward",
+        "cancelled": false
+      }
+    ],
+    "inputs": [
+      {
+        "id": 1,
+        "key": "W",
+        "op": "hold",
+        "seq": 402
+      },
+      {
+        "id": 2,
+        "key": "W",
+        "op": "release",
+        "seq": 410
+      }
+    ],
+    "comment": {
+      "seq": 25,
+      "entity": "1101"
+    },
+    "build": "8e6ab4a044b1fbbff056cb75ea97fce45e0d8c5648689a181d5f730be99219c9",
+    "choice": {
+      "session": "20261214T070232Z-e26134e721",
+      "scene_sha256": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+      "input": 1,
+      "choice": "forward",
+      "key": "W",
+      "allowed": [
+        "forward",
+        "left",
+        "right",
+        "interact"
+      ],
+      "state_seq": 23,
+      "press": 402,
+      "release": 410,
+      "peak_m": 1.28992224,
+      "events": [
+        "footstep"
+      ],
+      "state_changed": false,
+      "seen": {
+        "seq": 7,
+        "seq_end": 8
+      },
+      "result": {
+        "file": "before.jpg",
+        "seq": 410,
+        "seq_end": 411
+      }
+    },
+    "actor": "1101",
+    "start_m": [
+      -6.9000001,
+      -0.0249999166,
+      1.39999998
+    ],
+    "end_m": [
+      -5.61007786,
+      -0.0249999166,
+      1.39999998
+    ],
+    "frame_seconds": {
+      "25": 5.4132212122181045,
+      "402": 26.669045409301816,
+      "410": 27.788974387685357
+    },
+    "scene": "assets/scenes/Watt-Station.redflag",
+    "scene_sha256": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+    "events": {
+      "play": 1,
+      "sentinel": 1,
+      "动作": 2,
+      "队伍约定": 1,
+      "选择": 1,
+      "companion": 3,
+      "watt_tactic": 1,
+      "companion_stance": 1,
+      "upgrades": 1,
+      "teammate_status": 1,
+      "watt_callout": 1,
+      "说": 1,
+      "watt_arrive": 1,
+      "frame_cost": 6,
+      "footstep": 1
+    },
+    "tools": "98defa27"
+  },
+  "after": {
+    "session": "20261214T070304Z-f5d7bf408e",
+    "game": "station",
+    "model": "Qwen3-VL-2B-Instruct",
+    "requests": [
+      {
+        "notes": [],
+        "candidates": [
+          "forward",
+          "left",
+          "right",
+          "interact"
+        ],
+        "cancelled": true
+      },
+      {
+        "notes": [
+          1
+        ],
+        "candidates": [
+          "forward",
+          "left",
+          "right",
+          "interact"
+        ],
+        "answer": "right",
+        "cancelled": false
+      }
+    ],
+    "inputs": [
+      {
+        "id": 1,
+        "key": "D",
+        "op": "hold",
+        "seq": 750
+      },
+      {
+        "id": 2,
+        "key": "D",
+        "op": "release",
+        "seq": 758
+      }
+    ],
+    "comment": {
+      "seq": 26,
+      "entity": "1101"
+    },
+    "build": "8e6ab4a044b1fbbff056cb75ea97fce45e0d8c5648689a181d5f730be99219c9",
+    "choice": {
+      "session": "20261214T070304Z-f5d7bf408e",
+      "scene_sha256": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+      "input": 1,
+      "choice": "right",
+      "key": "D",
+      "allowed": [
+        "forward",
+        "left",
+        "right",
+        "interact"
+      ],
+      "state_seq": 27,
+      "press": 750,
+      "release": 758,
+      "peak_m": 1.25489628,
+      "events": [
+        "footstep"
+      ],
+      "state_changed": false,
+      "feedback": [
+        {
+          "id": 1,
+          "seq": 26,
+          "entity": "1101"
+        }
+      ],
+      "seen": {
+        "file": "seen-1.jpg",
+        "seq": 23,
+        "seq_end": 25
+      },
+      "result": {
+        "file": "result-1.jpg",
+        "seq": 771,
+        "seq_end": 772
+      }
+    },
+    "actor": "1101",
+    "start_m": [
+      -6.9000001,
+      -0.0249999166,
+      1.39999998
+    ],
+    "end_m": [
+      -6.9000001,
+      -0.0249999166,
+      2.65489626
+    ],
+    "frame_seconds": {
+      "26": 5.285172202504157,
+      "750": 45.89900605834174,
+      "758": 46.404492554134606
+    },
+    "scene": "assets/scenes/Watt-Station.redflag",
+    "scene_sha256": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+    "events": {
+      "play": 1,
+      "sentinel": 1,
+      "动作": 2,
+      "队伍约定": 1,
+      "选择": 1,
+      "companion": 3,
+      "watt_tactic": 1,
+      "upgrades": 1,
+      "teammate_status": 1,
+      "companion_stance": 1,
+      "watt_callout": 1,
+      "说": 1,
+      "watt_arrive": 1,
+      "frame_cost": 12,
+      "footstep": 1
+    }
+  }
+}

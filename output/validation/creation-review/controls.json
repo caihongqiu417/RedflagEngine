@@ -13,22 +13,29 @@
     "actor selector opened",
     "comment text box receives keyboard input",
     "panel writes frame feedback",
-    "feedback retains the selected frame, actor and text",
+    "feedback retains its id, selected frame, actor and text",
+    "show the assigned note id without waiting for a handoff receipt",
     "open original interrupted station recording",
     "replay ends after the recorded 14700 device samples",
     "show a link on the verified change",
     "open the matching review even when another case has the same title",
     "show the original session link in the choice tab",
+    "show the sent frame and actor without the private note text",
+    "exclude feedback added after this input",
     "compare the model image at frame 1 with the result at frame 5 in the same playtest",
     "show the original session link in the choice tab",
+    "show the sent frame and actor without the private note text",
+    "show the sent whole-frame note without later feedback",
     "stay in the choice tab when the matching playtest has been moved",
     "show the original session link in the choice tab",
+    "leave older choices without feedback references",
     "report the replaced screenshot without showing a different image"
   ],
   "feedback": {
+    "id": 1,
     "seq": 1,
     "entity": "101",
     "text": "画面中主相机保持原位。",
-    "time": "2026-12-14T06:33:22.934308+00:00"
+    "time": "2026-12-14T07:08:08.193889+00:00"
   }
 }

@@ -1,0 +1,42 @@
+{
+  "session": "20261214T070304Z-f5d7bf408e",
+  "scene_sha256": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+  "choices": [
+    {
+      "input": 1,
+      "choice": "right",
+      "key": "D",
+      "allowed": [
+        "forward",
+        "left",
+        "right",
+        "interact"
+      ],
+      "state_seq": 27,
+      "press": 750,
+      "release": 758,
+      "peak_m": 1.25489628,
+      "events": [
+        "footstep"
+      ],
+      "state_changed": false,
+      "feedback": [
+        {
+          "id": 1,
+          "seq": 26,
+          "entity": "1101"
+        }
+      ],
+      "seen": {
+        "file": "seen-1.jpg",
+        "seq": 23,
+        "seq_end": 25
+      },
+      "result": {
+        "file": "result-1.jpg",
+        "seq": 771,
+        "seq_end": 772
+      }
+    }
+  ]
+}

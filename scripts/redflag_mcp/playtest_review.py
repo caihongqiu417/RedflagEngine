@@ -7,7 +7,7 @@ import shutil
 
 from asset_changes import change_folder
 from playtest import read_json, run_folder, writer_lock
-from playtest_choices import save_choices
+from playtest_choices import feedback_ref, save_choices
 from playtest_metrics import assess, load_profile, rows
 
 
@@ -307,8 +307,12 @@ def collect_probes(project, stage, request):
     save_receipt(record, stage, "session", "本局", receipt)
     decisions = save_choices(run, stage, session, result, record["evidence"])
     if decisions:
+        annotated = any(step.get("feedback") for step in decisions)
         if not result.get("asset_errors"):
-            record["title"] = f"{scene.stem} · 操作对照"
+            page = "批注与操作" if annotated else "操作对照"
+            record["title"] = f"{scene.stem} · {page}"
+        if annotated and not probes:
+            record["steps"] = [dict(action="在操作对照中选择一步", expect="核对随请求发送的批注编号，再看游戏收到的按键和实际结果。")]
         ids = "、".join(str(d["input"]) for d in decisions)
         record["systems"].append(dict(name="模型选择", change=f"在“操作对照”逐步查看。输入编号为 {ids}。"))
         return record
@@ -366,6 +370,7 @@ def collect(project, stage, request):
         result = checked_assessment(run, session, profile, previous)
         previous = result
         record["steps"].append(dict(action=f"{label} · {run.name}", expect=describe_result(result, profile)))
+        result["feedback"] = [feedback_ref(note) for note in result["feedback"]]
 
         receipt = dict(change=change["id"], operations=change["operations"], scene=scene, scene_sha256=session["scene_sha256"],
                        loaded_assets=session["loaded_assets"], profile=request["profile"], rules=profile, assessment=result)

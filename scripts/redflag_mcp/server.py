@@ -91,9 +91,11 @@ def begin_playtest(scene: str, intent: str, pose_nodes: list[str] | None = None)
 
 @app.tool(annotations=READ_ONLY)
 def read_playtest(session: str, offset: int = 0, limit: int = 30) -> dict[str, object]:
-    """查看当前操作权、最新状态与一段逐帧记录。把返回的 offset 用于下次增量读取。"""
+    """查看操作权、最近三条批注与逐帧记录。offset 用于增量读取，feedback_id 可随下一步操作交回。"""
     folder = playtest.run_folder(FORGE,session)
-    return {**playtest.current(folder), **playtest.frames(folder,offset,limit)}
+    notes = playtest.feedback_notes(folder)
+    return {**playtest.current(folder), **playtest.frames(folder,offset,limit),
+            "feedback": notes[-3:], "feedback_id": len(notes)}
 
 
 @app.tool(annotations=READ_ONLY)
@@ -131,25 +133,35 @@ def read_playtest_image(session: str, seq: int | None = None) -> CallToolResult:
 
 @app.tool()
 def control_playtest(session: str, generation: int, op: str, key: str = "", owner: str = "",
-                     x: float | None = None, y: float | None = None, lease_ms: int | None = None) -> dict[str, object]:
-    """在本局按住、松开、点按、移动鼠标或转交操作权。返回原始命令和处理它的游戏帧。"""
+                     x: float | None = None, y: float | None = None, lease_ms: int | None = None,
+                     feedback_id: int | None = None) -> dict[str, object]:
+    """返回命令和游戏回执。按住、点按或移动鼠标时传 read_playtest 的 feedback_id，有新批注则先重读。松键和交接照常处理。"""
     folder = playtest.run_folder(FORGE,session)
     if op == "handoff" and owner == "agent" and playtest.read_json(folder/"handoff.json")["owner"] == "human":
         raise ToolError("开发者正在操作，请在 Forge 中交还操作权。")
-    command = playtest.issue(folder,generation,op,key,owner,x,y,lease_ms)
+    try:
+        command = playtest.issue(folder,generation,op,key,owner,x,y,lease_ms,feedback_id=feedback_id)
+    except ValueError as error:
+        raise ToolError(str(error)) from error
     return {"command":command, "receipt":playtest.await_receipt(folder,command["id"])}
 
 
 @app.tool()
 def comment_playtest(session: str, seq: int, text: str, entity: str = "") -> dict[str, object]:
-    """针对某一帧或该帧中的角色留下反馈，Forge 回放也能看到。"""
-    return playtest.feedback(playtest.run_folder(FORGE,session),seq,entity,text)
+    """给已记录的整帧或其中一个对象留批注。返回的 id 可在 Forge 里核对。"""
+    try:
+        return playtest.feedback(playtest.run_folder(FORGE,session),seq,entity,text)
+    except ValueError as error:
+        raise ToolError(str(error)) from error
 
 
 @app.tool()
 def explore_playtest(session: str, profile: str, rounds: int = 4, use_images: bool = True) -> dict[str, object]:
     """用本机模型试玩。连续两次按同一键都没观察到角色变化时，换个键试一次。probes 保留当时的轨迹摘要和事件。"""
-    return playtest_agent.explore(FORGE,playtest.run_folder(FORGE,session),profile,rounds,see=use_images)
+    try:
+        return playtest_agent.explore(FORGE,playtest.run_folder(FORGE,session),profile,rounds,see=use_images)
+    except (OSError, ValueError) as error:
+        raise ToolError(str(error)) from error
 
 
 @app.tool(annotations=READ_ONLY)

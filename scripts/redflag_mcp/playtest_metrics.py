@@ -1,22 +1,13 @@
 """沿游戏帧核对操作、位移和事件。结果给出帧号，以便回到当时的画面或声音。"""
 from collections import Counter
-import json
 import math
 
 from PIL import Image, ImageChops, ImageStat
 
-from playtest import read_json
+from playtest import feedback_notes, read_json, rows
 from playtest_exploration import Exploration
 from playtest_route import Route, coordinates
 from playtest_speech import check_speech, record_audio, speech_actor
-
-
-def rows(path):
-    if path.exists():
-        with path.open("rb") as stream:
-            for line in stream:
-                if line.endswith(b"\n"):
-                    yield json.loads(line)
 
 
 def load_profile(project, name):
@@ -296,7 +287,7 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
             "screens":pictures,"speech":list(clips.values()),
             "travel_m":travelled,"measured_moves_m":measured,"rejected_inputs":rejected,
             "redundant_inputs":redundant, "probes":exploration.probes,
-            "feedback":list(rows(folder/"feedback.jsonl")),"findings":issues}
+            "feedback":feedback_notes(folder),"findings":issues}
     # 可选文件缺失时游戏仍可运行。保留脚本收到的错误，调参前先核对测试项目。
     if result["events"].get("script_asset_error"):
         result["asset_errors"] = [{"seq": e["seq"], "message": e["text"]}

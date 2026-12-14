@@ -32,7 +32,7 @@ namespace Redflag
 
         struct Choice
         {
-            std::string Title, Options, Outcome;
+            std::string Title, Request, Outcome;
             int Seen = -1, Result = -1;
             uint64_t Before = 0, After = 0;
         };
@@ -42,6 +42,7 @@ namespace Redflag
         void LoadChoices(const YAML::Node& record);
         void DrawRecords(VulkanContext& context, VulkanDraw& device);
         void DrawChoices(VulkanContext& context, VulkanDraw& device);
+        void DrawRecordingLink(const Choice& choice);
         void DrawImages(VulkanDraw& device);
         void DrawImage(VulkanDraw& device, int index);
         void DrawZoom();

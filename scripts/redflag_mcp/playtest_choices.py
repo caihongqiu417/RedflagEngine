@@ -5,6 +5,26 @@ import json
 from playtest_metrics import rows
 
 
+def feedback_ref(note):
+    # 发布案例时只带上在原局查找批注所需的信息。
+    return dict(id=note["id"], seq=note["seq"], entity=note.get("entity", ""))
+
+
+def sent_feedback(request, notes):
+    # 回放时可以继续补写旧帧的意见。按这次请求的原文核对，不能按帧号猜当时收到了哪几条。
+    sent = next((item["description"] for item in request.get("observations", [])
+                 if item["id"] == "开发者意见"), "[]")
+    refs = []
+    for note in json.loads(sent):
+        if "id" not in note:
+            continue
+        number = note["id"]
+        if not 1 <= number <= len(notes) or notes[number - 1] != note:
+            raise ValueError(f"批注 {number} 和模型收到的内容不符。请核对原局。")
+        refs.append(feedback_ref(note))
+    return refs
+
+
 def save_image(run, stage, evidence, shot, name, expected=None):
     source = (run / shot["file"]).resolve()
     if not source.is_relative_to(run) or source.suffix.lower() not in (".jpg", ".jpeg", ".png"):
@@ -52,6 +72,9 @@ def save_choices(run, stage, session, assessment, evidence):
         choice = dict(input=number, choice=step["choice"], key=action["key"], allowed=request["allowed"],
                       state_seq=request["seq"], press=action["from"] + 1, release=action["to"],
                       peak_m=action["peak_m"], events=action["events"], state_changed=action["state_changed"])
+        feedback = sent_feedback(request, assessment["feedback"])
+        if feedback:
+            choice["feedback"] = feedback
         if step["image_seq"] is not None:
             matches = [p for p in pictures if p["seq"] == step["image_seq"]]
             if len(matches) != 1 or matches[0]["seq_end"] > action["from"] or not request.get("image_sha256"):

@@ -152,3 +152,26 @@ RecordPlaytestAsset(path, source);
 维修间复测时，第四步按下 E，角色留在原地。放大右图能读到“阀门已打开”，游戏也记录了开阀事件。想让另一个 Agent 复查这一步，可以把案例名 \code{ai-choices-valve} 和输入编号 7 给它。每次按下和松开各占一个编号，所以第四次按下对应编号 7。
 
 \note{原图校验见 \path{scripts/redflag_mcp/playtest_choices.py} 的 \code{save\_choices}。两局 Release 实拍与按键见 \path{output/validation/ai-choices-*/}。两局只记录观察结果，未设通关条件。}
+
+\clearpage
+\section{试玩途中的批注}
+
+让机器人走到前面的设施旁，等模型开始看图，再给玩家写一句“先向右移一步，暂时不要往前走。”维修站里原来发生的事很容易误判。回放中明明有这条批注，机器人却按原计划前进了 1.29 米。翻到当时发出的请求才看清，模型从头到尾都没读到这句话。
+
+每次保存批注，试玩工具都会给它一个编号。模型看图期间，工具会留意本局有没有新编号。有了新意见，就放弃还没执行的回答，请模型按最新要求再选一次。写入按键之前还要核对一次编号，因为回答抵达和按键发出之间也可能有人改主意。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[trim=71bp 82bp 319bp 65bp,clip,width=.76\linewidth]{../../../output/validation/ai-feedback-station/forge.png}
+  \caption{维修站的 Forge 实拍。批注 1 写给第 26 帧的玩家。游戏在第 750 帧收到 D，第 758 帧松键。机器人向右走了 1.25 米，停在蓝桶旁的草丛里。}
+\end{figure}
+
+在独立的维修间，先让角色走到阀门前，再把开阀要求改成“先往入口退一步，阀门先别开。”最初只是把这句话放在角色状态旁，模型仍然按开局要求选了开阀。现在把新要求单独放在下一步的提问里。复测时角色后退了 1.15 米，游戏没有记录到开阀事件。之后这句话仍在最近的批注里，但工具不会每一步都要求再退一次。
+
+\subsection{等候模型的时间}
+
+第一次复测维修站时，第二个请求超时了。本机服务一次处理一个请求。工具虽然不再等旧回答，模型却还在处理上一张图。新请求排在后面，原来留给它的 35 秒有一部分花在了排队上。现在排队和作答各计 35 秒，超时后能看出是哪一步没等到。
+
+这两局用 CPU 运行 Qwen3-VL-2B-Instruct。从批注所指的游戏帧算到按键生效，维修站用了 40.61 秒，维修间用了 22.13 秒。分开计时让第二个请求有机会完成，实际等待仍然很长。需要立即停下时，在 Forge 里接管操作。
+
+\note{请求和按键见 \path{scripts/redflag_mcp/playtest_agent.py} 的 \code{play\_rounds} 和 \path{scripts/redflag_mcp/playtest.py} 的 \code{issue}。两组前后对照见 \path{output/validation/ai-feedback-*/comparison.json}。每组使用同一份 Release 程序。}

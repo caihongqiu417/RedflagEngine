@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "title": "Valve · 批注与操作",
+  "intent": "试玩 20261214T070415Z-6020362ac9，观察操作员（102）。",
+  "systems": [
+    {
+      "name": "角色和输入",
+      "change": "有 0 段重复操作可回看。请结合画面判断角色当时能否行动。"
+    },
+    {
+      "name": "模型选择",
+      "change": "在“操作对照”逐步查看。输入编号为 3。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "在操作对照中选择一步",
+      "expect": "核对随请求发送的批注编号，再看游戏收到的按键和实际结果。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "本局 · 试玩评测",
+      "file": "session.json",
+      "sha256": "49ac820448c052c11347033be3a485499b381ce836f606569cc9ebae813d92a0"
+    },
+    {
+      "label": "模型收到的画面 · 第 769 至 775 帧",
+      "file": "seen-3.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "松键后的画面 · 第 6319 至 6325 帧",
+      "file": "result-3.jpg",
+      "sha256": "d151b4e6cf0b1b96af111f4307519a649980382e3da68ffa8a61df2a53dfcd8b"
+    },
+    {
+      "label": "模型选择与实际按键",
+      "file": "choices.json",
+      "sha256": "eca4701abcdc83bf8c56116b1ab0a1e0623a52e29e5b9692619589b65c86e369"
+    },
+    {
+      "label": "批注到达时的两局对照",
+      "file": "comparison.json",
+      "sha256": "a10be0a06cd6ab024c086a0c62eb1c08bcf1b8933a060ace0d86544c31cca953"
+    },
+    {
+      "label": "修改前 · 松键后的实拍",
+      "file": "before.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    }
+  ]
+}

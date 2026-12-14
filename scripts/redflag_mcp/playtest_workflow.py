@@ -1,5 +1,5 @@
 """按一次创作意图试玩、提出字段修改，再从同一场景开局比较。每次应用和撤销沿用 Forge 的修改记录。"""
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import json
 import math
 import time
@@ -9,7 +9,7 @@ from ruamel.yaml import YAML
 
 from asset_changes import apply, confirm_trial, pending_trials, project_file, propose, recover, selected
 import creation_reviews
-from playtest import append_event, begin, current, await_receipt, issue, read_json, run_folder, write_json, writer_lock
+from playtest import FeedbackChanged, append_event, begin, current, await_receipt, feedback_notes, issue, read_json, run_folder, write_json, writer_lock
 from playtest_agent import ask_model, explore
 from playtest_metrics import assess, load_profile
 from playtest_review import checked_run, checked_version
@@ -47,6 +47,18 @@ def editable_fields(project, profile):
     return fields
 
 
+@contextmanager
+def check_feedback(project, versions):
+    # 只在写提案、试改和确认时禁止同时追加批注。等模型和进游戏时，作者仍然可以改主意。
+    with ExitStack() as locks:
+        for session, count in sorted(versions.items()):
+            folder = run_folder(project, session)
+            locks.enter_context(writer_lock(folder))
+            if len(feedback_notes(folder)) != count:
+                raise FeedbackChanged("试玩新增了批注，请读完再调整。")
+        yield
+
+
 def propose_revision(project, folder, profile_name, instruction, endpoint, *, trials=None):
     profile = load_profile(project,profile_name)
     evidence = assess(folder,profile)
@@ -67,9 +79,16 @@ def propose_revision(project, folder, profile_name, instruction, endpoint, *, tr
                 del fields[key]
         if not fields:
             return {"change": None, "stopped": "fields_exhausted"}
+    # 字段值从原局重新取。失败的复测也可能写了意见，保留局号才能区分两局里的同一帧。
+    notes = {folder.name: evidence["feedback"]}
+    for trial in trials or []:
+        session = trial["session"]
+        notes[session] = feedback_notes(run_folder(project, session))
+    versions = {session: len(items) for session, items in notes.items()}
+    comments = [dict(session=session, **note) for session, items in notes.items() for note in items]
+    comments.sort(key=lambda note: note.get("time", ""))
     evidence_text = json.dumps({"findings":evidence["findings"][:12],"metres":evidence["measured_moves_m"],
-                                "route":evidence.get("route"),
-                                "feedback":evidence["feedback"][-6:]},ensure_ascii=False)
+                                "route":evidence.get("route"), "feedback":comments[-6:]},ensure_ascii=False)
     schema = {key:{k:v for k,v in spec.items() if k in ("current","range","choices","unit","asset","field")}
               for key,spec in fields.items()}
     kinds = {bool:"boolean", int:"integer", float:"number", str:"string"}
@@ -126,8 +145,13 @@ def propose_revision(project, folder, profile_name, instruction, endpoint, *, tr
         return {"change": None, "stopped": "repeated_edit"}
     if load_profile(project, profile_name) != profile:
         raise ValueError("等待模型时试玩配置已修改，请重新试玩。")
-    change = propose(project,instruction,edits) if edits else None
-    result = {"source_session":folder.name,"model_fields":choices,"fields":changed,"change":change["id"] if change else None}
+    try:
+        with check_feedback(project, versions):
+            change = propose(project,instruction,edits) if edits else None
+    except FeedbackChanged:
+        return {"change": None, "stopped": "feedback_changed"}
+    result = {"source_session":folder.name,"model_fields":choices,"fields":changed,
+              "feedback_ids":versions, "change":change["id"] if change else None}
     write_json(folder/"revision.json",result)
     return result
 
@@ -266,7 +290,8 @@ def run_iterations(project, scene, intent, profile, rounds, revisions, endpoint,
 
             checked_version(original, session, session["scene"], project_file(project, session["scene"]))
             save()
-            change = apply(project, suggestion["change"], tested=tested, trial=original.name)
+            with check_feedback(project, suggestion["feedback_ids"]):
+                change = apply(project, suggestion["change"], tested=tested, trial=original.name)
             try:
                 report["changes"].append(change["id"])
                 save()
@@ -297,15 +322,20 @@ def run_iterations(project, scene, intent, profile, rounds, revisions, endpoint,
                     report["stopped"] = reason
                     break
                 if result["verdict"] == "met_checks" and not stop_reason(result):
-                    confirm_trial(project, change["id"], original.name, case)
+                    # 新一局达到旧目标时，如果作者还留了意见，先还原，交给作者决定。
+                    versions = {**suggestion["feedback_ids"], folder.name: 0}
+                    with check_feedback(project, versions):
+                        confirm_trial(project, change["id"], original.name, case)
                     report["kept_change"] = change["id"]
                 else:
-                    trials.append(dict(fields=suggestion["fields"], findings=[f["kind"] for f in result["findings"]],
+                    trials.append(dict(session=folder.name, fields=suggestion["fields"], findings=[f["kind"] for f in result["findings"]],
                                        speed_mps=(result.get("route") or {}).get("speed_mps")))
             finally:
                 if report["kept_change"] is None:
                     apply(project, change["id"], undo=True, trial=original.name)
             save()
+    except FeedbackChanged:
+        report["stopped"] = "feedback_changed"
     except Exception as error:
         report.update(stopped="error", error=str(error))
         raise

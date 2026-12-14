@@ -11,7 +11,7 @@ from ruamel.yaml import YAML
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/redflag_mcp"))
 import creation_reviews
 import playtest_workflow as workflow
-from playtest import append_event, begin, read_json, run_folder, write_json
+from playtest import append_event, begin, feedback, read_json, run_folder, write_json
 from playtest_agent import available_actions, explore
 from playtest_metrics import assess, load_profile
 
@@ -39,6 +39,8 @@ class IterationRecovery(unittest.TestCase):
 
         self.runs = []
         self.offered = []
+        self.prompts = []
+        self.on_play = None
         self.positions = [0, 1, 2]
         self.handoff = False
         self.crash_edit = None
@@ -64,6 +66,8 @@ class IterationRecovery(unittest.TestCase):
             actor = dict(id="7", name="巡检员", position=[x, 0, 0])
             append_event(folder / "frames.jsonl", dict(seq=seq, seconds=seconds, game_seconds=seconds,
                          frame_ms=1000 / values["Crouch"], actors=[actor], events=[], inputs=[]))
+        if self.on_play:
+            self.on_play(folder)
         if self.handoff:
             write_json(folder / "handoff.json", dict(owner="human", generation=2))
         write_json(folder / "status.json", dict(state="stopped", seq=len(self.positions)))
@@ -76,6 +80,7 @@ class IterationRecovery(unittest.TestCase):
         def answer(endpoint, request, active, route):
             if "reply_fields" in request:
                 self.offered.append(set(request["reply_fields"]))
+                self.prompts.append(request["prompt"])
             reply = next(replies)
             return reply(active) if callable(reply) else reply
 
@@ -240,6 +245,76 @@ class IterationRecovery(unittest.TestCase):
             self.iterate(stale_answer)
         self.assertEqual(self.asset.read_text("utf8"), "Walk: 4\nCrouch: 2\n")
         self.assertEqual(read_json(self.folder / "iteration.json")["changes"], [])
+
+    def test_feedback_while_waiting_for_revision(self):
+        original = self.asset.read_bytes()
+
+        def late_answer(active):
+            feedback(self.folder, 2, "7", "先别改速度，检查走廊宽度。")
+            return '{"Crouch":1}'
+
+        result = self.iterate(late_answer)
+        self.assertEqual(result["stopped"], "feedback_changed")
+        self.assertEqual(result["changes"], [])
+        self.assertFalse(any(self.project.glob("captures/changes/*/change.json")))
+        self.assertEqual(self.runs, [(3, 2)])
+        self.assertEqual(self.asset.read_bytes(), original)
+
+    def test_retry_uses_feedback_from_both_sessions(self):
+        original = "这段走廊蹲着走得太快。"
+        retry = "上次改了步行，这次试试蹲行。"
+
+        def comment(folder):
+            if len(self.runs) == 1:
+                feedback(folder, 1, "", original)
+            elif len(self.runs) == 2:
+                feedback(folder, 2, "7", retry)
+
+        self.on_play = comment
+        result = self.iterate('{"Walk":1}', '{"Crouch":1}')
+        self.assertIn(original, self.prompts[0])
+        self.assertNotIn(retry, self.prompts[0])
+        for value in (original, retry, *result["sessions"][:2]):
+            self.assertIn(value, self.prompts[1])
+
+        # 两局的第一条批注编号相同。各自的回执只标出帧和对象，原话留在本局。
+        folder = creation_reviews.directory(self.project, result["reviews"][0])
+        for name, seq, entity in (("baseline", 1, ""), ("session", 2, "7")):
+            saved = read_json(folder / f"{name}.json")
+            self.assertEqual(saved["assessment"]["feedback"], [dict(id=1, seq=seq, entity=entity)])
+        for case in result["reviews"]:
+            for path in creation_reviews.directory(self.project, case).glob("*.json"):
+                contents = str(read_json(path))
+                self.assertNotIn(original, contents)
+                self.assertNotIn(retry, contents)
+
+    def test_original_feedback_during_retest(self):
+        original = self.asset.read_bytes()
+
+        def change_request(active):
+            baseline = self.folder
+            self.on_play = lambda folder: feedback(baseline, 2, "7", "蹲行速度先保持原样。")
+            return '{"Crouch":1}'
+
+        # 复测满足了原来的速度要求，但作者已经在原局补充了新意见。
+        result = self.iterate(change_request)
+        self.assertEqual(self.runs, [(3, 2), (3, 1)])
+        self.assertEqual(result["stopped"], "feedback_changed")
+        self.assertIsNone(result["kept_change"])
+        self.assertEqual(self.asset.read_bytes(), original)
+        self.assertEqual(workflow.pending_trials(self.project), [])
+
+    def test_author_comment_on_passing_retest(self):
+        def review(folder):
+            if len(self.runs) == 2:
+                feedback(folder, 3, "7", "速度合适，但脚底在滑。")
+
+        self.on_play = review
+        result = self.iterate('{"Crouch":1}')
+        self.assertEqual(result["attempts"][-1]["verdict"], "met_checks")
+        self.assertEqual(result["stopped"], "feedback_changed")
+        self.assertIsNone(result["kept_change"])
+        self.assertEqual(YAML(typ="safe").load(self.asset)["Crouch"], 2)
 
     def test_unfinished_route_stops_before_revision(self):
         self.positions = [0, 1]

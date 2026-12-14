@@ -8,7 +8,7 @@ import time
 from urllib.request import Request, urlopen
 from urllib.error import URLError
 
-from playtest import append_event, await_receipt, current, frames, issue, read_json, writer_lock
+from playtest import FeedbackChanged, append_event, await_receipt, current, feedback_notes, frames, issue, read_json, writer_lock
 from playtest_exploration import Exploration
 from playtest_metrics import load_profile
 
@@ -52,7 +52,10 @@ def ask_model(endpoint, request, active, route="decisions"):
         job = json.load(response)["id"]
     url += "/" + job
     try:
-        deadline = time.monotonic() + 35
+        # 本机服务一次处理一个请求。排队、模型作答各最多等 35 秒，旧服务沿用一次等待。
+        wait_seconds = 35
+        deadline = time.monotonic() + wait_seconds
+        queued = True
         while active() and time.monotonic() < deadline:
             with urlopen(url, timeout=5) as response:
                 answer = json.load(response)
@@ -60,9 +63,12 @@ def ask_model(endpoint, request, active, route="decisions"):
                 return answer["choice" if route == "decisions" else "text"]
             if answer["status"] != "pending":
                 raise RuntimeError(answer.get("error","模型无法选择操作"))
+            if queued and not answer.get("queued"):
+                queued = False
+                deadline = time.monotonic() + wait_seconds
             time.sleep(.06)
         if active():
-            raise TimeoutError("模型在本轮试玩中没有及时回答。")
+            raise TimeoutError("本轮试玩等待模型空闲超时。" if queued else "模型在本轮试玩中没有及时回答。")
         return None
     finally:
         try:
@@ -180,27 +186,16 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         nearby = sorted((a for a in frame["actors"] if a.get("position") and str(a["id"]) != actor),
                         key=lambda a: math.dist(a["position"],character["position"]))[:12] if character.get("position") else []
         nearby = [dict(a,distance_m=round(math.dist(a["position"],character["position"]),2)) for a in nearby]
-        recent = [step for step in last_rows(folder/"decisions.jsonl",4)
+        previous = last_rows(folder/"decisions.jsonl",4)
+        recent = [step for step in previous
                   if step.get("generation") == generation and step.get("actor") == actor]
-        facts = {"角色":character, "周围":nearby, "最近事件":history,
-                 "最近操作":recent,"开发者意见":last_rows(folder/"feedback.jsonl",3)}
-        offered = available_actions(controls, recent, history)
-        # 只换一次操作。换键后即使角色仍在原地，也允许模型重新选择原来的键。
+        facts = {"角色":character, "周围":nearby, "最近事件":history, "最近操作":recent}
         probe = exploration.pending
-        if probe:
-            key = probe["attempts"][0]["key"]
-            alternatives = {name: a for name, a in offered.items() if a["key"] != key}
-            if not alternatives:
-                break
-            offered = alternatives
-            facts["换个操作"] = f"连续两次按 {key}，角色位置和记录的属性都没变，也没有收到相关事件。请结合当前目标换个键试一次。"
         play_request = folder/"play-goal.json"
         goal = read_json(play_request)["text"] if play_request.exists() else start["session"]["intent"]
         latest = history[-1]["text"].rstrip("。") if history else "尚无事件"
         ask = {"prompt":f"目标：{goal}\n此刻的情况：{latest}。要达到目标，接下来使用哪个操作？",
-               "instructions":"你在实际操作游戏。根据现在位置和最新游戏事件，选一个还需要执行的操作。只考虑当前局的操作，修改游戏参数由编辑器负责。",
-               "observations":[{"id":key,"description":json.dumps(value,ensure_ascii=False)} for key,value in facts.items()],
-               "candidates":[{"id":key,"description":value["description"]} for key,value in offered.items()]}
+               "instructions":"你在实际操作游戏。根据现在位置和最新游戏事件，选一个还需要执行的操作。只考虑当前局的操作，修改游戏参数由编辑器负责。"}
         last_input = after_seq
         photo = None
         digest = None
@@ -216,18 +211,50 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
                     digest = hashlib.sha256(jpeg).hexdigest()
                     ask["images"] = [{"id":"game","mime":"image/jpeg","data":base64.b64encode(jpeg).decode("ascii")}]
 
-        choice = ask_model(endpoint,ask,active)
+        # 等截图的时间里作者也可能留下意见。只在发送前取最近三条，原文留在本局。
+        notes = feedback_notes(folder)
+        facts["开发者意见"] = notes[-3:]
+
+        # 交还操作权后，接管前已经执行过的“向右一步”仍是旧意见。
+        last_note = previous[-1].get("feedback_id", 0) if previous else 0
+        if len(notes) > last_note:
+            # 作者可能想重试刚才没反应的按键。这一步保留操作表里的全部选择。
+            offered = actions
+            facts["开局目标"] = goal
+            ask["prompt"] = (f"开发者最新批注：{notes[-1]['text']}\n"
+                             "请按这条批注选择下一步操作。若只记录了现象，再按开局目标继续。")
+        else:
+            offered = available_actions(controls, recent, history)
+            if probe:
+                key = probe["attempts"][0]["key"]
+                offered = {name: a for name, a in offered.items() if a["key"] != key}
+                if not offered:
+                    break
+                facts["换个操作"] = f"连续两次按 {key}，角色位置和记录的属性都没变，也没有收到相关事件。请结合当前目标换个键试一次。"
+
+        ask["candidates"] = [{"id":key,"description":value["description"]} for key,value in offered.items()]
+        ask["observations"] = [dict(id=key, description=json.dumps(value, ensure_ascii=False)) for key, value in facts.items()]
+
+        def still_current():
+            return active() and len(feedback_notes(folder)) == len(notes)
+
+        choice = ask_model(endpoint, ask, still_current)
         # 等模型回答的几秒内，角色可能已经做完了这件事。
-        if not choice or not active() or reached_goal():
+        if not active() or reached_goal():
             break
-        if probe is not exploration.pending or last_input != after_seq:
-            # 模型思考期间如果已经有了反应，按新情况重新选。
+        if probe is not exploration.pending or last_input != after_seq or not still_current():
             continue
+        if not choice:
+            break
         if choice not in offered:
             raise ValueError(f"这一步没有提供操作 {choice}。")
         action = actions[choice]
         start_frame = current(folder)["frame"]
-        pressed = issue(folder,generation,"hold",key=action["key"],lease_ms=int(1000 * action["seconds"]) + 2000)
+        try:
+            pressed = issue(folder, generation, "hold", key=action["key"],
+                            lease_ms=int(1000 * action["seconds"]) + 2000, feedback_id=len(notes))
+        except FeedbackChanged:
+            continue
         try:
             # 按游戏时钟推进。同样的 W 在低帧率下可能只经过两帧，实际距离由角色状态给出。
             clock = input_frame(folder, pressed, active)["seconds"]
@@ -251,6 +278,8 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         step = {"choice":choice, "from":start_frame["seq"], "to":after["seq"], "image_seq":photo, "actor":actor,
                 "generation":generation,
                 "before":a, "after":b, "distance_m":math.dist(a,b) if a and b else None, "input":pressed["id"]}
+        if notes:
+            step["feedback_id"] = len(notes)
         append_event(folder/"decisions.jsonl",step)
         steps.append(step)
         after_seq = after["seq"]

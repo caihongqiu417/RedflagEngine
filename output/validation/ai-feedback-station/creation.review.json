@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "title": "Watt-Station · 批注与操作",
+  "intent": "试玩 20261214T070304Z-f5d7bf408e，观察玩家（1101）。",
+  "systems": [
+    {
+      "name": "角色和输入",
+      "change": "有 0 段重复操作可回看。请结合画面判断角色当时能否行动。"
+    },
+    {
+      "name": "模型选择",
+      "change": "在“操作对照”逐步查看。输入编号为 1。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "在操作对照中选择一步",
+      "expect": "核对随请求发送的批注编号，再看游戏收到的按键和实际结果。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "本局 · 试玩评测",
+      "file": "session.json",
+      "sha256": "91bebd6e707a60a219fbb40dfe1493562d94d9f98923e806b9e1680a875ddbdc"
+    },
+    {
+      "label": "模型收到的画面 · 第 23 至 25 帧",
+      "file": "seen-1.jpg",
+      "sha256": "a454cb51d040d77509e64d8223dc56e79739b5cf05e5feed83c5f27e7f3a667f"
+    },
+    {
+      "label": "松键后的画面 · 第 771 至 772 帧",
+      "file": "result-1.jpg",
+      "sha256": "f3494669f5c11529b911d193df9cdc08b50e910da806d619fbaa51cf9a336d3a"
+    },
+    {
+      "label": "模型选择与实际按键",
+      "file": "choices.json",
+      "sha256": "b7e7e34b19c36c150e09e634c7661e9f515146e520fcf0ff9079b0ef6500a273"
+    },
+    {
+      "label": "批注到达时的两局对照",
+      "file": "comparison.json",
+      "sha256": "cc87e5b8dc04a99a9047fdbccfdc10b31a218d04e1d86919dea366c9d778132d"
+    },
+    {
+      "label": "修改前 · 松键后的实拍",
+      "file": "before.jpg",
+      "sha256": "fd778410789dda1d2545320809e1028419ba151277fedaa001624a995a2abe3f"
+    }
+  ]
+}
