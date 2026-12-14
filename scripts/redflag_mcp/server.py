@@ -267,15 +267,36 @@ def apply_asset_change(change: str, undo: bool = False) -> dict[str, object]:
         raise ToolError(str(error)) from error
 
 
+def scene_name(path: Path) -> str:
+    # 通常只显示场景目录里的相对路径。若子目录本身也叫 assets/scenes，就用完整资产名区分。
+    name = path.relative_to(SCENES).as_posix()
+    return path.relative_to(FORGE).as_posix() if name.startswith("assets/scenes/") else name
+
+
 def scene_files() -> dict[str, Path]:
-    return {p.name: p for p in sorted(SCENES.glob("*.redflag"))
-            if p.is_file() and not p.is_symlink() and p.resolve().parent == SCENES}
+    scenes = {}
+    if SCENES.resolve() != SCENES:
+        return scenes
+
+    for folder, dirs, files in os.walk(SCENES):
+        parent = Path(folder)
+        # 避开目录链接和 Windows 联接点，不要在另一个项目里查找或改写场景。
+        dirs[:] = [d for d in dirs if (parent / d).resolve() == parent / d]
+        for file in files:
+            path = parent / file
+            if path.suffix == ".redflag" and not path.is_symlink() and path.is_file():
+                scenes[path.relative_to(FORGE).as_posix()] = path
+    return scenes
 
 
 def scene_file(name: str) -> Path:
-    path = scene_files().get(name)
+    # 试玩配置和依赖清单返回资产名。两种写法都只匹配项目里实际列出的文件。
+    key = name.replace("\\", "/")
+    if not key.startswith("assets/scenes/"):
+        key = "assets/scenes/" + key
+    path = scene_files().get(key)
     if path is None:
-        raise ToolError("Unknown scene. Choose an exact name from list_scenes.")
+        raise ToolError("找不到这个场景，请使用 list_scenes 中的名称或 assets/scenes/ 下的完整资产名。")
     return path
 
 
@@ -358,7 +379,7 @@ def package_scene(scene: str, include_runtime: bool = False) -> dict[str, object
 
 def sidecar(scene: Path, suffix: str) -> Path:
     path = scene.with_name(scene.name + suffix)
-    if path.is_symlink() or path.resolve().parent != SCENES:
+    if path.is_symlink() or path.resolve().parent != scene.parent:
         raise ToolError("The scene sidecar must be a regular project file.")
     return path
 
@@ -650,8 +671,8 @@ def set_animation_transition(animator: str, source: str, target: str, original: 
 
 @app.tool(annotations=READ_ONLY)
 def list_scenes() -> dict[str, list[str]]:
-    """列出已保存的 .redflag 场景名称；可以直接把其中一个名称传给其他工具。"""
-    return {"scenes": list(scene_files())}
+    """列出 .redflag 场景，保留子目录。同一场景可用列表中的名称或资产路径，如 yard/Main.redflag 和 assets/scenes/yard/Main.redflag。"""
+    return {"scenes": sorted(scene_name(path) for path in scene_files().values())}
 
 
 @app.tool(annotations=READ_ONLY)
@@ -720,7 +741,7 @@ def edit_zone_text(path: Path, entity: str, field: str, previous: str, text: str
                 insert = attribute + newline + " " * start.column
             edited = original[:at] + insert + original[at:]
         npc_assets.replace_file(path, original, edited)
-        return {"scene": path.name, "entity": entity, "field": field, "value": text}
+        return {"scene": scene_name(path), "entity": entity, "field": field, "value": text}
     raise ToolError("所选实体没有环境区域组件。")
 
 
@@ -730,7 +751,7 @@ def get_render_settings(scene: str) -> dict[str, object]:
     path = sidecar(scene_file(scene), ".render.yaml")
     if not path.is_file():
         return {"scene": scene, "file": None, "settings": {}}
-    return {"scene": scene, "file": path.name, "settings": read_yaml(path)}
+    return {"scene": scene, "file": scene_name(path), "settings": read_yaml(path)}
 
 
 @app.tool()
@@ -773,15 +794,16 @@ def check_scene(scene: str) -> dict[str, object]:
             shutil.copytree(source, work / name, copy_function=copy_asset)
         shutil.copytree(FORGE / "assets", work / "assets", ignore=shutil.ignore_patterns("scenes", "cache"),
                         copy_function=copy_asset)
-        scenes = work / "assets/scenes"
-        scenes.mkdir()
-        shutil.copyfile(path, scenes / scene)
+        # 沿用已核对的资产路径，保证试玩副本里场景与它的渲染配置仍在同一目录。
+        target = work / path.relative_to(FORGE)
+        target.parent.mkdir(parents=True)
+        shutil.copyfile(path, target)
         for suffix in (".render.yaml", ".rfprobes"):
             file = sidecar(path, suffix)
             if file.is_file():
-                shutil.copyfile(file, scenes / file.name)
+                shutil.copyfile(file, target.parent / file.name)
 
-        command = [str(EDITOR), "--hidden", "--vulkan", "--scene", str(scenes / scene), "--frames", "2"]
+        command = [str(EDITOR), "--hidden", "--vulkan", "--scene", str(target), "--frames", "2"]
         try:
             run = subprocess.run(command, cwd=work, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, timeout=120, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -792,7 +814,7 @@ def check_scene(scene: str) -> dict[str, object]:
         diagnostics = [line for line in lines if any(word in line.lower() for word in markers)]
         if run.returncode != 0:
             diagnostics.extend(line for line in lines[-5:] if line not in diagnostics)
-        opened = any(line.endswith("Editor: Opened " + (scenes / scene).as_posix()) for line in lines)
+        opened = any(line.endswith("Editor: Opened " + target.as_posix()) for line in lines)
         return {**result, "status": "completed" if run.returncode == 0 and opened else "failed",
                 "exit_code": run.returncode, "diagnostics": diagnostics[-20:]}
 

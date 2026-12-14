@@ -20,6 +20,10 @@ python scripts/redflag_mcp/launch.py --setup
 
 例如告诉它「检查维修员走到阀门后能否打开它，把动作和结果给我」。连接时服务会告诉 Agent 从哪里开始。它先用 `get_capabilities` 找当前游戏提供的试玩配置，再用 `get_workflow("playtest")` 和 `inspect_playtest_profile` 读按键、角色和预期事件。这样换到另一款游戏，也会使用那款游戏的角色和操作。
 
+　　同一张地图在 `list_scenes` 里叫 `East/Room.redflag`，在试玩配置和 `scene_dependencies` 的资产清单里叫 `assets/scenes/East/Room.redflag`。两种名字都能直接交给 `inspect_scene`、`begin_playtest`、`check_scene` 和 `package_scene`。保留目录，就能区分东区和西区的同名场景。单独传 `Room.redflag` 只查场景根目录。
+
+　　在仓库根目录用项目 Python 运行 `tests/check_scene_paths.py`，可以核对读写、打包和撤销。脚本解开东区的包，核对场景和同目录的渲染设置。另一次检查会单独调高东区的曝光，确认西区保持原值。启动检查在这条测试里只检查传给程序的副本路径。实机还要查看 `check_scene` 返回的 `status` 和编辑器实际打开的路径。
+
 Agent 用 `begin_playtest` 开局，从 `read_playtest` 读角色位置，再用 `control_playtest` 操作。它可以用自己的模型查看 `read_playtest_image` 返回的游戏图片，决定下一步。画面附采集时的起止帧号，可以和按键回执、角色移动以及阀门打开事件对照。遇到问题，Agent 可以提出资产修改，再从同一场景开局比较。人接管操作后，Agent 应等人交还。若希望由引擎调用本机的模型连续试玩，则使用 `explore_playtest` 或 `iterate_playtest`，这两个入口还需要启动项目的模型服务。[试玩与回放](../../docs/Playtest-Harness.md)
 
 小字看不清时，保留第一次返回的 `seq`，在同一局再次调用 `read_playtest_image`，加上 `region=[左, 上, 宽, 高]`。从截图左上角按 `image_size` 的像素取值。返回的 PNG 和整图应有相同的 `seq` 和原图指纹 `image_sha256`。[移动前后的实机对照](../../docs/Creation-Review.md#同一张截图里的细节)
