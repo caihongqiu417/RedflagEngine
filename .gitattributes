@@ -18,3 +18,4 @@ output/validation/ai-trial-recovery/*.json -text whitespace=cr-at-eol
 output/validation/ai-probe-*/*.json -text whitespace=cr-at-eol
 output/validation/ai-choices-*/*.json -text whitespace=cr-at-eol
 output/validation/ai-feedback-*/*.json -text whitespace=cr-at-eol
+output/validation/ai-wait-*/*.json -text whitespace=cr-at-eol

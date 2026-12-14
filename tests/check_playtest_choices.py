@@ -107,6 +107,8 @@ class ChoiceReview(unittest.TestCase):
     def test_wait_for_last_picture(self):
         choice = self.play_step()
         self.assertEqual((choice["seen"]["seq"], choice["release"], choice["result"]["seq"]), (6, 9, 10))
+        self.assertEqual(choice["retries"], 0)
+        self.assertGreaterEqual(choice["wait_ms"], 0)
 
     def test_takeover_while_waiting_for_picture(self):
         choice = self.play_step(takeover=True)
@@ -162,6 +164,13 @@ class ChoiceReview(unittest.TestCase):
         choice = creation_reviews.read(self.project, "room", 1)
         self.assertNotIn("seen", choice)
         self.assertNotIn("result", choice)
+        self.assertNotIn("wait_ms", choice)
+
+    def test_cannot_publish_text_as_a_wait_time(self):
+        self.decision(wait_ms="不应公开的内容")
+        with self.assertRaisesRegex(ValueError, "等待时间"):
+            self.publish()
+        self.assertFalse(self.saved.exists())
 
     def test_replaced_original(self):
         self.decision(self.picture(1, 2))

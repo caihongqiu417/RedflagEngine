@@ -423,7 +423,7 @@ def list_creation_reviews() -> dict[str, object]:
 
 @app.tool(annotations=READ_ONLY)
 def get_creation_review(case: str, input_id: int | None = None) -> dict[str, object]:
-    """读取改动、复测和证据文件。按“模型选择”中的输入编号传 input_id，只查看该次选择、两张图和按键期间的结果。"""
+    """读取改动和复测证据。传 input_id 查看本次选择、实拍和按键结果。新记录的 wait_ms 含排队时间，retries 为按键前的重选次数。"""
     try:
         return creation_reviews.read(FORGE, case, input_id)
     except (OSError, ValueError) as error:

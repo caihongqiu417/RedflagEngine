@@ -172,6 +172,7 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         return finished
 
     observe_until = time.monotonic() + 90
+    retries = 0
     while len(steps) < rounds and active():
         frame = current(folder)["frame"]
         if reached_goal():
@@ -238,11 +239,16 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         def still_current():
             return active() and len(feedback_notes(folder)) == len(notes)
 
+        # 从提交这次请求到收到选择，包含服务排队。已经放弃的请求另计次数。
+        sent = time.monotonic()
         choice = ask_model(endpoint, ask, still_current)
-        # 等模型回答的几秒内，角色可能已经做完了这件事。
+        wait_ms = round((time.monotonic() - sent) * 1000)
+
+        # 等待时游戏仍在运行。角色可能已经完成目标，或有人接管了操作。
         if not active() or reached_goal():
             break
         if probe is not exploration.pending or last_input != after_seq or not still_current():
+            retries += 1
             continue
         if not choice:
             break
@@ -254,6 +260,7 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
             pressed = issue(folder, generation, "hold", key=action["key"],
                             lease_ms=int(1000 * action["seconds"]) + 2000, feedback_id=len(notes))
         except FeedbackChanged:
+            retries += 1
             continue
         try:
             # 按游戏时钟推进。同样的 W 在低帧率下可能只经过两帧，实际距离由角色状态给出。
@@ -262,7 +269,9 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
             append_event(folder/"model-inputs.jsonl", {
                 "input": pressed["id"], "actor": actor, "generation": generation, "key": action["key"],
                 "seq": frame["seq"], "image_seq": photo, "image_sha256": digest,
+                "wait_ms": wait_ms, "retries": retries,
                 "allowed": list(offered), "choice": choice, "prompt": ask["prompt"], "observations": ask["observations"]})
+            retries = 0
             deadline = time.monotonic() + action["seconds"] + 12.
             while active() and current(folder)["frame"]["seconds"] - clock < action["seconds"]:
                 if time.monotonic() > deadline:

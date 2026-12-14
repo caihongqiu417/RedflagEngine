@@ -115,6 +115,42 @@ python tests/check_playtest_feedback.py
 python tests/check_iteration_recovery.py
 ```
 
+## 改令后的等待时间
+
+　　在「创作记录」里选「维修站 · 改令后的等待」，再点「操作对照」。步骤名里的“等回答 25.15 秒”表示试玩程序发出最后一次请求，等了多久才拿到这次选择。服务排队、读取图片和返回结果都算在内。旁边的“重选 1 次”表示按键前放弃过一次选择。有人补充意见、别的客户端先按了键，或者连续两次没动的角色终于有了反应，都可能让程序重新选择。时间和次数分别由 `get_creation_review` 返回的 `wait_ms` 和 `retries` 给出。旧记录缺少计时时，面板留空。
+
+![维修站的玩家从空地走到蓝桶旁，步骤名显示等回答 25.15 秒和重选 1 次](../output/validation/ai-wait-station/forge.png)
+
+　　再看游戏里的时间。批注指向第 30 帧，那一刻游戏已经运行了 5.634 秒。到了第 476 帧，游戏在 30.941 秒时收到了 D。两数相减得到 25.307 秒。这段时间还包括发现批注、重新提问和把按键交给游戏的过程。给早先的帧补写批注时，这个差值还会包含你回看和输入的时间。下面只测写给当时最新一帧的批注。
+
+　　上节的两次复测发现，模型还在看图时，原先的程序要等它发来第一行回答，才能发现请求已经撤回。现在[本机模型服务](../scripts/decision_service.py)在发送前记住本次连接。撤回时，`ModelCancel.set` 调用 [socket.shutdown](https://docs.python.org/3.14/library/socket.html#socket.socket.shutdown) 中断收发，读取线程退出时再关闭连接。这个处理只用于本机回环地址的 HTTP 请求。外部服务和 HTTPS 仍走原来的连接方式。
+
+　　以图中那局为例。从第一份请求开始计算，llama.cpp 在第 1.00 秒记录了取消，第 6.54 秒才结束旧任务。二者相差五秒多，因为[等待第一条回答时可以检查断连](https://github.com/ggml-org/llama.cpp/blob/b10887/tools/server/server-context.cpp#L3981-L3988)，[已经开始的计算还需要时间完成](https://github.com/ggml-org/llama.cpp/blob/b10887/tools/server/server-context.cpp#L2174-L2179)。新任务读取文字和图片用了 18.40 秒，生成回答用了 0.40 秒。现在剩下的大部分等待花在读输入上。
+
+　　这次沿用上节的两句批注，给同一个 Release 程序交替使用新旧服务。下表从批注所指的游戏帧量到游戏收到新按键，每格是三局的中位数，括号内为最慢的一局，单位为秒。三局按最近秩法取第 95 百分位恰好是最大值，样本太少，不能据此估计日常使用中有多大概率遇到卡顿。
+
+| 场景 | 模型运行位置 | 修改前 | 修改后 |
+| --- | --- | ---: | ---: |
+| 维修站 | CPU | 38.03（38.77） | 25.31（25.39） |
+| 维修站 | GPU | 7.02（7.33） | 4.78（4.78） |
+| 维修间 | CPU | 18.56（18.75） | 17.45（18.63） |
+| 维修间 | GPU | 1.52（1.54） | 1.32（1.52） |
+
+　　维修站的玩家每次都向右移动。独立维修间的角色每次都后退，阀门保持关闭。维修间的耗时有重叠，还看不出稳定的提升。另试了一次把 CPU 每批最多处理的输入从 2048 降到 256，同时把内部每小批从 512 降到 256。维修站花了 27.32 秒，维修间花了 17.09 秒。缩小批次没有让两边都更快，启动设置保持原样。
+
+　　两组都在 Windows 上用 Release 版 Vulkan 游戏、1280 × 720 实拍、llama.cpp b10887 和 Qwen3-VL-2B-Instruct Q4_K_M。模型启动并报告就绪才进入游戏，每次只处理一个请求。CPU 组用 Ryzen 9 8945HX 的 6 个线程，GPU 组用 RTX 5070 Ti Laptop。两个 MCP 客户端分别发起试玩和批注。测试程序在服务开始选操作约 250 毫秒后写入 CPU 组的批注，GPU 组约 55 毫秒。测试保留了服务在连续请求之间复用计算的行为。只在同场景同设备内比较新旧版本。
+
+　　在「文字回执」里打开「改令前后的实测」，或直接查看[维修站数据](../output/validation/ai-wait-station/timings.json)和[维修间数据](../output/validation/ai-wait-valve/timings.json)。`series` 为 `cpu` 和 `gpu` 的共 24 局用于上表，其余 4 局是小批量试验和 GPU 试跑。`gap_ms` 由两帧时间相减得到。`cancel_seen_ms` 和 `released_ms` 都从模型启动旧任务时计时。`prompt_ms` 和 `generate_ms` 分别是模型处理新输入、生成新回答所用的毫秒数。原始提问保存在各自的试玩项目里。
+
+　　在仓库根目录执行下面的检查。第一项会让本机测试服务停在发送响应头之前，或停在发出第一行正文之前，确认撤回后下一条请求都能完成。最后两项核对分享文件的内容。另用[空项目的 C# 示例](../tests/check_model_connection.py)在 .NET Framework 和 Mono 上测试了图片问答、取消后重新提问和断线，[两次运行记录](../output/validation/ai-wait-sdk.json)保留了模型的回答。
+
+```powershell
+python tests/check_model_cancellation.py
+python tests/check_playtest_feedback.py
+python scripts/redflag_mcp/creation_reviews.py check ai-wait-station
+python scripts/redflag_mcp/creation_reviews.py check ai-wait-valve
+```
+
 ## 检查资产修改
 
 要查维修站玩家的碰撞尺寸，在 Forge 的层级选「玩家」，展开属性中的「3D 胶囊碰撞体」。将鼠标停在半径上可看它的单位、用途和允许范围。展开「取值记录」可看当初定为 0.35 米的依据。若改过半径，输入框显示新的尺寸，记录仍保留当时的决定。AI 可用 `inspect_scene_fields` 按实体编号 1101 查询同一份说明，拿到磁盘里保存的值，再为本次提案另写理由。预览不会写文件。[属性面板实拍与重开数据](../output/validation/forge-reflection/README.md)

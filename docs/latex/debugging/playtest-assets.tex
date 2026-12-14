@@ -175,3 +175,56 @@ RecordPlaytestAsset(path, source);
 这两局用 CPU 运行 Qwen3-VL-2B-Instruct。从批注所指的游戏帧算到按键生效，维修站用了 40.61 秒，维修间用了 22.13 秒。分开计时让第二个请求有机会完成，实际等待仍然很长。需要立即停下时，在 Forge 里接管操作。
 
 \note{请求和按键见 \path{scripts/redflag_mcp/playtest_agent.py} 的 \code{play\_rounds} 和 \path{scripts/redflag_mcp/playtest.py} 的 \code{issue}。两组前后对照见 \path{output/validation/ai-feedback-*/comparison.json}。每组使用同一份 Release 程序。}
+
+\clearpage
+\section{撤回请求后的等待}
+
+在维修站，玩家把原来的前进改成右移。程序已经收到了批注，模型还在处理上一次发过去的画面。原来程序读到第一行回答以后才检查取消信号。模型看图的十几秒里，负责提问的线程一直在等这行文字。
+
+现在程序在提问前先记住本次连接。作者改令后，接收取消通知的线程可以直接中断这条连接上的收发。负责提问的线程随即结束等待，关闭连接，继续处理下一项请求。
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=.333cm,y=1cm,font=\small]
+    \draw[line,rounded corners=4pt] (-5.8,-.42) rectangle (42.1,3.80);
+    \foreach \s in {0,10,20,30,40} {
+      \draw[line,thin] (\s,.38) -- (\s,2.73);
+      \node[muted] at (\s,3.12) {\s\,秒};
+    }
+    \node[anchor=east] at (-.35,2.06) {修改前};
+    \node[anchor=east] at (-.35,.87) {修改后};
+    \foreach \y/\a/\b/\c/\one/\two in {
+      2.06/17.786/17.830/36.896/17.79/19.07,
+      .87/6.541/6.570/25.370/6.54/18.80} {
+      \filldraw[draw=orange!60!black,fill=orange!14] (0,\y-.39) rectangle (\a,\y+.39);
+      \filldraw[draw=blue,fill=blue!9] (\b,\y-.39) rectangle (\c,\y+.39);
+      \node at (\a/2,\y) {\one\,秒};
+      \node at ({(\b+\c)/2},\y) {新请求 \two\,秒};
+    }
+    \node[anchor=west,text=orange!60!black] at (0,-.02) {橙色表示旧请求占用模型的时间};
+  \end{tikzpicture}
+  \caption{维修站两局的模型日志，均从第一份请求开始算。橙色结束时模型才能接下一项。蓝色包含处理新输入和生成回答的时间。两次任务之间还隔了约 0.04 秒。}
+\end{figure}
+
+图中第二局，模型在第 1.00 秒就收到了取消通知。它还要算完手里的这一批数据，到第 6.54 秒才腾出位置。接着，处理新的文字和图片花了 18.40 秒，生成回答只用了 0.40 秒。把回答要求改得更短，在这一局里也省不了多少时间。
+
+\subsection{从批注到游戏收到按键}
+
+在 Forge 打开“维修站 · 改令后的等待”。第 30 帧写着批注，游戏时间是 5.634 秒。第 476 帧收到 D，游戏时间是 30.941 秒。两帧相差 25.307 秒。步骤名显示的“等回答 25.15 秒”只计最后一次请求，包含排队。游戏发现批注和处理按键也要花时间，所以两个读数略有差别。
+
+{\small\noindent
+\begin{tabularx}{\linewidth}{@{}YYrr@{}}
+\toprule
+场景 & 运行模型的设备 & 修改前（秒） & 修改后（秒）\\
+\midrule
+维修站 & CPU & 38.03 & 25.31\\
+维修站 & GPU & 7.02 & 4.78\\
+独立维修间 & CPU & 18.56 & 17.45\\
+独立维修间 & GPU & 1.52 & 1.32\\
+\bottomrule
+\end{tabularx}\par}
+\smallskip
+
+表中每个数取三局的中位数。维修站每次都向右移动，维修间每次都后退并保持阀门关闭。维修间两组时间有重叠，还不能断言有稳定提升。另试过让 CPU 每批少算一些数据，维修站却用了 27.32 秒，因此保留原来的设置。
+
+\note{本次用同一份 Release 程序和 1280 × 720 图片。详见 \path{output/validation/ai-wait-*/timings.json}。连接的处理见 \path{scripts/decision_service.py} 的 \code{model\_stream} 与 \code{ModelCancel.set}。参考 \href{https://docs.python.org/3.14/library/socket.html\#socket.socket.shutdown}{Python 的连接关闭说明}和 \href{https://github.com/ggml-org/llama.cpp/blob/b10887/tools/server/server-context.cpp\#L3981-L3988}{llama.cpp b10887 等候首次回复的代码}。}

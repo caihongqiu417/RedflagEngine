@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "title": "维修间 · 改令后的等待",
+  "intent": "模型已经开始看图。中途收到批注后，角色按新要求行动需要等多久？",
+  "systems": [
+    {
+      "name": "本机模型服务",
+      "change": "撤回时中断旧连接。场景和图片保持原有精度。"
+    },
+    {
+      "name": "操作对照",
+      "change": "步骤名中显示这次等回答的时长和按键前重选的次数。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "在操作对照里查看重选后的按键",
+      "expect": "操作员向后退，阀门仍关闭。"
+    },
+    {
+      "action": "在文字回执选择“改令前后的实测”",
+      "expect": "按推理设备分组，比较批注所在帧到按键生效的时间。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "本局 · 试玩评测",
+      "file": "session.json",
+      "sha256": "cf3c814f406d7d32d1e6bfc46fb4b4087a210a090620ed1526a351d056782fe8"
+    },
+    {
+      "label": "模型收到的画面 · 第 772 至 779 帧",
+      "file": "seen-3.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "松键后的画面 · 第 5559 至 5564 帧",
+      "file": "result-3.jpg",
+      "sha256": "67ffbf175106431422e78a773c01b143dfc66c3f460d50baf2e4981eb76eb47e"
+    },
+    {
+      "label": "模型选择与实际按键",
+      "file": "choices.json",
+      "sha256": "c1b196a897bb6c6f1c0dd5fd12a20b357f1fa4dee301487525e58bf6057e1a30"
+    },
+    {
+      "label": "改令前后的实测",
+      "file": "timings.json",
+      "sha256": "a48fea6c4569ad5397b3b98c66a12488ae5e5880565bd0e8c2e104dfc3aab110"
+    }
+  ]
+}

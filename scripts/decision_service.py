@@ -4,13 +4,17 @@ import base64
 import binascii
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, contextmanager, suppress
 from contextvars import ContextVar
+from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import socket
 import threading
 import time
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
@@ -21,6 +25,22 @@ class InvalidChoice(ValueError):
 
 class ProviderFailure(RuntimeError):
     pass
+
+
+class ModelCancel(threading.Event):
+    """每次推理有自己的取消信号。等待本机模型发来第一行时，也能中断读取。"""
+
+    def __init__(self):
+        super().__init__()
+        self.connection = None
+
+    def set(self):
+        super().set()
+        connection = self.connection
+        if connection is not None:
+            # 回答可能刚好结束，读取线程已经关了连接。
+            with suppress(OSError):
+                connection.shutdown(socket.SHUT_RDWR)
 
 
 # 只有请求调试记录的调用方会收到本次模型输入和输出。
@@ -179,6 +199,36 @@ class LocalModel:
         return self.generate(messages(request, choices=False), cancel, 512)
 
 
+@contextmanager
+def model_stream(call, cancel):
+    address = urlsplit(call.full_url)
+    if address.scheme != "http" or address.hostname not in ("127.0.0.1", "localhost", "::1"):
+        # 外部服务沿用系统代理与 HTTPS 证书设置。
+        try:
+            with urlopen(call, timeout=30) as response:
+                yield response
+        except HTTPError as error:
+            raise ProviderFailure(provider_error(error)) from None
+        return
+
+    # 本机服务看完图才开始回答。先登记连接，收到撤回通知时就能停止等待。
+    with closing(HTTPConnection(call.host, timeout=30)) as client:
+        try:
+            client.connect()
+            cancel.connection = client.sock
+            if cancel.is_set():
+                raise ProviderFailure("cancelled")
+            client.request("POST", call.selector, call.data, call.headers)
+            with client.getresponse() as response:
+                if response.status >= 300:
+                    raise ProviderFailure(provider_error(response))
+                yield response
+        except OSError as error:
+            raise URLError(error) from error
+        finally:
+            cancel.connection = None
+
+
 class ChatModel:
     def __init__(self, endpoint, name, images):
         self.endpoint, self.name, self.images = endpoint, name, images
@@ -209,11 +259,7 @@ class ChatModel:
             headers["Authorization"] = "Bearer " + token
         call = Request(self.endpoint, json.dumps(body).encode(), headers)
         pieces = []
-        try:
-            stream = urlopen(call, timeout=30)
-        except HTTPError as error:
-            raise ProviderFailure(provider_error(error)) from None
-        with stream as reply:
+        with model_stream(call, cancel) as reply:
             for line in reply:
                 if cancel.is_set():
                     break
@@ -241,7 +287,7 @@ class Decisions:
             raise ValueError("model_unavailable")
         if request.get("images") and not self.model.images:
             raise ValueError("images_unsupported")
-        cancel = threading.Event()
+        cancel = ModelCancel()
         key = uuid4().hex
         trace = {} if request.get("trace_model") is True else None
         with self.lock:
@@ -289,7 +335,7 @@ class Decisions:
 
     def discard(self, key):
         with self.lock:
-            # 排队中的任务可以立即撤回。已开始生成时由模型检查 cancel，编号先从查询列表移除。
+            # 先移除编号，再唤醒正在读本机回复的线程。还在排队的任务直接取消。
             cancel, future, _, _ = self.jobs.pop(key)
             cancel.set()
             future.cancel()

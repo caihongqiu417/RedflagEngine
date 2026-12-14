@@ -2,7 +2,7 @@
 import hashlib
 import json
 
-from playtest_metrics import rows
+from playtest import rows
 
 
 def feedback_ref(note):
@@ -72,6 +72,13 @@ def save_choices(run, stage, session, assessment, evidence):
         choice = dict(input=number, choice=step["choice"], key=action["key"], allowed=request["allowed"],
                       state_seq=request["seq"], press=action["from"] + 1, release=action["to"],
                       peak_m=action["peak_m"], events=action["events"], state_changed=action["state_changed"])
+        # 旧局只记了游戏帧号，不能用帧数推算等待模型的时间。
+        for field in ("wait_ms", "retries"):
+            if field in request:
+                value = request[field]
+                if type(value) is not int or value < 0:
+                    raise ValueError(f"输入 {number} 的等待时间或重选次数不正确。")
+                choice[field] = value
         feedback = sent_feedback(request, assessment["feedback"])
         if feedback:
             choice["feedback"] = feedback

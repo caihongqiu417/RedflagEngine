@@ -149,8 +149,27 @@ namespace Redflag
         for (const auto& row : record["choices"])
         {
             Choice choice;
-            choice.Title = "第 " + std::to_string(m_Choices.size() + 1) + " 步    " + row["choice"].as<std::string>() +
-                           "  (" + row["key"].as<std::string>() + ")    输入编号 " + row["input"].as<std::string>();
+            std::ostringstream title;
+            title << "第 " << m_Choices.size() + 1 << " 步   " << row["choice"].Scalar() << " (" << row["key"].Scalar()
+                  << ")   输入编号 " << row["input"].Scalar();
+
+
+            // 只计最后一次请求从排队到收到回答的时间。先前丢弃的回答另计次数。
+            if (row["wait_ms"])
+            {
+                const uint64_t ms = row["wait_ms"].as<uint64_t>();
+                title << "    等回答 ";
+                // 不足 0.01 秒时保留毫秒，避免四舍五入后显示为 0.00 秒。
+                if (ms < 10)
+                    title << ms << " 毫秒";
+                else
+                    title << std::fixed << std::setprecision(2) << ms / 1000.0 << " 秒";
+
+                const uint64_t retries = row["retries"].as<uint64_t>(0);
+                if (retries) title << " · 重选 " << retries << " 次";
+            }
+            choice.Title = title.str();
+
             choice.Request = "第 " + row["state_seq"].as<std::string>() + " 帧的角色状态    可选操作";
             for (const auto& name : row["allowed"]) choice.Request += "  " + name.as<std::string>();
 
@@ -188,7 +207,14 @@ namespace Redflag
 
     void CreationReviewPanel::DrawChoices(VulkanContext& context, VulkanDraw& device)
     {
-        if (ImGui::BeginCombo("模型选择", m_Choices[m_Choice].Title.c_str()))
+        const char* title = m_Choices[m_Choice].Title.c_str();
+        // 给右侧标签和返回按钮留出位置，剩余宽度用来显示步骤和等待时间。
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const float right = ImGui::CalcTextSize("模型选择").x + ImGui::CalcTextSize("回到原局").x +
+                            style.FramePadding.x * 2 + style.ItemInnerSpacing.x + style.ItemSpacing.x;
+        const float width = std::max(ImGui::CalcItemWidth(), ImGui::GetContentRegionAvail().x - right);
+        ImGui::SetNextItemWidth(width);
+        if (ImGui::BeginCombo("模型选择", title))
         {
             for (int i = 0; i < (int)m_Choices.size(); ++i)
                 if (ImGui::Selectable(m_Choices[i].Title.c_str(), i == m_Choice) && i != m_Choice)
@@ -201,6 +227,9 @@ namespace Redflag
                 }
             ImGui::EndCombo();
         }
+        else if (ImGui::IsItemHovered() && ImGui::CalcTextSize(title).x > width - ImGui::GetFrameHeight() - style.FramePadding.x)
+            ImGui::SetTooltip("%s", title);
+
         const Choice& choice = m_Choices[m_Choice];
         DrawRecordingLink(choice);
         ImGui::TextWrapped("%s", choice.Request.c_str());

@@ -147,17 +147,24 @@ class PlaytestFeedback(unittest.TestCase):
             feedback(self.run, 1, "", f"私有批注 {n}")
         observations = []
 
+        clock = Mock(return_value=0.)
+
         def answer(endpoint, request, active):
             notes = next(item for item in request["observations"] if item["id"] == "开发者意见")
             observations.append(json.loads(notes["description"]))
             if len(observations) == 1:
+                clock.return_value += 4
                 self.forge_note(1, "4", "私有批注，改为右转")
                 self.assertFalse(active())
                 return "walk"
             self.assertEqual(len(observations), 2)
+            clock.return_value += 1.25
             return "turn"
 
-        choice = self.play_step(answer)
+        # 第一次等了 4 秒才改令。回看右转操作时，只显示第二次等到选择的 1.25 秒。
+        with patch("playtest_agent.time.monotonic", clock):
+            choice = self.play_step(answer)
+        self.assertEqual((choice["retries"], choice["wait_ms"]), (1, 1250))
         self.assertEqual([[note["id"] for note in notes] for notes in observations], [[1, 2, 3], [2, 3, 4]])
         self.assertEqual(observations[1][-1]["text"], "私有批注，改为右转")
         self.assertEqual(choice["feedback"], [dict(id=2, seq=1, entity=""), dict(id=3, seq=1, entity=""),
@@ -216,6 +223,7 @@ class PlaytestFeedback(unittest.TestCase):
 
         with patch("playtest_agent.issue", side_effect=send):
             choice = self.play_step(["walk", "turn"])
+        self.assertEqual(choice["retries"], 1)
         self.assertEqual(choice["feedback"], [dict(id=1, seq=1, entity="")])
 
 

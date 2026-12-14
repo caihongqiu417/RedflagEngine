@@ -20,14 +20,17 @@
     "show a link on the verified change",
     "open the matching review even when another case has the same title",
     "show the original session link in the choice tab",
+    "show the final request duration and the number of discarded answers",
     "show the sent frame and actor without the private note text",
     "exclude feedback added after this input",
     "compare the model image at frame 1 with the result at frame 5 in the same playtest",
     "show the original session link in the choice tab",
+    "omit the retry count when the first answer was used",
     "show the sent frame and actor without the private note text",
     "show the sent whole-frame note without later feedback",
     "stay in the choice tab when the matching playtest has been moved",
     "show the original session link in the choice tab",
+    "do not infer wait time from older frame records",
     "leave older choices without feedback references",
     "report the replaced screenshot without showing a different image"
   ],
@@ -36,6 +39,6 @@
     "seq": 1,
     "entity": "101",
     "text": "画面中主相机保持原位。",
-    "time": "2026-12-14T07:08:08.193889+00:00"
+    "time": "2026-12-14T07:48:55.984017+00:00"
   }
 }

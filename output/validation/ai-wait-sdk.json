@@ -1,0 +1,19 @@
+{
+  "model": "Qwen3-VL-2B-Instruct",
+  "runtime": ".NET Framework 4.7.2 API",
+  "image": "output/npc-vision/4d4c8917622509ff51e06db391ab30b0c5af04dd86da6f865a96bfdb9482c96a/val-00.png",
+  "replies": [
+    "钥匙可开启储物柜。",
+    "红色",
+    "木"
+  ],
+  "project_mono_6_12_replies": [
+    "钥匙可开启储物柜。",
+    "红色",
+    "木"
+  ],
+  "missing_model_rejected": true,
+  "cancelled": true,
+  "recovered_after_cancel": true,
+  "offline_reported": true
+}

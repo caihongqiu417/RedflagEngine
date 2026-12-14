@@ -55,6 +55,11 @@ def make_choice_review(project, case):
     choice = dict(input=7, choice="walk", key="W", allowed=["walk", "open"], state_seq=1,
                   press=3, release=4, peak_m=1.25, events=["arrive"],
                   seen=picture("left.png", 1, "blue"), result=picture("right.png", 5, "orange"))
+    if case == "walk":
+        choice.update(wait_ms=3250, retries=1)
+    elif case == "offline":
+        choice.update(wait_ms=850, retries=0)
+
     # walk 发送对象批注，offline 多发整帧批注。后来补写的只留在原局，stale 沿用旧记录。
     if case != "stale":
         notes = [playtest.feedback(run, 1, "101", "只留在原局的批注")]

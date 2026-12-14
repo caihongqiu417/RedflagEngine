@@ -65,6 +65,16 @@ static void CheckReviewLinks(const fs::path& project, const char* change, Vulkan
         for (int i = 0; i < 5; ++i) draw(review);
         const std::string buttons = draw(review, (name + "-link.log").c_str());
         Require(buttons.find("回到原局") != std::string::npos, "show the original session link in the choice tab");
+        if (name == "walk")
+            Require(buttons.find("输入编号 7    等回答 3.25 秒 · 重选 1 次") != std::string::npos,
+                    "show the final request duration and the number of discarded answers");
+        else if (name == "offline")
+            Require(buttons.find("等回答 0.85 秒") != std::string::npos && buttons.find("重选") == std::string::npos,
+                    "omit the retry count when the first answer was used");
+        else
+            Require(buttons.find("等回答") == std::string::npos && buttons.find("重选") == std::string::npos,
+                    "do not infer wait time from older frame records");
+
         if (name == "stale")
             Require(buttons.find("随请求发送") == std::string::npos, "leave older choices without feedback references");
         else
