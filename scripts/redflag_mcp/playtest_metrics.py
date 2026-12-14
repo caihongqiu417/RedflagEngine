@@ -23,7 +23,10 @@ def load_profile(project, name):
     path = (root / name).resolve()
     if not path.is_relative_to(root) or path.suffix != ".json":
         raise ValueError("请选择项目的试玩配置。")
-    return read_json(path)
+    profile = read_json(path)
+    if not isinstance(profile.get("one_field_at_a_time", False), bool):
+        raise ValueError("one_field_at_a_time 只能填写 true 或 false。")
+    return profile
 
 
 def percentiles(values):
@@ -189,6 +192,11 @@ def assess(folder, profile, baseline=None):
 
     if "max_step_m" in rules and not step_observed:
         finding("step_not_observed", first, last, actor=actor)
+
+    # 观察队友时没有按键回执。等到约定的事件，才能确认这一段已经录完。
+    finish = profile.get("finish_events")
+    if profile.get("actions") == {} and finish and not any(e["kind"] in finish for e in events):
+        finding("observation_incomplete", first, last, expected=finish)
 
     if route and first is not None and (route.problem or not route.result):
         start = first if route.begin is None else route.begin

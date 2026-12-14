@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "title": "Watt-Station · 第 2 次 · 通过检查",
+  "intent": "Watt-Station · 两局按 route.json 复测。目标速度为每秒 1 米，允许相差 0.05 米/秒。 玩家原地等待瓦力自己到达设备舱。希望他的蹲行速度为每秒 1 米。第一次先只把角色定义中的 walk 改成 1 做对照，如果走速没变，就保留原本的 walk，改用真正控制这段路的姿势速度。",
+  "systems": [
+    {
+      "name": "assets/ai/watt.tactics.json",
+      "change": "CrouchSpeed  1.5 → 1.0 m/s（两局加载的版本已核对）"
+    }
+  ],
+  "steps": [
+    {
+      "action": "修改前 · 20261214T041308Z-84e023aaf5",
+      "expect": "瓦力（1102）第 14 至 35 帧，走了 1.70 米，游戏用时 1.131 秒，平均每秒 1.50 米。速度高于目标范围。"
+    },
+    {
+      "action": "修改后 · 20261214T041326Z-f634b76678",
+      "expect": "瓦力（1102）第 18 至 50 帧，走了 1.69 米，游戏用时 1.688 秒，平均每秒 1.00 米。满足本次配置中的检查条件。另有 1 次语音请求失败。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修改前 · 试玩评测",
+      "file": "baseline.json",
+      "sha256": "07262373fb091e3c5c147b04c8359ee5eb67874ac72a6c22634bb2682af6f86f"
+    },
+    {
+      "label": "修改前 · 瓦力的逐帧位置",
+      "file": "baseline.csv",
+      "sha256": "4d8b7679be556ec372f5b7ee5f57859063ff4fe46a3c91abaa19f95ee46f4e7d"
+    },
+    {
+      "label": "修改前 · 第 34 至 36 帧",
+      "file": "baseline.jpg",
+      "sha256": "ec831c84d021c10d63f5febb06b66b02faf8978cd38c91eb048da682aa74b9c9"
+    },
+    {
+      "label": "修改后 · 试玩评测",
+      "file": "session.json",
+      "sha256": "5303034483624d6f19a63e4c577baa29399272c7a5586939b01123d30d0fae6d"
+    },
+    {
+      "label": "修改后 · 瓦力的逐帧位置",
+      "file": "session.csv",
+      "sha256": "58429584aa66e587956f5faa5c71a76b7f3be72e30e0d5e23199088b72907594"
+    },
+    {
+      "label": "修改后 · 第 36 至 37 帧",
+      "file": "session.jpg",
+      "sha256": "13dc1f1abacdc74f5900cb35b391bb9cda4a1f7b265a60fc133260fcf175455e"
+    },
+    {
+      "label": "各局事件与操作记录",
+      "file": "trace.json",
+      "sha256": "98ace169737611af73e687006cb58af43ba8ab1ea33d5d3fffd0fc0202e0bd6d"
+    }
+  ]
+}

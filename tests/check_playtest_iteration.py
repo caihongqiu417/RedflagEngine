@@ -12,6 +12,7 @@ from threading import Thread
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"scripts/redflag_mcp"))
 from asset_changes import apply, propose
+import creation_reviews
 from playtest import read_json, write_json
 from playtest_metrics import load_profile
 from playtest_workflow import editable_fields, iterate
@@ -71,6 +72,11 @@ def main():
     assert any(i["kind"]=="no_progress" for i in first["findings"]),first
     assert last["verdict"]=="met_checks" and last["events"]["valve_open"]==1,last
     assert len(result["changes"])==1,result
+    assert result["stopped"] == "met_checks" and result["kept_change"] == result["changes"][0]
+    case, = result["reviews"]
+    record = creation_reviews.read(project, case)
+    assert len(record["systems"]) == 2
+    assert read_json(creation_reviews.directory(project, case) / "session.json")["assessment"] == last
     changed = read_json(project/"captures/changes"/result["changes"][0]/"change.json")
     assert len({op["asset"] for op in changed["operations"]})==2,changed
 

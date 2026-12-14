@@ -32,7 +32,8 @@ WORKFLOWS = {
                  "核对每个命令的回执与下一段位移、事件。由人接管后停止操作。结束后按相同规则评测，可传上一局作比较。"
                  "测速时看 checks.route 指定的角色、路段和目标。没有走完这段路就先补测。"
                  "检查语音时用 checks.speech 指定角色，查看 speech_lines。finish 为 true 时要确认整句播完。"
-                 "另有 explore_playtest、revise_playtest 和 iterate_playtest，可委托已配置的本地模型服务。",
+                 "用 explore_playtest 试玩，revise_playtest 只提议。要让本地模型自动修改和复测，用 iterate_playtest。"
+                 "用 reviews 查看每次与原局的对照，kept_change 表示最终保留的修改。未通过的修改会尝试撤销，冲突时先核对作者的编辑。",
                  "inspect_playtest_profile begin_playtest read_playtest read_playtest_image control_playtest evaluate_playtest "
                  "comment_playtest read_job_timeline explore_playtest revise_playtest iterate_playtest", ["redflag-async-performance"]),
     "review": ("比较、保存与撤销资产改动",

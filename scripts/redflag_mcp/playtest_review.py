@@ -60,6 +60,8 @@ def outcome(result):
             "no_progress": "移动距离不足",
             "movement_interrupted": "移动期间有人接管",
             "transition_not_observed": "未观察到预期事件",
+            "observation_incomplete": "记录结束时仍未看到约定的事件",
+            "late_transition": "两次事件之间的等待超过设定时间",
             "missing_channel": "缺少必要的记录",
             "missing_actor": "角色的位置记录不完整",
             "position_jump": "相邻两帧的移动距离过大",
@@ -212,6 +214,17 @@ def describe_result(result, profile):
     return movement + events + outcome(result) + audio
 
 
+def comparison_issue(before, after, edited):
+    if not before.get("exe_sha256") or before["exe_sha256"] != after.get("exe_sha256"):
+        return "build_changed"
+
+    # 新路线可能多加载一个房间。只比较两局都用过、且本次没有修改的文件。
+    old, new = before["loaded_assets"], after["loaded_assets"]
+    for name in (old.keys() & new.keys()) - set(edited):
+        if old[name] != new[name]:
+            return "asset_changed"
+
+
 def collect(project, stage, request):
     keys = ("change", "baseline", "session", "profile")
     if not isinstance(request, dict) or any(not isinstance(request.get(k), str) or not request[k] for k in keys):
@@ -232,6 +245,7 @@ def collect(project, stage, request):
         record["intent"] += f"目标速度为每秒 {route['speed_mps']:g} 米，允许相差 {route['tolerance_mps']:g} 米/秒。"
 
     previous = None
+    original = None
     for (run, session), key, label in zip(runs, ("baseline", "session"), ("修改前", "修改后")):
         result = assess(run, profile, previous)
         previous = result
@@ -246,5 +260,16 @@ def collect(project, stage, request):
         process = run / "process.json"
         if process.exists():
             receipt["exe_sha256"] = read_json(process).get("exe_sha256")
+        if key == "baseline":
+            original = receipt
+        elif "attempt" in request:
+            receipt["comparison_issue"] = comparison_issue(original, receipt, change["base"])
         add_evidence(record, stage, run, key, label, receipt)
+
+    if "attempt" in request:
+        result_text = "通过检查" if result["verdict"] == "met_checks" else "未通过检查"
+        if receipt["comparison_issue"]:
+            result_text = "其他文件有变化，需补测"
+        record["title"] = f"{Path(scene).stem} · 第 {request['attempt']} 次 · {result_text}"
+        record["intent"] += " " + change["intent"]
     return record

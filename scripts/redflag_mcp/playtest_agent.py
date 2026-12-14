@@ -60,12 +60,33 @@ def ask_model(endpoint, request, active, route="decisions"):
             pass
 
 
-def explore(project: Path, folder: Path, profile: str, rounds: int, endpoint="http://127.0.0.1:8716", see=True):
+def explore(project: Path, folder: Path, profile: str, rounds: int, endpoint="http://127.0.0.1:8716", see=True, generation=None):
     with writer_lock(folder, ".planner", wait=False):
-        return play_rounds(project, folder, profile, rounds, endpoint, see)
+        return play_rounds(project, folder, profile, rounds, endpoint, see, generation)
 
 
-def play_rounds(project, folder, profile, rounds, endpoint, see):
+def available_actions(controls, recent, events):
+    offered = dict(controls["actions"])
+    if not recent or len(offered) < 2:
+        return offered
+    last = recent[-1]
+    move = last["choice"]
+    movement = controls.get("checks", {}).get("movement", {})
+    if move not in movement or move not in offered:
+        return offered
+
+    # 上一步已经走到目标时，这一步先做别的操作。离开后仍能重新走过去。
+    rule = movement[move]
+    until = rule.get("until_event") if isinstance(rule, dict) else None
+    arrived = until and any(e["kind"] == until and str(e["entity"]) == str(controls["actor"])
+                            and last["from"] < e["seq"] <= last["to"] for e in events)
+    stuck = len(recent) >= 2 and all(s["choice"] == move and s["distance_m"] == 0 for s in recent[-2:])
+    if arrived or stuck:
+        del offered[move]
+    return offered
+
+
+def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None):
     if not 1 <= rounds <= 100:
         raise ValueError("每次可试玩 1 到 100 步。")
     controls = load_profile(project,profile)
@@ -74,6 +95,8 @@ def play_rounds(project, folder, profile, rounds, endpoint, see):
     if any(not 0 < a["seconds"] <= 8 or not a["key"] for a in actions.values()):
         raise ValueError("每步须提供按键和 0 到 8 秒之间的持续时间。")
     start = current(folder)
+    if generation is not None and start["control"] != {"owner": "agent", "generation": generation}:
+        return {"steps": [], "control": start["control"]}
     if not start["frame"] or start["control"]["owner"] != "agent":
         raise ValueError("等待游戏首帧，并在 Forge 中将操作权交给 AI。")
     generation = start["control"]["generation"]
@@ -88,18 +111,35 @@ def play_rounds(project, folder, profile, rounds, endpoint, see):
     history = []
     last_action = last_rows(folder/"decisions.jsonl",1)
     after_seq = last_action[0]["to"] if last_action else 0
-    while len(steps) < rounds and active():
-        frame = current(folder)["frame"]
+    if not actions and not controls.get("finish_events"):
+        raise ValueError("只观察角色时，请在 finish_events 指定观察到哪个事件结束。")
+
+    def reached_goal():
+        nonlocal offset
         while True:
             batch = frames(folder,offset,600)
             offset = batch["offset"]
             for item in batch["frames"]:
-                history.extend(dict(event,seq=item["seq"]) for event in item["events"])
+                # 每 60 帧写一次的耗时会挤掉“已经到达”等提示。评测仍读取完整帧记录。
+                history.extend(dict(event, seq=item["seq"]) for event in item["events"]
+                               if event["kind"] != "frame_cost")
             if len(batch["frames"]) < 600:
                 break
-        if any(e["kind"] in controls.get("finish_events",()) for e in history):
+        finished = any(e["kind"] in controls.get("finish_events", ()) for e in history)
+        del history[:-16]
+        return finished
+
+    observe_until = time.monotonic() + 90
+    while len(steps) < rounds and active():
+        frame = current(folder)["frame"]
+        if reached_goal():
             break
-        history = history[-16:]
+        # 队友可以自己行动。没有玩家按键时，等游戏报告结束事件，最长等 90 秒。
+        if not actions:
+            if time.monotonic() >= observe_until:
+                break
+            time.sleep(.1)
+            continue
         character = next((a for a in frame["actors"] if str(a["id"]) == actor), {})
         nearby = sorted((a for a in frame["actors"] if a.get("position") and str(a["id"]) != actor),
                         key=lambda a: math.dist(a["position"],character["position"]))[:12] if character.get("position") else []
@@ -107,16 +147,10 @@ def play_rounds(project, folder, profile, rounds, endpoint, see):
         recent = last_rows(folder/"decisions.jsonl",4)
         facts = {"角色":character, "周围":nearby, "最近事件":history,
                  "最近操作":recent,"开发者意见":last_rows(folder/"feedback.jsonl",3)}
-        offered = dict(actions)
-        # 同一个移动键已经连续两次没有产生位移，让模型本轮尝试别的操作。下一轮仍能重新选择它。
-        if len(recent) >= 2 and len(actions) > 1:
-            move = recent[-1]["choice"]
-            if move in controls.get("checks",{}).get("movement",{}) and all(
-                    s["choice"] == move and s["distance_m"] == 0 for s in recent[-2:]):
-                del offered[move]
+        offered = available_actions(controls, recent, history)
         play_request = folder/"play-goal.json"
         goal = read_json(play_request)["text"] if play_request.exists() else start["session"]["intent"]
-        latest = history[-1]["text"] if history else "尚无事件"
+        latest = history[-1]["text"].rstrip("。") if history else "尚无事件"
         ask = {"prompt":f"目标：{goal}\n此刻的情况：{latest}。要达到目标，接下来使用哪个操作？",
                "instructions":"你在实际操作游戏。根据现在位置和最新游戏事件，选一个还需要执行的操作。只考虑当前局的操作，修改游戏参数由编辑器负责。",
                "observations":[{"id":key,"description":json.dumps(value,ensure_ascii=False)} for key,value in facts.items()],
@@ -139,8 +173,11 @@ def play_rounds(project, folder, profile, rounds, endpoint, see):
                     ask["images"] = [{"id":"game","mime":"image/jpeg","data":base64.b64encode(path.read_bytes()).decode("ascii")}]
 
         choice = ask_model(endpoint,ask,active)
-        if not choice or not active():
+        # 等模型回答的几秒内，角色可能已经做完了这件事。
+        if not choice or not active() or reached_goal():
             break
+        if choice not in offered:
+            raise ValueError(f"这一步没有提供操作 {choice}。")
         append_event(folder/"model-inputs.jsonl",{"seq":frame["seq"],"prompt":ask["prompt"],"observations":ask["observations"],
                                                  "allowed":list(offered),"choice":choice,"image_seq":photo})
         action = actions[choice]

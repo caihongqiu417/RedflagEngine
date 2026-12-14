@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "title": "Valve · 第 1 次 · 通过检查",
+  "intent": "Valve · 两局按 valve.json 复测。 先按 W 走近橙色阀门，然后按 E 打开。若操作员按 W 没移动，把行走速度恢复为 2 米每秒，提示字号调至 26 像素，再进游戏验证。",
+  "systems": [
+    {
+      "name": "assets/scenes/Valve.redflag",
+      "change": "102 / WalkSpeed  0.0 → 2.0 m/s（两局加载的版本已核对）"
+    },
+    {
+      "name": "assets/ui/panel.yaml",
+      "change": "prompt / Font  12 → 26 px（两局加载的版本已核对）"
+    }
+  ],
+  "steps": [
+    {
+      "action": "修改前 · 20261214T041338Z-6b43c6026f",
+      "expect": "操作员（102）第一次移动了 0.00 米。valve_open 发生 0 次。发现 4 项问题，首项为移动距离不足（第 2130 至 2388 帧）。"
+    },
+    {
+      "action": "修改后 · 20261214T041423Z-9c567e101e",
+      "expect": "操作员（102）第一次移动了 1.25 米。valve_open 发生 1 次。满足本次配置中的检查条件。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修改前 · 试玩评测",
+      "file": "baseline.json",
+      "sha256": "12dd8b65a05edacbd95431df333f709e172b068513c299ab17acb716847706e4"
+    },
+    {
+      "label": "修改前 · 第 10005 至 10011 帧",
+      "file": "baseline.jpg",
+      "sha256": "c01873d6f418e6f938229acfa2ad6ec8961d852ad55f2fb1b4918c1e05414d21"
+    },
+    {
+      "label": "修改后 · 试玩评测",
+      "file": "session.json",
+      "sha256": "635042b99d46b147ad28306a51c6baee5210b9c3334e1cfa24ae47d8e48fb9ab"
+    },
+    {
+      "label": "修改后 · 第 4920 至 4927 帧",
+      "file": "session.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "各局事件与操作记录",
+      "file": "trace.json",
+      "sha256": "ab5051dad1869cd864cd752d1c58b7af81650573da4fb5f737350bc2ded0e32a"
+    }
+  ]
+}

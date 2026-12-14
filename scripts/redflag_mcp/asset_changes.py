@@ -305,18 +305,27 @@ def _restore_format(project, folder, record, revisions):
                 continue
 
 
-def apply(project, change, undo=False):
+def apply(project, change, undo=False, *, tested=None):
     root = project / "captures/changes"
     folder = change_folder(project,change)
     with writer_lock(root):
         recover(project,root)
         record = read_json(folder/"change.json")
         next_state = "undone" if undo else "applied"
+        # 作者已经处理过的提案不能再交给自动复测，否则失败时会撤掉作者的修改。
+        if tested is not None and record["state"] != "proposed":
+            raise ValueError("这份提案已被处理，请重新试玩。")
         if record["state"] == next_state:
             return record
         if undo and record["state"] != "applied":
             raise ValueError("这次修改还没有应用。")
         revisions = prepare(project,record["operations"],undo)
+        # 自动复测要能与原局逐个文件对照。手动应用仍可合并作者改过的其他字段。
+        if tested is not None:
+            for path, (source, _) in revisions.items():
+                name = path.relative_to(project).as_posix()
+                if tested.get(name) != hashlib.sha256(source).hexdigest():
+                    raise ValueError(f"原局未读取当前版本的 {name}。请保留作者的修改并重新试玩。")
         snapshots = folder
         if undo:
             _restore_format(project, folder, record, revisions)

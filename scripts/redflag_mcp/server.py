@@ -180,7 +180,11 @@ def revise_playtest(session: str, profile: str, intent: str) -> dict[str, object
 
 @app.tool()
 def iterate_playtest(scene: str, profile: str, intent: str, rounds: int = 4, revisions: int = 1) -> dict[str, object]:
-    """自动试玩。发现问题时，允许模型在项目开放的字段内修订、保存，再从原场景开局验证。"""
+    """自动试玩并在项目开放的字段内修改。revisions 为零时只试玩。
+
+    每次都与原局比较，未通过就撤销，遇到作者修改同一字段时停止并报告冲突。
+    reviews 可交给 get_creation_review 回看，kept_change 是保留的修改编号，stopped 说明停止原因。
+    """
     return playtest_workflow.iterate(FORGE,scene_file(scene).relative_to(FORGE).as_posix(),intent,profile,rounds,revisions)
 
 

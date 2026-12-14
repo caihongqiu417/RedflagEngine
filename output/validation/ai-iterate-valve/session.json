@@ -1,0 +1,265 @@
+{
+  "change": "183851bd24ec4125a45f3292ca80d494",
+  "operations": [
+    {
+      "asset": "assets/scenes/Valve.redflag",
+      "field": [
+        "Entities",
+        {
+          "Entity": "102"
+        },
+        "ScriptComponent",
+        "ScriptFields",
+        {
+          "Name": "WalkSpeed"
+        },
+        "Value"
+      ],
+      "before": 0.0,
+      "after": 2.0,
+      "script": "Workshop.Operator",
+      "script_type": "Float"
+    },
+    {
+      "asset": "assets/ui/panel.yaml",
+      "field": [
+        "Elements",
+        {
+          "Text": "prompt"
+        },
+        "Font"
+      ],
+      "before": 12,
+      "after": 26
+    }
+  ],
+  "scene": "assets/scenes/Valve.redflag",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "loaded_assets": {
+    "assets/scenes/Valve.redflag": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "assets/ui/panel.yaml": "d70dc7ac5b81e11cce8a59214195ac338463a3b7568d915af58a98e7a1df1adc"
+  },
+  "profile": "valve.json",
+  "rules": {
+    "actor": "102",
+    "actions": {
+      "walk": {
+        "key": "W",
+        "seconds": 1.0,
+        "description": "向阀门走。操作员的 X 小于 0.75 时需要先走过去。"
+      },
+      "open": {
+        "key": "E",
+        "seconds": 0.18,
+        "description": "打开阀门。操作员 X 达到 0.75 米时能够到阀门。"
+      },
+      "retreat": {
+        "key": "S",
+        "seconds": 0.5,
+        "description": "离开阀门，向入口退回。"
+      }
+    },
+    "finish_events": [
+      "valve_open"
+    ],
+    "checks": {
+      "movement": {
+        "walk": {
+          "min_m": 0.15,
+          "until_event": "at_panel"
+        }
+      },
+      "transitions": [
+        {
+          "from": "at_panel",
+          "to": "valve_open",
+          "entity": "102",
+          "within_s": 30
+        }
+      ],
+      "required_channels": [
+        "state",
+        "image",
+        "input",
+        "performance"
+      ]
+    },
+    "editable": {
+      "walk_speed": {
+        "asset": "assets/scenes/Valve.redflag",
+        "field": [
+          "Entities",
+          {
+            "Entity": "102"
+          },
+          "ScriptComponent",
+          "ScriptFields",
+          {
+            "Name": "WalkSpeed"
+          },
+          "Value"
+        ],
+        "unit": "m/s",
+        "range": [
+          0,
+          4
+        ]
+      },
+      "prompt_font": {
+        "asset": "assets/ui/panel.yaml",
+        "field": [
+          "Elements",
+          {
+            "Text": "prompt"
+          },
+          "Font"
+        ],
+        "unit": "px",
+        "range": [
+          10,
+          48
+        ]
+      }
+    }
+  },
+  "assessment": {
+    "session": "20261214T041423Z-9c567e101e",
+    "actor": "102",
+    "actor_name": "操作员",
+    "from": 1,
+    "to": 4956,
+    "status": "stopped",
+    "verdict": "met_checks",
+    "channels": {
+      "state": 4956,
+      "input": 4,
+      "event": 85,
+      "image": 14,
+      "audio": 0,
+      "performance": 4956
+    },
+    "events": {
+      "play": 1,
+      "frame_cost": 82,
+      "at_panel": 1,
+      "valve_open": 1
+    },
+    "frame_ms": {
+      "p50": 4.165899939835072,
+      "p95": 5.799999926239252,
+      "p99": 7.931100204586983
+    },
+    "audio_events": {},
+    "screens": [
+      {
+        "seq": 48,
+        "seq_end": 54,
+        "file": "images/000000048.jpg",
+        "mean_luma": 0.1844,
+        "change": null
+      },
+      {
+        "seq": 424,
+        "seq_end": 431,
+        "file": "images/000000424.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 800,
+        "seq_end": 807,
+        "file": "images/000000800.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 1172,
+        "seq_end": 1178,
+        "file": "images/000001172.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 1537,
+        "seq_end": 1545,
+        "file": "images/000001537.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 1911,
+        "seq_end": 1919,
+        "file": "images/000001911.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 2284,
+        "seq_end": 2291,
+        "file": "images/000002284.jpg",
+        "mean_luma": 0.1834,
+        "change": 0.0101
+      },
+      {
+        "seq": 2663,
+        "seq_end": 2669,
+        "file": "images/000002663.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0059
+      },
+      {
+        "seq": 3041,
+        "seq_end": 3049,
+        "file": "images/000003041.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 3421,
+        "seq_end": 3428,
+        "file": "images/000003421.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 3793,
+        "seq_end": 3799,
+        "file": "images/000003793.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 4169,
+        "seq_end": 4177,
+        "file": "images/000004169.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 4544,
+        "seq_end": 4551,
+        "file": "images/000004544.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 4920,
+        "seq_end": 4927,
+        "file": "images/000004920.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0001
+      }
+    ],
+    "speech": [],
+    "travel_m": 1.25,
+    "measured_moves_m": [
+      1.25
+    ],
+    "rejected_inputs": [],
+    "redundant_inputs": [],
+    "feedback": [],
+    "findings": []
+  },
+  "exe_sha256": "bbfa723e110e50b2044c812b2607e00f5df655f4b0f6440e51dbb82ad1e6280b",
+  "comparison_issue": null
+}

@@ -7,9 +7,31 @@ from urllib.request import urlopen
 from ruamel.yaml import YAML
 
 from asset_changes import apply, project_file, propose, selected
+import creation_reviews
 from playtest import append_event, begin, current, await_receipt, issue, read_json, run_folder, write_json
 from playtest_agent import ask_model, explore, last_rows
 from playtest_metrics import assess, load_profile
+from playtest_review import checked_run, checked_version
+
+
+def still_in_control(folder):
+    # 玩家接管后即使又交还，也需要重新发起试玩。旧请求不能继续操作。
+    return read_json(folder / "handoff.json") == {"owner": "agent", "generation": 1}
+
+
+def stop_reason(result):
+    if "route" in result and not result["route"]:
+        return "route_not_measured"
+    if result["rejected_inputs"]:
+        return "input_rejected"
+    # 先补齐记录或恢复服务，避免用调整游戏参数来补偿一次录制失败。
+    for issue in result["findings"]:
+        if issue["kind"] in ("no_frames", "missing_channel", "missing_actor", "missing_recording",
+                             "movement_not_observed", "step_not_observed", "movement_interrupted",
+                             "timeline_break", "invalid_position", "game_exited", "invalid_frame_time",
+                             "observation_incomplete", "speech_missing", "speech_failed", "speech_cancelled",
+                             "speech_recording", "speech_sequence", "speech_unconfirmed", "speech_incomplete"):
+            return issue["kind"]
 
 
 def editable_fields(project, profile):
@@ -22,26 +44,44 @@ def editable_fields(project, profile):
     return fields
 
 
-def propose_revision(project, folder, profile_name, instruction, endpoint):
+def propose_revision(project, folder, profile_name, instruction, endpoint, *, trials=None):
     profile = load_profile(project,profile_name)
     evidence = assess(folder,profile)
-    if "route" in evidence and not evidence["route"]:
-        raise ValueError("这局没有测到路段速度，请先核对角色和轨迹，再重新试玩。")
+    reason = stop_reason(evidence)
+    if reason:
+        raise ValueError(f"请先核对试玩记录并补测（{reason}）。")
     fields = editable_fields(project,profile)
     if not fields:
         raise ValueError("项目尚未为这个操作表指定可修改的字段。")
+    single = profile.get("one_field_at_a_time", False)
+    if single and trials:
+        # 单项对照中，每个字段只试一次。下一次请求从允许回答的键里去掉已试项。
+        for trial in trials:
+            for key in trial["fields"]:
+                del fields[key]
+        if not fields:
+            return {"change": None, "stopped": "fields_exhausted"}
     evidence_text = json.dumps({"findings":evidence["findings"][:12],"metres":evidence["measured_moves_m"],
                                 "route":evidence.get("route"),
                                 "feedback":evidence["feedback"][-6:]},ensure_ascii=False)
-    schema = {key:{k:v for k,v in spec.items() if k in ("current","range","choices","unit")}
+    schema = {key:{k:v for k,v in spec.items() if k in ("current","range","choices","unit","asset","field")}
               for key,spec in fields.items()}
     kinds = {bool:"boolean", int:"integer", float:"number", str:"string"}
     request = {"instructions":"你是游戏编辑器的参数编辑助手。回答只写需要修改的字段名及其新值，组成一个扁平的 JSON 对象。",
                "reply_fields":{key:kinds[type(spec["current"])] for key,spec in fields.items()},
                "prompt":f"本次操作要求：{instruction}\n测得的结果：{evidence_text}\n允许调整的字段和它们当前的值：{json.dumps(schema,ensure_ascii=False)}\n"
                         f"请写出修改后的值。只允许以下键：{', '.join(fields)}。不重复题目，无法确定时返回 {{}}。"}
+    if single:
+        request["prompt"] += "\n一次只验证一个字段。请先写出最想验证的一项。"
+    if trials:
+        request["prompt"] += "\n以下方案复测未通过，已全部撤销。请依据原值换一种改法：" + json.dumps(trials, ensure_ascii=False)
     for attempt in range(2):
-        text = ask_model(endpoint,request,lambda: True,"replies").strip()
+        if not still_in_control(folder):
+            return {"change": None, "stopped": "handoff"}
+        answer = ask_model(endpoint, request, lambda: still_in_control(folder), "replies")
+        if answer is None or not still_in_control(folder):
+            return {"change": None, "stopped": "handoff"}
+        text = answer.strip()
         if text.startswith("```") and text.endswith("```"):
             text = "\n".join(text.splitlines()[1:-1])
         try:
@@ -55,9 +95,8 @@ def propose_revision(project, folder, profile_name, instruction, endpoint):
                 raise
             request["prompt"] += f"\n上次回答未能读取。请仅返回含这些键的新值，键名逐字照写：{', '.join(fields)}。"
     edits = []
+    changed = {}
     for key,value in choices.items():
-        if key not in fields:
-            raise ValueError(f"本项目未开放字段 {key}。")
         spec = fields[key]
         old = spec["current"]
         if isinstance(old,float) and type(value) is int:
@@ -65,85 +104,175 @@ def propose_revision(project, folder, profile_name, instruction, endpoint):
         if type(old) is not type(value):
             append_event(folder/"revision-errors.jsonl",{"reply":text,"error":"type","field":key})
             raise ValueError(f"{key} 的值 {value!r} 与原字段类型不符。")
-        if "range" in spec and (not math.isfinite(value) or not spec["range"][0] <= value <= spec["range"][1]):
+        if type(value) is float and not math.isfinite(value):
+            raise ValueError(f"{key} 需要有限的数值。")
+        if "range" in spec and not spec["range"][0] <= value <= spec["range"][1]:
             raise ValueError(f"{key} 超出项目给定的范围。")
         if "choices" in spec and value not in spec["choices"]:
             raise ValueError(f"{key} 使用了项目中没有的选项。")
         if value != old:
+            changed[key] = value
             edits.append({"asset":spec["asset"],"field":spec["field"],"before":old,"after":value})
+            # 小模型可能一次返回几个值。保留完整回答，只应用首个有变化的字段。
+            if single:
+                break
+    if trials and any(item["fields"] == changed for item in trials):
+        return {"change": None, "stopped": "repeated_edit"}
+    if load_profile(project, profile_name) != profile:
+        raise ValueError("等待模型时试玩配置已修改，请重新试玩。")
     change = propose(project,instruction,edits) if edits else None
-    result = {"source_session":folder.name,"model_fields":choices,"change":change["id"] if change else None}
+    result = {"source_session":folder.name,"model_fields":choices,"fields":changed,"change":change["id"] if change else None}
     write_json(folder/"revision.json",result)
     return result
 
 
+def finish_play(folder):
+    if not still_in_control(folder):
+        return
+    if current(folder)["status"]["state"] in ("exited", "stopped", "ended"):
+        return
+    command = issue(folder, 1, "end")
+    receipt = await_receipt(folder, command["id"])
+    if not receipt["ok"]:
+        raise RuntimeError(f"游戏未接受结束请求：{receipt}")
+
+    # 回执只表示游戏收到了结束命令。场景退出后，最后一帧才写完。
+    deadline = time.monotonic() + 12
+    while still_in_control(folder):
+        if current(folder)["status"]["state"] in ("exited", "stopped", "ended"):
+            return
+        if time.monotonic() > deadline:
+            raise TimeoutError(f"游戏还没写完本局记录：{folder}")
+        time.sleep(.05)
+
+
 def play(project, scene, intent, profile, rounds, endpoint, executable=None, play_goal=None):
-    session = begin(project,scene,intent,executable=executable)
-    folder = run_folder(project,session["session"])
+    session = begin(project, scene, intent, executable=executable)
+    folder = run_folder(project, session["session"])
     if play_goal:
-        write_json(folder/"play-goal.json",{"text":play_goal})
-    deadline = time.monotonic()+90
-    # 等首张游戏画面才交给视觉模型。启动崩溃会在 process.json 指向的游戏日志里留下原因。
-    while time.monotonic() < deadline:
-        info = current(folder)
-        if info["status"]["state"] in ("exited","stopped"):
-            raise RuntimeError(f"游戏在首张画面前退出：{folder}")
-        if info["frame"] and any((folder/"images").glob("*.jpg")):
-            break
-        time.sleep(.15)
-    else:
-        raise TimeoutError(f"等待游戏初始画面超时：{folder}")
-    owner = info["control"]
+        write_json(folder / "play-goal.json", {"text": play_goal})
     try:
-        played = explore(project,folder,profile,rounds,endpoint)
+        deadline = time.monotonic() + 90
+        while still_in_control(folder):
+            info = current(folder)
+            if info["status"]["state"] in ("exited", "stopped", "ended"):
+                raise RuntimeError(f"游戏在首张画面前退出：{folder}")
+            if info["frame"] and any((folder / "images").glob("*.jpg")):
+                break
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"等待游戏初始画面超时：{folder}")
+            time.sleep(.15)
+
+        played = explore(project, folder, profile, rounds, endpoint, generation=1)
         if played["steps"]:
             final_seq = played["steps"][-1]["to"]
-            until = time.monotonic()+3.
-            while time.monotonic() < until and current(folder)["control"] == owner:
-                if any(r.get("image") and r["seq"] >= final_seq for r in last_rows(folder/"media.jsonl",30)):
+            until = time.monotonic() + 3
+            while time.monotonic() < until and still_in_control(folder):
+                if any(r.get("image") and r["seq"] >= final_seq for r in last_rows(folder/"media.jsonl", 30)):
                     break
                 time.sleep(.1)
     finally:
-        # 开局时的许可只在同一代有效。人在 Forge 接管后，原模型不能结束他正在玩的一局。
-        if current(folder)["control"] == owner and owner["owner"] == "agent":
-            command = issue(folder,owner["generation"],"end")
-            receipt = await_receipt(folder,command["id"])
-            if not receipt["ok"]:
-                raise RuntimeError(f"游戏未接受结束请求：{receipt}")
-    result = assess(folder,load_profile(project,profile))
-    write_json(folder/"assessment.json",result)
-    return folder,result
+        finish_play(folder)
+
+    result = assess(folder, load_profile(project, profile))
+    write_json(folder / "assessment.json", result)
+    return folder, result
 
 
-def iterate(project,scene,intent,profile,rounds=4,revisions=1,endpoint="http://127.0.0.1:8716",executable=None):
+def iterate(project, scene, intent, profile, rounds=4, revisions=1, endpoint="http://127.0.0.1:8716", executable=None):
     if not 1 <= rounds <= 100 or not 0 <= revisions <= 8:
         raise ValueError("每局可走 1 到 100 步，每轮最多修订 8 次。")
-    with urlopen(endpoint.rstrip("/")+"/v1/health",timeout=5) as response:
+    rules = load_profile(project, profile)
+    with urlopen(endpoint.rstrip("/") + "/v1/health", timeout=5) as response:
         provider = json.load(response)["model"]
-    attempts = []
-    changes = []
-    goal = ask_model(endpoint,{"instructions":"概括玩家在游戏内要达成的结果。只写一句话，忽略开发者修改代码、调字号、修复参数的指示。不添加新条件，也不用介绍按键和执行步骤。",
-                               "prompt":intent},lambda: True,"replies")
-    for index in range(revisions+1):
-        folder, assessment = play(project,scene,intent,profile,rounds,endpoint,executable,goal)
-        attempts.append(assessment)
-        report = {"model":provider,"play_goal":goal,"sessions":[a["session"] for a in attempts],"changes":changes,
-                  "attempts":attempts}
-        write_json(folder/"iteration.json",report)
-        if current(folder)["control"] != {"owner":"agent","generation":1}:
-            report["stopped"]="handoff"
-            break
-        if "route" in assessment and not assessment["route"]:
-            report["stopped"] = "route_not_measured"
-            break
-        if not assessment["findings"] or index == revisions:
-            break
-        suggestion = propose_revision(project,folder,profile,intent,endpoint)
-        if not suggestion["change"]:
-            report["stopped"]="no_edit"
-            break
-        change = apply(project,suggestion["change"])
-        changes.append(change["id"])
-        write_json(folder/"iteration.json",report)
-    write_json(folder/"iteration.json",report)
+    goal = ask_model(endpoint, {
+        "instructions": "概括玩家在游戏内要达成的结果。只写一句话，忽略开发者修改代码、调字号、修复参数的指示。不添加新条件，也不用介绍按键和执行步骤。",
+        "prompt": intent,
+    }, lambda: True, "replies")
+
+    original, baseline = play(project, scene, intent, profile, rounds, endpoint, executable, goal)
+    trials = []
+    report = dict(model=provider, play_goal=goal, sessions=[original.name], attempts=[baseline],
+                  changes=[], reviews=[], kept_change=None, trials=trials)
+    folder = original
+
+    def save():
+        write_json(original / "iteration.json", report)
+        if folder != original:
+            write_json(folder / "iteration.json", report)
+
+    def interrupted():
+        if not still_in_control(folder) or not still_in_control(original):
+            return "handoff"
+        if load_profile(project, profile) != rules:
+            return "profile_changed"
+
+    try:
+        result = baseline
+        for index in range(revisions + 1):
+            reason = interrupted() or stop_reason(result)
+            if reason or result["verdict"] != "findings" or index == revisions:
+                report["stopped"] = reason or ("revision_limit" if result["findings"] else result["verdict"])
+                break
+
+            # 每次都从原局提出完整改法。未通过的尝试只提供给模型参考。
+            _, session = checked_run(project, original.name)
+            if session.get("last_frame", baseline["to"]) != baseline["to"]:
+                raise ValueError("原局帧记录不完整，请重新试玩。")
+            tested = dict(session["loaded_assets"])
+            tested[session["scene"]] = session["scene_sha256"]
+            suggestion = propose_revision(project, original, profile, intent, endpoint, trials=trials)
+            reason = interrupted() or suggestion.get("stopped")
+            if reason or not suggestion["change"]:
+                report["stopped"] = reason or "no_edit"
+                break
+
+            checked_version(original, session, session["scene"], project_file(project, session["scene"]))
+            change = apply(project, suggestion["change"], tested=tested)
+            try:
+                report["changes"].append(change["id"])
+                save()
+                folder, result = play(project, scene, intent, profile, rounds, endpoint, executable, goal)
+                report["sessions"].append(folder.name)
+                report["attempts"].append(result)
+                reason = interrupted()
+                if reason:
+                    report["stopped"] = reason
+                    break
+
+                # 先用两局实际加载的文件核对快照，发布后再撤销。作者仍能在 Forge 回看失败的尝试。
+                case = "auto-" + folder.name
+                pair = dict(baseline=original.name, session=folder.name, profile=profile,
+                            change=change["id"], attempt=index + 1)
+                creation_reviews.publish(project, case, {"playtest": pair})
+                report["reviews"].append(case)
+
+                # Forge 用两局最终写出的帧重新评测。以这份结果决定是否保留修改。
+                review = creation_reviews.directory(project, case)
+                after = read_json(review / "session.json")
+                result = after["assessment"]
+                report["attempts"][-1] = result
+                reason = interrupted() or after["comparison_issue"]
+                if after["rules"] != rules:
+                    reason = "profile_changed"
+                if reason:
+                    report["stopped"] = reason
+                    break
+                if result["verdict"] == "met_checks" and not stop_reason(result):
+                    _, loaded = checked_run(project, folder.name)
+                    for name in change["base"]:
+                        checked_version(folder, loaded, name, project_file(project, name))
+                    report["kept_change"] = change["id"]
+                else:
+                    trials.append(dict(fields=suggestion["fields"], findings=[f["kind"] for f in result["findings"]],
+                                       speed_mps=(result.get("route") or {}).get("speed_mps")))
+            finally:
+                if report["kept_change"] is None:
+                    apply(project, change["id"], undo=True)
+            save()
+    except Exception as error:
+        report.update(stopped="error", error=str(error))
+        raise
+    finally:
+        save()
     return report

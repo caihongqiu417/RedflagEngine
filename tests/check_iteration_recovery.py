@@ -1,0 +1,247 @@
+"""只替代模型和游戏。用临时场景检查自动修改、复测、撤销和 Forge 审查。"""
+from io import BytesIO
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from ruamel.yaml import YAML
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/redflag_mcp"))
+import creation_reviews
+import playtest_workflow as workflow
+from playtest import append_event, begin, read_json, run_folder, write_json
+from playtest_agent import available_actions, explore
+from playtest_metrics import assess, load_profile
+
+
+class IterationRecovery(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.project = Path(temp.name).resolve()
+        self.scene = "assets/scenes/Hall.redflag"
+        self.asset = self.project / self.scene
+        self.asset.parent.mkdir(parents=True)
+        self.asset.write_text("Walk: 3\nCrouch: 2\n", encoding="utf8")
+
+        profiles = self.project / "assets/playtests"
+        profiles.mkdir()
+        route = dict(actor="7", start_xz=[0, 0], end_xz=[2, 0], half_width_m=.3,
+                     max_step_m=1.1, speed_mps=1., tolerance_mps=.05)
+        fields = {key: dict(asset=self.scene, field=[key], unit="m/s") for key in ("Walk", "Crouch")}
+        self.profile = profiles / "hall.json"
+        write_json(self.profile, dict(actor="7", checks=dict(route=route), editable=fields))
+
+        self.runs = []
+        self.offered = []
+        self.positions = [0, 1, 2]
+        self.handoff = False
+        self.crash_edit = None
+        self.builds = ["a", "a", "a"]
+        self.speeds = ["b", "b", "b"]
+
+    def play(self, project, scene, intent, profile, *args, **kwargs):
+        session = begin(project, scene, intent, launch=False)
+        folder = run_folder(project, session["session"])
+        self.folder = folder
+        append_event(folder / "loaded-assets.jsonl", dict(asset=scene, sha256=session["scene_sha256"]))
+        values = YAML(typ="safe").load(self.asset)
+        write_json(folder / "process.json", dict(exe_sha256=self.builds[len(self.runs)] * 64))
+        append_event(folder / "loaded-assets.jsonl", dict(asset="assets/Speed.yaml", sha256=self.speeds[len(self.runs)] * 64))
+        self.runs.append((values["Walk"], values["Crouch"]))
+        if len(self.runs) == 2 and self.crash_edit:
+            self.asset.write_text(self.crash_edit, encoding="utf8")
+            raise RuntimeError("复测意外退出")
+
+        # 角色一路蹲行。改 Walk 可以被游戏读到，但不会缩短这段路的时间。
+        for seq, x in enumerate(self.positions, 1):
+            seconds = x / values["Crouch"]
+            actor = dict(id="7", name="巡检员", position=[x, 0, 0])
+            append_event(folder / "frames.jsonl", dict(seq=seq, seconds=seconds, game_seconds=seconds,
+                         frame_ms=1000 / values["Crouch"], actors=[actor], events=[], inputs=[]))
+        if self.handoff:
+            write_json(folder / "handoff.json", dict(owner="human", generation=2))
+        write_json(folder / "status.json", dict(state="stopped", seq=len(self.positions)))
+        return folder, assess(folder, load_profile(project, profile))
+
+    def iterate(self, *edits):
+        # 第一次请求用于概括试玩目的。多问一次或漏问一次都会被测试发现。
+        replies = iter(["蹲行通过走廊", *edits])
+
+        def answer(endpoint, request, active, route):
+            if "reply_fields" in request:
+                self.offered.append(set(request["reply_fields"]))
+            reply = next(replies)
+            return reply(active) if callable(reply) else reply
+
+        with patch.object(workflow, "urlopen", return_value=BytesIO(b'{"model":"test"}')), \
+                patch.object(workflow, "ask_model", side_effect=answer) as model, \
+                patch.object(workflow, "play", side_effect=self.play):
+            result = workflow.iterate(self.project, self.scene, "蹲行速度调至每秒 1 米", "hall.json", revisions=2)
+        self.assertEqual(model.call_count, 1 + len(edits))
+        return result
+
+    def test_retry_from_original_and_keep_both_reviews(self):
+        result = self.iterate('{"Walk":1}', '{"Crouch":1}')
+        self.assertEqual(self.runs, [(3, 2), (1, 2), (3, 1)])
+        rejected, kept = result["changes"]
+        self.assertEqual(result["kept_change"], kept)
+        self.assertEqual(YAML(typ="safe").load(self.asset), {"Walk": 3, "Crouch": 1})
+
+        self.assertEqual(len(result["reviews"]), 2)
+        for number, (case, change) in enumerate(zip(result["reviews"], (rejected, kept)), 1):
+            review = creation_reviews.read(self.project, case)
+            self.assertIn(f"第 {number} 次", review["title"])
+            folder = creation_reviews.directory(self.project, case)
+            self.assertEqual(read_json(folder / "session.json")["change"], change)
+            self.assertEqual(read_json(folder / "baseline.json")["assessment"]["session"], result["sessions"][0])
+
+    def test_repeated_answer_stops_before_reapplying(self):
+        result = self.iterate('{"Walk":1}', '{"Walk":1}')
+        self.assertEqual(result["stopped"], "repeated_edit")
+        self.assertEqual(len(result["changes"]), 1)
+        self.assertIsNone(result["kept_change"])
+        self.assertEqual(YAML(typ="safe").load(self.asset)["Walk"], 3)
+
+    def test_one_field_at_a_time(self):
+        write_json(self.profile, dict(read_json(self.profile), one_field_at_a_time=True))
+        result = self.iterate('{"Walk":1,"Crouch":1}', '{"Crouch":1}')
+        self.assertEqual(self.runs, [(3, 2), (1, 2), (3, 1)])
+        self.assertEqual(self.offered, [{"Walk", "Crouch"}, {"Crouch"}])
+        self.assertEqual(result["trials"][0]["fields"], {"Walk": 1})
+
+    def test_multi_field_default(self):
+        result = self.iterate('{"Walk":1,"Crouch":1}')
+        self.assertEqual(self.runs, [(3, 2), (1, 1)])
+        self.assertEqual(len(creation_reviews.read(self.project, result["reviews"][0])["systems"]), 2)
+
+    def test_build_changed_during_retest(self):
+        self.builds[1] = "b"
+        result = self.iterate('{"Crouch":1}')
+        self.assertEqual(result["stopped"], "build_changed")
+        self.assertIsNone(result["kept_change"])
+        self.assertEqual(YAML(typ="safe").load(self.asset)["Crouch"], 2)
+
+    def test_other_loaded_file_changed(self):
+        self.speeds[1] = "c"
+        result = self.iterate('{"Crouch":1}')
+        self.assertEqual(result["stopped"], "asset_changed")
+        self.assertIsNone(result["kept_change"])
+        self.assertEqual(YAML(typ="safe").load(self.asset)["Crouch"], 2)
+
+    def test_author_applied_the_proposal(self):
+        apply = workflow.apply
+
+        def accept(project, change, **kwargs):
+            # 作者在版本检查后、自动保存拿到写锁前按下了“应用”。
+            apply(project, change)
+            return apply(project, change, **kwargs)
+
+        with patch.object(workflow, "apply", side_effect=accept), self.assertRaisesRegex(ValueError, "已被处理"):
+            self.iterate('{"Walk":1}')
+        self.assertEqual(self.runs, [(3, 2)])
+        self.assertEqual(YAML(typ="safe").load(self.asset)["Walk"], 1)
+
+    def test_stop_without_finish_event(self):
+        write_json(self.profile, dict(read_json(self.profile), actions={}, finish_events=["arrive"]))
+        self.assertEqual(self.iterate()["stopped"], "observation_incomplete")
+        self.assertEqual(len(self.runs), 1)
+
+    def test_service_failure_does_not_change_speed(self):
+        profile = read_json(self.profile)
+        profile["checks"]["required_channels"] = ["audio"]
+        write_json(self.profile, profile)
+        self.assertEqual(self.iterate()["stopped"], "missing_channel")
+        self.assertEqual(len(self.runs), 1)
+
+    def test_observe_without_buttons(self):
+        write_json(self.profile, dict(actor="7", actions={}, finish_events=["arrive"]))
+        session = begin(self.project, self.scene, "在门前等候", launch=False)
+        folder = run_folder(self.project, session["session"])
+        append_event(folder / "frames.jsonl", dict(seq=1, events=[dict(kind="arrive", entity="7")]))
+        with patch("playtest_agent.ask_model") as model:
+            result = explore(self.project, folder, self.profile.name, 1)
+            self.assertEqual(result["steps"], [])
+            model.assert_not_called()
+        self.assertFalse(any((folder / "commands").iterdir()))
+
+    def test_goal_reached_while_waiting_for_model(self):
+        actions = dict(walk=dict(key="W", seconds=.5, description="走到门外"))
+        write_json(self.profile, dict(actor="7", actions=actions, finish_events=["arrive"]))
+        session = begin(self.project, self.scene, "等同伴到门外", launch=False)
+        folder = run_folder(self.project, session["session"])
+        actors = [dict(id="7", position=[0, 0, 0])]
+        append_event(folder / "frames.jsonl", dict(seq=1, actors=actors, events=[]))
+
+        def wait_for_companion(*args):
+            arrival = dict(kind="arrive", entity="8", text="同伴到达门外")
+            append_event(folder / "frames.jsonl", dict(seq=2, actors=actors, events=[arrival]))
+            return "walk"
+
+        with patch("playtest_agent.ask_model", side_effect=wait_for_companion):
+            result = explore(self.project, folder, self.profile.name, 1, see=False)
+        self.assertEqual(result["steps"], [])
+        self.assertFalse(any((folder / "commands").iterdir()))
+
+    def test_only_skip_a_completed_move_for_one_step(self):
+        actions = dict(forward={}, back={}, open={})
+        controls = dict(actor="7", actions=actions, checks={"movement": {"forward": {"until_event": "arrive"}}})
+        step = {"choice": "forward", "from": 4, "to": 13, "distance_m": 1}
+        arrival = dict(kind="arrive", seq=7, entity="7")
+        self.assertNotIn("forward", available_actions(controls, [step], [arrival]))
+        self.assertIn("forward", available_actions(controls, [step], [dict(arrival, entity="8")]))
+        self.assertIn("forward", available_actions(controls, [step], [dict(arrival, seq=3)]))
+        self.assertIn("forward", available_actions(controls, [step, dict(step, choice="back")], [arrival]))
+
+    def test_crash_keeps_unrelated_author_edit(self):
+        self.crash_edit = "Walk: 1\nCrouch: 4  # 作者调过\n"
+        with self.assertRaisesRegex(RuntimeError, "复测意外退出"):
+            self.iterate('{"Walk":1}')
+        self.assertEqual(self.asset.read_text("utf8"), "Walk: 3\nCrouch: 4  # 作者调过\n")
+
+    def test_crash_keeps_conflicting_author_edit(self):
+        self.crash_edit = "Walk: 5\nCrouch: 2\n"
+        with self.assertRaises((RuntimeError, ValueError)):
+            self.iterate('{"Walk":1}')
+        self.assertEqual(self.asset.read_text("utf8"), self.crash_edit)
+
+    def test_handoff_stops_before_revision(self):
+        self.handoff = True
+        self.assertEqual(self.iterate()["changes"], [])
+
+    def test_handoff_while_waiting_for_model(self):
+        def late_answer(active):
+            control = self.folder / "handoff.json"
+            write_json(control, dict(owner="human", generation=2))
+            self.assertFalse(active())
+            # 人又交还操作权，先前发出的请求仍不应生效。
+            write_json(control, dict(owner="agent", generation=3))
+            self.assertFalse(active())
+            return '{"Crouch":1}'
+
+        result = self.iterate(late_answer)
+        self.assertEqual(result["stopped"], "handoff")
+        self.assertEqual(result["changes"], [])
+        self.assertEqual(self.runs, [(3, 2)])
+        self.assertEqual(YAML(typ="safe").load(self.asset)["Crouch"], 2)
+
+    def test_original_scene_changed_before_apply(self):
+        def stale_answer(active):
+            # 人改的是另一个字段。原局没用过这份场景，不能用它证明此次调整有效。
+            self.asset.write_text("Walk: 4\nCrouch: 2\n", encoding="utf8")
+            return '{"Crouch":1}'
+
+        with self.assertRaises(ValueError):
+            self.iterate(stale_answer)
+        self.assertEqual(self.asset.read_text("utf8"), "Walk: 4\nCrouch: 2\n")
+        self.assertEqual(read_json(self.folder / "iteration.json")["changes"], [])
+
+    def test_unfinished_route_stops_before_revision(self):
+        self.positions = [0, 1]
+        self.assertEqual(self.iterate()["changes"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

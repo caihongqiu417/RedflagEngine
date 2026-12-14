@@ -138,6 +138,32 @@
 
 　　在仓库根目录运行 `python tests/check_playtest_speech.py`，可用短录音复查静音、截断、打断和请求混淆。随仓库提供的实机案例只保留采样位置、文件指纹与实际事件，原始 WAV 留在本机的试玩目录。[评测代码](../scripts/redflag_mcp/playtest_speech.py) · [播放事件的记录位置](../Redflag/src/Redflag/Debug/PlaytestAudio.cpp)
 
+## 自动调参和复测
+
+　　打开 **窗口 → 创作审查**，选「Watt-Station · 第 1 次 · 未通过检查」。瓦力要蹲着走到设备舱，目标是每秒 1 米。我特意让模型先把行走速度 `Speed` 从 2.8 改到 1，看看它能否发现这次调整无效。游戏确实读到了新文件，可瓦力走过同一段路时，速度仍是每秒 1.50 米。
+
+　　工具把这次尝试存进 Forge，恢复原来的行走速度，把刚才的测量结果交给模型。打开「Watt-Station · 第 2 次 · 通过检查」，这次只改了蹲行速度 `CrouchSpeed`。瓦力用约 1.69 秒走过 1.69 米，平均每秒 1.00 米。两条记录左边都是最初那一局。这样就能单独看出每个字段的效果。
+
+　　[第一次修改](../output/validation/ai-iterate-walk/creation.review.json) · [第二次的逐帧位置](../output/validation/ai-iterate-crouch/session.csv) · [Forge 实机窗口](../output/validation/ai-iterate-crouch/steps.png)
+
+　　这次玩家站着等队友，所以在[试玩配置](../output/validation/ai-iterate-crouch/session.json)里把 `actions` 设成空对象，`finish_events` 填 `["watt_arrive"]`。工具等到游戏报告队友抵达才结束观察，最长等 90 秒。没等到事件、没有走完整段路或缺少要求的记录，就先补测。观察谁按键和测谁的速度可以分开填。玩家的编号是 1101，`checks.route.actor` 填瓦力的编号 1102。
+
+　　要在自己的项目做这种对照，先用 `inspect_playtest_profile` 看 `editable` 开放了哪些字段。在同一级加上 `"one_field_at_a_time": true`，每次只试模型给出的第一个有变化的值。下一次会从候选项里去掉试过的字段。这个选项适合找出哪项设置起作用。要反复微调同一项，或一起调整场景和界面，沿用默认配置即可。
+
+　　只想看建议时用 `revise_playtest`。允许写入项目并自动复测时用 `iterate_playtest`，`rounds` 限制每一局最多操作几次，`revisions` 限制最多尝试几种改法。把后者设为 0 就只试玩。自动修改会短暂写到磁盘，适合在工作副本上运行。程序收到异常时会尝试撤销，强行结束整个工具进程可能来不及执行这一步。
+
+　　每一局的实际画面和操作保存在 `captures/playtests/试玩编号/`。原局目录的 `iteration.json` 汇总整个过程。把 `reviews` 中的编号交给 `get_creation_review` 就能读到和 Forge 同一份对照。所有试过的修改都列在 `changes` 里，最后通过检查并保留下来的那笔才有 `kept_change`。要恢复原值，调用 `apply_asset_change`，把该编号填给 `change`，再把 `undo` 设为 `true`。这里的实测副本在验收后也这样撤销过，文件逐字节回到了开测前的内容。
+
+　　有人接管游戏后，旧请求随即失效。有人改过待测试的文件，自动保存会停下。如果复测换了程序，或两局都读到的另一份资产也变了，`stopped` 会显示 `build_changed` 或 `asset_changed`。这时即便速度达标，也无法单独判断这笔修改的作用。撤销会保留作者在其他字段上的编辑。两人都改了同一项时，工具报告冲突，等作者核对当前值。
+
+　　一次手工编辑只关心正在改的字段。做前后对照还要确认游戏当时读的是哪一版文件。[保存代码](../scripts/redflag_mcp/asset_changes.py)在写入前核对原值和文件摘要。这种做法参考了 [RFC 6902 第 4.6 节](https://www.rfc-editor.org/rfc/rfc6902#section-4.6) 的值检查和 [Git update-ref](https://git-scm.com/docs/git-update-ref#_description) 对旧版本的核对。只有游戏登记过的资产才能参与比较，记录中也不能推断某个新出现的文件改变了多少表现。
+
+　　独立维修间用另一种方式验证。先在副本里把行走速度设为零，把操作提示缩到 12 像素。模型按指令同时恢复到每秒 2 米和 26 像素。角色走了 1.25 米，到了阀门前却又按了两次前进。到达和开阀之间过去了 33.08 秒，超过关卡设定的 30 秒。只从模型的近期事件里移除帧耗时，仍用了 33.04 秒。
+
+　　现在由项目在 `checks.movement` 的对应移动项里写明 `until_event`。如果上一步触发了这个角色的到达事件，下一步就暂时略过刚完成的移动。模型仍可选择开阀或离开。三次复测从到达到开阀分别用了 10.80、10.85 和 10.57 秒。这个时间包含等待模型回答的时间，不能拿来估算帧率或一般性的推理提速。[事件时间、按键与候选操作](../output/validation/ai-iterate-valve/trace.json) · [游戏操作](../scripts/redflag_mcp/playtest_agent.py) · [修订与撤销](../scripts/redflag_mcp/playtest_workflow.py)
+
+　　以上实测通过本机 MCP 在两个工作副本运行，使用 Vulkan Release 和 Qwen3-VL-2B-Instruct。维修站只验收轨迹、画面记录、事件和帧耗时，未接通语音服务。仓库保留选帧、评测和精简操作记录。运行 `tests/check_iteration_recovery.py` 可在临时目录测试冲突、接管和撤销，模型与游戏由测试替代。要重新玩维修间，在仓库根目录启动本机模型网关，准备好 Forge 和 ScriptCore，再用项目的 Python 环境运行 `python tests/check_playtest_iteration.py --exe bin/Release-windows-x86_64/RedflagForge/RedflagForge.exe`。
+
 ## 把自己的工具输出交给 Forge
 
 在外部游戏项目中，把图片、测试日志或 JSON 放进 `output/validation/案例名/`。Redflag 仓库自带的 Forge 项目沿用仓库根目录的 `output/validation/`。先跑自己的测试，留下原始文件，再写一份短说明。下面假设该目录里已有 `before.png`、`after.png` 和 `result.json`，其中的名称均可更换。
