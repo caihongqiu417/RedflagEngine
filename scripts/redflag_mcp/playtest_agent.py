@@ -1,5 +1,6 @@
 """从当前一帧选择下一步操作。每次让模型重新看到动作后的世界与开发者留下的意见。"""
 import base64
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -32,6 +33,16 @@ def last_rows(path, count):
 
 def position(frame, actor):
     return next((a.get("position") for a in frame["actors"] if str(a["id"]) == actor), None)
+
+
+def latest_picture(folder, after_seq, active):
+    # 截图和游戏分别写文件。最多等 3 秒，没拍到时仍可用角色状态继续试玩。
+    deadline = time.monotonic() + 3
+    while active() and time.monotonic() < deadline:
+        for row in reversed(last_rows(folder / "media.jsonl", 40)):
+            if row.get("image") and row["seq"] >= after_seq:
+                return row
+        time.sleep(.08)
 
 
 def ask_model(endpoint, request, active, route="decisions"):
@@ -132,12 +143,17 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         raise ValueError("只观察角色时，请在 finish_events 指定观察到哪个事件结束。")
 
     def reached_goal():
-        nonlocal offset
+        nonlocal offset, after_seq
         while True:
             batch = frames(folder,offset,600)
             offset = batch["offset"]
             for item in batch["frames"]:
                 if actions:
+                    # 人接管过，或另一个客户端先按了键，上一张截图就不能代表这次操作后的状态。
+                    if item.get("generation", 1) != generation or item.get("owner", "agent") != "agent":
+                        after_seq = item["seq"] + 1
+                    elif item.get("inputs"):
+                        after_seq = item["seq"]
                     target = next((a for a in item["actors"] if str(a["id"]) == actor), None)
                     exploration.observe(item, target)
                 # 每 60 帧写一次的耗时会挤掉“已经到达”等提示。评测仍读取完整帧记录。
@@ -172,8 +188,6 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         # 只换一次操作。换键后即使角色仍在原地，也允许模型重新选择原来的键。
         probe = exploration.pending
         if probe:
-            # 前两次按键也可能来自外部客户端，decisions.jsonl 里没有它们的结束帧。
-            after_seq = max(after_seq, probe["attempts"][-1]["to"])
             key = probe["attempts"][0]["key"]
             alternatives = {name: a for name, a in offered.items() if a["key"] != key}
             if not alternatives:
@@ -187,40 +201,41 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
                "instructions":"你在实际操作游戏。根据现在位置和最新游戏事件，选一个还需要执行的操作。只考虑当前局的操作，修改游戏参数由编辑器负责。",
                "observations":[{"id":key,"description":json.dumps(value,ensure_ascii=False)} for key,value in facts.items()],
                "candidates":[{"id":key,"description":value["description"]} for key,value in offered.items()]}
+        last_input = after_seq
         photo = None
+        digest = None
         if see:
-            # 上一步刚走到阀门旁时，最近一张截图可能还拍着入口。只把操作结束后的图当作现况。
-            deadline = time.monotonic()+2.5
-            media = None
-            while active() and time.monotonic() < deadline:
-                media = next((r for r in reversed(last_rows(folder/"media.jsonl",40))
-                              if r.get("image") and r["seq"] >= after_seq),None)
-                if media:
-                    break
-                time.sleep(.08)
+            media = latest_picture(folder, after_seq, active)
+            if not active():
+                break
             if media:
                 path = (folder / media["image"]).resolve()
                 if path.is_relative_to(folder) and path.is_file():
                     photo = media["seq"]
-                    ask["images"] = [{"id":"game","mime":"image/jpeg","data":base64.b64encode(path.read_bytes()).decode("ascii")}]
+                    jpeg = path.read_bytes()
+                    digest = hashlib.sha256(jpeg).hexdigest()
+                    ask["images"] = [{"id":"game","mime":"image/jpeg","data":base64.b64encode(jpeg).decode("ascii")}]
 
         choice = ask_model(endpoint,ask,active)
         # 等模型回答的几秒内，角色可能已经做完了这件事。
         if not choice or not active() or reached_goal():
             break
-        if probe is not exploration.pending:
+        if probe is not exploration.pending or last_input != after_seq:
             # 模型思考期间如果已经有了反应，按新情况重新选。
             continue
         if choice not in offered:
             raise ValueError(f"这一步没有提供操作 {choice}。")
-        append_event(folder/"model-inputs.jsonl",{"seq":frame["seq"],"prompt":ask["prompt"],"observations":ask["observations"],
-                                                 "allowed":list(offered),"choice":choice,"image_seq":photo})
         action = actions[choice]
         start_frame = current(folder)["frame"]
         pressed = issue(folder,generation,"hold",key=action["key"],lease_ms=int(1000 * action["seconds"]) + 2000)
         try:
             # 按游戏时钟推进。同样的 W 在低帧率下可能只经过两帧，实际距离由角色状态给出。
             clock = input_frame(folder, pressed, active)["seconds"]
+            # 输入编号由试玩会话分配。只有这次真正发给模型的图片才有指纹。
+            append_event(folder/"model-inputs.jsonl", {
+                "input": pressed["id"], "actor": actor, "generation": generation, "key": action["key"],
+                "seq": frame["seq"], "image_seq": photo, "image_sha256": digest,
+                "allowed": list(offered), "choice": choice, "prompt": ask["prompt"], "observations": ask["observations"]})
             deadline = time.monotonic() + action["seconds"] + 12.
             while active() and current(folder)["frame"]["seconds"] - clock < action["seconds"]:
                 if time.monotonic() > deadline:
@@ -239,5 +254,8 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         append_event(folder/"decisions.jsonl",step)
         steps.append(step)
         after_seq = after["seq"]
+    # 最后一步没有下一轮提问帮它等画面。外部 Agent 返回后可能立即结束游戏。
+    if see and steps:
+        latest_picture(folder, steps[-1]["to"], active)
     reached_goal()
     return {"steps":steps, "control":read_json(folder/"handoff.json"), "probes":exploration.probes}

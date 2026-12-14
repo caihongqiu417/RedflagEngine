@@ -131,3 +131,24 @@ RecordPlaytestAsset(path, source);
 复测时还有一局看起来像是漏记了按键。游戏已经在第 443 帧确认松开 W，逐帧文件却只写到第 442 帧。游戏在一帧开始时处理输入，等场景更新完才把角色的位置写到文件里。原来工具收到回执便立即读位置，恰好读到了上一帧。现在先看回执上的帧号，等文件写到这一帧再读取。人工接管后就停止等待。
 
 \note{脚本读取见 \path{Redflag/src/Redflag/Scripting/CoroutineBindings.cpp} 的 \code{ReadFile} 和 \code{Poll}。按键与帧号的核对见 \path{scripts/redflag_mcp/playtest_agent.py} 的 \code{input\_frame}。三局 Release 记录见 \path{output/validation/ai-probe-*/}。这些试玩均未设验收阈值。}
+
+\clearpage
+\section{模型看到的画面与游戏收到的按键}
+
+上一局有个细节值得再查。模型选了前进，工具却把第一次按 E 附近的画面放在了左边。那张图拍于第 6 至 8 帧，模型实际收到的图片拍于第 78 至 80 帧。要判断模型有没有看漏眼前的工具箱，就得先找到它作决定时用的那张图。
+
+这次重新试玩，模型读到第 80 帧的角色状态，又收到了第 83 至 84 帧拍下的图片。模型还在处理请求时，游戏继续运行。到第 449 帧，游戏才收到按下 W 的指令。角色走到工具箱旁，第 457 帧松键。图下方的 1.25 米是逐帧比较角色位置算出的最大距离。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[trim=71bp 82bp 319bp 65bp,clip,width=.82\linewidth]{../../../output/validation/ai-choices-station/forge.png}
+  \caption{维修站的 Forge 实拍。左图是这次请求用的原图，右图是松键后的第一张完整实拍。对照机器人右手边的红色工具箱，可以看出人物和它之间的距离变近了。}
+\end{figure}
+
+\subsection{最后一次操作的画面}
+
+最初试维修站和独立的维修间时，外部工具一拿到松键回执就结束游戏。两局都留下了最后一次按键，却都没拍到松键后的画面。现在图片模式会再等最多 3 秒。这个时长限制的是试玩结束前的等待，游戏一直在运行。有人接管就停止等待。如果一次拍摄跨过了下一次输入，也不能用它单独说明上一步的结果。
+
+维修间复测时，第四步按下 E，角色留在原地。放大右图能读到“阀门已打开”，游戏也记录了开阀事件。想让另一个 Agent 复查这一步，可以把案例名 \code{ai-choices-valve} 和输入编号 7 给它。每次按下和松开各占一个编号，所以第四次按下对应编号 7。
+
+\note{原图校验见 \path{scripts/redflag_mcp/playtest_choices.py} 的 \code{save\_choices}。两局 Release 实拍与按键见 \path{output/validation/ai-choices-*/}。两局只记录观察结果，未设通关条件。}

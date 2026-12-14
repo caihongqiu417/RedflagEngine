@@ -410,10 +410,10 @@ def list_creation_reviews() -> dict[str, object]:
 
 
 @app.tool(annotations=READ_ONLY)
-def get_creation_review(case: str) -> dict[str, object]:
-    """读取意图、改动、复测和证据文件，并核对发布时记录的文件指纹。"""
+def get_creation_review(case: str, input_id: int | None = None) -> dict[str, object]:
+    """读取改动、复测和证据文件。按“模型选择”中的输入编号传 input_id，只查看该次选择、两张图和按键期间的结果。"""
     try:
-        return creation_reviews.read(FORGE, case)
+        return creation_reviews.read(FORGE, case, input_id)
     except (OSError, ValueError) as error:
         raise ToolError(str(error)) from error
 

@@ -3,6 +3,7 @@
 #include "../ForgeTool.h"
 #include "Platform/Vulkan/VulkanContext.h"
 #include "Redflag/Debug/PlaytestSession.h"
+#include "Redflag/Utils/FileSystem.h"
 #include <mmsystem.h>
 #include <iomanip>
 
@@ -44,8 +45,134 @@ namespace Redflag
 
     // ---- 读取会话和新写入的帧 ----
 
+    static fs::path ReviewProject()
+    {
+        const char* project = std::getenv("REDFLAG_PROJECT");
+        return project && *project ? fs::absolute(fs::u8path(project)) : fs::current_path();
+    }
+
+    static bool MatchesRecording(const fs::path& folder, const std::string& sceneHash)
+    {
+        // 发布的案例可以从其他项目复制过来。目录和元数据必须同时指向这个项目的同一局。
+        const fs::path local = fs::canonical(ReviewProject()) / "captures/playtests" / folder.filename();
+        if (!fs::is_regular_file(folder / "session.json") || !fs::is_regular_file(folder / "frames.jsonl") ||
+            fs::canonical(folder) != local || fs::canonical(folder / "session.json") != local / "session.json" ||
+            fs::canonical(folder / "frames.jsonl") != local / "frames.jsonl")
+            return false;
+        const YAML::Node record = Document(folder / "session.json");
+        return record.IsMap() && record["session"].as<std::string>("") == folder.filename().u8string() &&
+               record["scene_sha256"].as<std::string>("") == sceneHash;
+    }
+
+    static bool HasCompleteLines(const fs::path& file)
+    {
+        // ReadLines 会保留没写完的末行。已结束的原局不能一直等这行补齐。
+        std::ifstream stream(file, std::ios::binary);
+        return stream.seekg(-1, std::ios::end) && stream.get() == '\n';
+    }
+
+    bool PlaytestReview::Compare(const std::string& session, const std::string& sceneHash, const Shot& before,
+                                 const Shot& after)
+    {
+        try
+        {
+            const fs::path name = fs::u8path(session);
+            if (name.empty() || name.has_parent_path() || name == "." || name == ".." || sceneHash.empty() ||
+                before.Frame > after.Frame)
+                return false;
+
+            const fs::path folder = ReviewProject() / "captures/playtests" / name;
+            if (!MatchesRecording(folder, sceneHash)) return false;
+            const fs::path file = folder / "frames.jsonl";
+            const auto written = fs::last_write_time(file);
+            if (!HasCompleteLines(file)) return false;
+
+            // 原局已经确定，直接打开。不要让列表刷新时默认选中的最近一局替代它。
+            Open(folder);
+            m_Requested.clear();
+            m_RequestedBase.clear();
+            m_RequestedFrame.reset();
+            m_RequestedBaseFrame.reset();
+            m_Follow = m_ShowJobs = false;
+            m_Comparison = Comparison{sceneHash, written, before, after};
+            return true;
+        }
+        catch (const std::exception&)
+        {
+            return false;
+        }
+    }
+
+    void PlaytestReview::LocateComparison(VulkanContext& context, VulkanDraw& device)
+    {
+        const fs::path file = m_Folder / "frames.jsonl";
+        std::error_code error;
+        if (fs::last_write_time(file, error) != m_Comparison->Written || error)
+        {
+            m_Message = "原局的逐帧记录已改动或移走，请返回创作记录核对。";
+            m_Comparison.reset();
+            return;
+        }
+        if (m_Track.FrameOffset < std::streamoff(fs::file_size(file))) return;
+
+        // 旧版也允许在逐帧文件中记录截图。新版的截图索引可能比帧列表晚读完。
+        const fs::path media = m_Folder / "media.jsonl";
+        const std::streamoff size = fs::is_regular_file(media) ? std::streamoff(fs::file_size(media)) : 0;
+        if (m_Track.MediaOffset != size)
+        {
+            if (m_Track.MediaOffset < size && HasCompleteLines(media)) return;
+            m_Message = "原局的截图记录不完整，请返回创作记录核对。";
+            m_Comparison.reset();
+            return;
+        }
+
+        // 等两帧都能定位再同时显示。中间删去一帧时，不能把后一帧当成原来的画面。
+        const Comparison target = *m_Comparison;
+        m_Comparison.reset();
+        const auto find = [&](uint64_t seq) {
+            const auto& frames = m_Track.Frames;
+            const auto it = std::lower_bound(frames.begin(), frames.end(), seq,
+                                             [](const Frame& frame, uint64_t value) { return frame.Seq < value; });
+            return it != frames.end() && it->Seq == seq ? int(it - frames.begin()) : -1;
+        };
+        const int before = find(target.Before.Frame), after = find(target.After.Frame);
+        if (before < 0 || after < 0 || !MatchesRecording(m_Folder, target.SceneHash))
+        {
+            m_Message = "原局缺少指定的帧，或场景版本已改变。请返回创作记录核对。";
+            return;
+        }
+
+        // 只取这两帧的原图。普通拖动进度条时才允许显示早些时候拍到的截图。
+        try
+        {
+            const auto load = [&](const Shot& shot) {
+                const auto it = m_Track.Files.find(shot.Frame);
+                if (it == m_Track.Files.end() || it->second.File.empty() || shot.Hash.empty())
+                    throw std::runtime_error("缺少对应帧的图片或文件指纹。");
+                Picture picture;
+                picture.Load(device, MediaPath(m_Folder, it->second.File), shot.Hash);
+                return picture;
+            };
+            Picture left = load(target.Before);
+            Picture right = load(target.After);
+            if (m_Before.Image.Texture || m_Now.Image.Texture) context.WaitIdle();
+            m_Before = std::move(left);
+            m_Now = std::move(right);
+        }
+        catch (const std::exception& error)
+        {
+            m_Message = std::string("无法核对原局的截图。") + error.what();
+            return;
+        }
+
+        m_ReferenceFolder = m_Folder;
+        m_Baseline = before;
+        m_Selected = after;
+    }
+
     void PlaytestReview::Select(const std::string& session, bool jobs)
     {
+        m_Comparison.reset();
         m_Requested = session;
         m_ShowJobs = jobs;
         const char* frame = std::getenv("REDFLAG_REVIEW_FRAME");
@@ -59,11 +186,15 @@ namespace Redflag
 
     void PlaytestReview::Open(const fs::path& folder)
     {
+        const YAML::Node session = Document(folder / "session.json");
+        const std::string intent = session["intent"].as<std::string>();
+        const std::string scene = session["scene"].as<std::string>();
+
+        m_Comparison.reset();
         StopAudio();
         m_Folder = folder;
-        const YAML::Node session = Document(folder / "session.json");
-        m_Intent = session["intent"].as<std::string>();
-        m_Scene = session["scene"].as<std::string>();
+        m_Intent = intent;
+        m_Scene = scene;
         m_Track = {};
         m_Reference = {};
         m_ReferenceFolder.clear();
@@ -93,8 +224,7 @@ namespace Redflag
 
     void PlaytestReview::Poll()
     {
-        const char* project = std::getenv("REDFLAG_PROJECT");
-        m_Project = project && *project ? fs::absolute(fs::u8path(project)) : fs::current_path();
+        m_Project = ReviewProject();
         const fs::path root = m_Project / "captures/playtests";
         m_Sessions.clear();
         std::error_code error;
@@ -381,6 +511,17 @@ namespace Redflag
         }
     }
 
+    void PlaytestReview::Picture::Load(VulkanDraw& device, const fs::path& path, const std::string& hash)
+    {
+        File = path;
+        std::ifstream stream(path, std::ios::binary);
+        if (!stream) throw std::runtime_error("找不到这张截图。");
+        const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(stream), {}};
+        if (!hash.empty() && FileSystem::Sha256(bytes.data(), bytes.size()) != hash)
+            throw std::runtime_error("图片内容与发布时不符。");
+        Image.Load(device, bytes);
+    }
+
     void PlaytestReview::DrawPicture(const Track& track, const fs::path& folder, int frame, Picture& cache,
                                      VulkanContext& context, VulkanDraw& device)
     {
@@ -409,12 +550,9 @@ namespace Redflag
         {
             if (cache.Image.Texture) context.WaitIdle();
             cache = {};
-            cache.File = path;
             try
             {
-                std::ifstream stream(path, std::ios::binary);
-                if (!stream) throw std::runtime_error("找不到这张截图。");
-                cache.Image.Load(device, {std::istreambuf_iterator<char>(stream), {}});
+                cache.Load(device, path);
             }
             catch (const std::exception& error)
             {
@@ -623,9 +761,11 @@ namespace Redflag
                 Poll();
                 m_NextPoll = ImGui::GetTime() + .25;
             }
+            if (m_Comparison) LocateComparison(context, device);
             if (m_Sessions.empty())
             {
-                ImGui::TextWrapped("还没有试玩记录。从本项目启动一次试玩后，这里会显示它的场景和时间线。");
+                ImGui::TextWrapped("%s", m_Message.empty() ? "还没有试玩记录。从本项目启动一次试玩后，这里会显示它的场景和时间线。"
+                                                            : m_Message.c_str());
                 return;
             }
             if (ImGui::BeginCombo("试玩记录", m_Folder.filename().u8string().c_str()))
@@ -647,7 +787,7 @@ namespace Redflag
                 if (!m_ShowJobs) DrawTimeline();
                 DrawFrame(context, device);
             }
-            else
+            else if (m_Message.empty())
                 ImGui::TextDisabled("等待游戏写入第一帧。");
         }
         catch (const std::exception& error)

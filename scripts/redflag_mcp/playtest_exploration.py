@@ -91,6 +91,7 @@ class Exploration:
         if not self.held:
             step.update(to=seq, after=actor["position"])
             self.finish(step)
+            return step
 
     def finish(self, step):
         self.current = None

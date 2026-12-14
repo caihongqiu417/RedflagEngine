@@ -7,6 +7,7 @@ import shutil
 
 from asset_changes import change_folder
 from playtest import read_json, run_folder, writer_lock
+from playtest_choices import save_choices
 from playtest_metrics import assess, load_profile, rows
 
 
@@ -234,8 +235,8 @@ def comparison_issue(before, after, edited):
             return "asset_changed"
 
 
-def checked_assessment(run, session, profile, previous=None):
-    result = assess(run, profile, previous)
+def checked_assessment(run, session, profile, previous=None, *, collect_actions=False):
+    result = assess(run, profile, previous, collect_actions=collect_actions)
     if result["from"] is None:
         raise ValueError(f"试玩 {run.name} 缺少逐帧记录。")
     if session.get("last_frame") is not None and result["to"] != session["last_frame"]:
@@ -270,7 +271,7 @@ def describe_probe(probe, choices):
 def collect_probes(project, stage, request):
     run, session = checked_run(project, request["session"])
     profile = load_profile(project, request["profile"])
-    result = checked_assessment(run, session, profile)
+    result = checked_assessment(run, session, profile, collect_actions=True)
     if any(issue["kind"] == "timeline_break" for issue in result["findings"]):
         raise ValueError(f"试玩 {run.name} 的帧号或时间不连续，无法核对连续操作。")
 
@@ -304,6 +305,13 @@ def collect_probes(project, stage, request):
     if process.exists():
         receipt["exe_sha256"] = read_json(process).get("exe_sha256")
     save_receipt(record, stage, "session", "本局", receipt)
+    decisions = save_choices(run, stage, session, result, record["evidence"])
+    if decisions:
+        if not result.get("asset_errors"):
+            record["title"] = f"{scene.stem} · 操作对照"
+        ids = "、".join(str(d["input"]) for d in decisions)
+        record["systems"].append(dict(name="模型选择", change=f"在“操作对照”逐步查看。输入编号为 {ids}。"))
+        return record
 
     if not pictures:
         record["systems"][0]["change"] += "本局没有可用的实拍画面。"

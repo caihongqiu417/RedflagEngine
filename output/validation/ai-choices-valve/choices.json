@@ -1,0 +1,113 @@
+{
+  "session": "20261214T060156Z-93e02d4cf3",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "choices": [
+    {
+      "input": 1,
+      "choice": "walk",
+      "key": "W",
+      "allowed": [
+        "walk",
+        "open",
+        "retreat"
+      ],
+      "state_seq": 232,
+      "press": 2558,
+      "release": 2816,
+      "peak_m": 1.25,
+      "events": [
+        "at_panel"
+      ],
+      "state_changed": false,
+      "seen": {
+        "file": "seen-1.jpg",
+        "seq": 48,
+        "seq_end": 55
+      },
+      "result": {
+        "file": "result-1.jpg",
+        "seq": 2995,
+        "seq_end": 3001
+      }
+    },
+    {
+      "input": 3,
+      "choice": "walk",
+      "key": "W",
+      "allowed": [
+        "walk",
+        "open",
+        "retreat"
+      ],
+      "state_seq": 2824,
+      "press": 5334,
+      "release": 5568,
+      "peak_m": 0.0,
+      "events": [],
+      "state_changed": false,
+      "seen": {
+        "file": "seen-3.jpg",
+        "seq": 2995,
+        "seq_end": 3001
+      },
+      "result": {
+        "file": "result-3.jpg",
+        "seq": 5900,
+        "seq_end": 5906
+      }
+    },
+    {
+      "input": 5,
+      "choice": "walk",
+      "key": "W",
+      "allowed": [
+        "walk",
+        "open",
+        "retreat"
+      ],
+      "state_seq": 5576,
+      "press": 8213,
+      "release": 8469,
+      "peak_m": 0.0,
+      "events": [],
+      "state_changed": false,
+      "seen": {
+        "file": "seen-5.jpg",
+        "seq": 5900,
+        "seq_end": 5906
+      },
+      "result": {
+        "file": "result-5.jpg",
+        "seq": 8798,
+        "seq_end": 8804
+      }
+    },
+    {
+      "input": 7,
+      "choice": "open",
+      "key": "E",
+      "allowed": [
+        "open",
+        "retreat"
+      ],
+      "state_seq": 8479,
+      "press": 11243,
+      "release": 11297,
+      "peak_m": 0.0,
+      "events": [
+        "valve_open"
+      ],
+      "state_changed": false,
+      "seen": {
+        "file": "seen-7.jpg",
+        "seq": 8798,
+        "seq_end": 8804
+      },
+      "result": {
+        "file": "result-7.jpg",
+        "seq": 11448,
+        "seq_end": 11454
+      }
+    }
+  ]
+}

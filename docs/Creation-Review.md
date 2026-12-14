@@ -58,6 +58,36 @@
 
 　　实现见 [按键期间的观察](../scripts/redflag_mcp/playtest_exploration.py)、[模型选择](../scripts/redflag_mcp/playtest_agent.py) 和 [Forge 回看](../scripts/redflag_mcp/playtest_review.py)。选下一步时参考了 [Go-Explore 论文摘要](https://arxiv.org/abs/1901.10995) 和 [作者的 StochasticArchive](https://github.com/uber-research/go-explore/blob/master/policy_based/goexplore_py/archives.py) 中区分尝试次数与目标达成情况的做法。Redflag 只记当前操作和前一次尝试，不保存可恢复的游戏快照，也没有训练强化学习模型。
 
+## 模型选择与游戏反应
+
+　　在「窗口 → 创作审查」打开「Watt-Station · 操作对照」，选「操作对照」。先看蓝色机器人右边的红色工具箱，再看右图。人物始终在屏幕中央，工具箱却离他更近了。游戏记录显示，角色按住 W 时最远走出 1.25 米，还触发了一次脚步事件。
+
+![维修站实拍。第 1 步是模型选的前进，输入编号是 5，前面还有测试客户端的两次按下和松开](../output/validation/ai-choices-station/forge.png)
+
+　　这里有三种时间。模型拿到的是第 80 帧的角色状态，左图拍摄时游戏已经走到第 83 至 84 帧。等模型作出选择，游戏到第 449 帧才收到 W。第 457 帧松键，右图摄于第 466 至 468 帧。查模型当时看到了什么，要看左图。查游戏有没有响应，还要看下方的按键时间、位移和事件。两次截图之间的其他变化也可能来自游戏本身。
+
+　　再打开「Valve · 操作对照」，在「模型选择」中依次看四步。第一步抵达阀门，第二、三步仍然向前，第四步改按 E。这一次角色没动。点击右图下方的「放大」，看左上角的开阀提示，再与图下的 `valve_open` 对照。[维修间窗口实拍](../output/validation/ai-choices-valve/forge.png) · [四步的按键、事件和图片文件名](../output/validation/ai-choices-valve/choices.json)
+
+　　「第 4 步」表示这是模型的第四次选择。「输入编号 7」是游戏给这次按下 E 的编号。松键也有自己的编号，其他客户端还可能在中间插入操作。想让另一个 Agent 复查同一步，把案例名和输入编号一起给它。在 MCP 里调用 `get_creation_review` 时传入下面的参数即可。省略 `input_id` 可以看整份清单。
+
+```json
+{ "case": "ai-choices-valve", "input_id": 7 }
+```
+
+　　如果项目还保留着原局，点「回到原局」会把两张图定位到同一条时间线上。选中想讨论的帧和角色，再写「本帧批注」。仓库里的两份示例只带发布时的图片和回执。完整试玩留在采集它们的项目里。原局移走、场景版本不符或原图被替换时，Forge 会提示核对。
+
+　　发布沿用上节的单局操作。图片模式下，工具在最后一次松键后最多等 3 秒，让截图有时间写完。人接管就停止等待。如果拍摄期间已经有人再按键，右边留空。模型只收到文字时，左边会说明这一点。旧日志里找不到原图依据的，仍在「图片」里按实际拍摄时间标注。
+
+　　[Playwright Trace Viewer 的 Snapshots 一节](https://playwright.dev/docs/trace-viewer#snapshots)把一次操作前后的页面放在一起，便于核对当时发生的变化。游戏在模型思考期间仍然运行，所以 Forge 另外保留了模型收到的原图。[试玩工具](../scripts/redflag_mcp/playtest_agent.py)在发送时记录图片内容的 SHA-256 校验值。[发布工具](../scripts/redflag_mcp/playtest_choices.py)按输入编号核对游戏回执和原图，再选取松键后的第一张完整实拍。[Forge 的操作对照](../RedflagForge/src/UI/CreationReviewPanel.cpp)和 MCP 共用这份记录。
+
+　　复查这两局时，在仓库根目录用项目的 Python 环境执行下面的命令。第一行打开维修站的操作对照。关闭窗口后，第二行用临时项目模拟人工接管、松键后才拍到画面和原图被替换等情况。最后一行使用 Debug 版 Forge 的实际按钮，检查回到原局时能否找到指定的两帧。
+
+```powershell
+python scripts/redflag_mcp/creation_reviews.py open ai-choices-station --page choices
+python tests/check_playtest_choices.py
+python tests/check_review_controls.py
+```
+
 ## 检查资产修改
 
 要查维修站玩家的碰撞尺寸，在 Forge 的层级选「玩家」，展开属性中的「3D 胶囊碰撞体」。将鼠标停在半径上可看它的单位、用途和允许范围。展开「取值记录」可看当初定为 0.35 米的依据。若改过半径，输入框显示新的尺寸，记录仍保留当时的决定。AI 可用 `inspect_scene_fields` 按实体编号 1101 查询同一份说明，拿到磁盘里保存的值，再为本次提案另写理由。预览不会写文件。[属性面板实拍与重开数据](../output/validation/forge-reflection/README.md)

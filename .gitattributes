@@ -16,3 +16,4 @@ output/validation/ai-iterate-*/*.json -text whitespace=cr-at-eol
 output/validation/ai-iterate-*/*.csv -text whitespace=cr-at-eol
 output/validation/ai-trial-recovery/*.json -text whitespace=cr-at-eol
 output/validation/ai-probe-*/*.json -text whitespace=cr-at-eol
+output/validation/ai-choices-*/*.json -text whitespace=cr-at-eol

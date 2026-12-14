@@ -26,14 +26,10 @@ static void Require(bool passed, const char* condition)
     std::cout << "PASS " << condition << '\n';
 }
 
-static void CheckReviewLink(const fs::path& project, const char* change, VulkanContext& context, VulkanDraw& device)
+static void CheckReviewLinks(const fs::path& project, const char* change, VulkanContext& context, VulkanDraw& device)
 {
-    _putenv_s("REDFLAG_REVIEW", change);
-    _putenv_s("REDFLAG_REVIEW_PAGE", "change");
-    CreationReviewPanel panel;
-
     // 读取实际绘制的文字，避免只看标签是否选中就认定跳到了对应的复测。
-    auto draw = [&](const char* log = nullptr) {
+    auto draw = [&](CreationReviewPanel& panel, const char* log = nullptr) {
         ImGui::NewFrame();
         if (log) ImGui::LogToFile(-1, (project / log).u8string().c_str());
         panel.Draw(context, device);
@@ -42,16 +38,59 @@ static void CheckReviewLink(const fs::path& project, const char* change, VulkanC
         std::ifstream input(project / log);
         return std::string(std::istreambuf_iterator<char>(input), {});
     };
-    for (int i = 0; i < 5; ++i) draw();
-    Require(draw("change.log").find("查看两局对照") != std::string::npos, "show a link on the verified change");
+
+    _putenv_s("REDFLAG_REVIEW", change);
+    _putenv_s("REDFLAG_REVIEW_PAGE", "change");
+    CreationReviewPanel panel;
+    for (int i = 0; i < 5; ++i) draw(panel);
+    Require(draw(panel, "change.log").find("查看两局对照") != std::string::npos, "show a link on the verified change");
 
     ImGuiWindow* window = ImGui::FindWindowByName("创作审查");
     const ImGuiID tab = ImHashStr("资产修改", 0, window->GetID("审查方式"));
     ImGui::ActivateItem(ImHashStr("查看两局对照", 0, tab));
-    for (int i = 0; i < 6; ++i) draw();
-    const std::string text = draw("review.log");
+    for (int i = 0; i < 6; ++i) draw(panel);
+    const std::string text = draw(panel, "review.log");
     Require(text.find("用时 4 秒") != std::string::npos && text.find("用时 8 秒") == std::string::npos,
             "open the matching review even when another case has the same title");
+
+    // 三份同名记录中，只有 walk 的原局和已发布的图片都能对上。
+    const ImGuiID records = ImHashStr("创作记录", 0, window->GetID("审查方式"));
+    const ImGuiID content = ImHashStr("审查内容", 0, records);
+    const ImGuiID choices = ImHashStr("操作对照", 0, content);
+    _putenv_s("REDFLAG_REVIEW_PAGE", "choices");
+    for (const std::string name : {"walk", "offline", "stale"})
+    {
+        _putenv_s("REDFLAG_REVIEW", name.c_str());
+        CreationReviewPanel review;
+        for (int i = 0; i < 5; ++i) draw(review);
+        const std::string buttons = draw(review, (name + "-link.log").c_str());
+        Require(buttons.find("回到原局") != std::string::npos, "show the original session link in the choice tab");
+
+        ImGui::ActivateItem(ImHashStr("回到原局", 0, choices));
+        for (int i = 0; i < 6; ++i) draw(review);
+        const std::string result = draw(review, (name + ".log").c_str());
+        if (name == "stale")
+        {
+            Require(result.find("原局的截图") != std::string::npos && result.find("画面来自第") == std::string::npos &&
+                        result.find("检查主相机") == std::string::npos && result.find("查看门口的脚步 walk") == std::string::npos,
+                    "report the replaced screenshot without showing a different image");
+        }
+        else if (name == "offline")
+        {
+            Require(result.find("找不到对应的原局") != std::string::npos && result.find("回到原局") != std::string::npos &&
+                        result.find("检查主相机") == std::string::npos && result.find("查看门口的脚步") == std::string::npos,
+                    "stay in the choice tab when the matching playtest has been moved");
+        }
+        else
+        {
+            const size_t left = result.find("画面来自第 1 帧");
+            const size_t right = result.find("画面来自第 5 帧");
+            Require(result.find("查看门口的脚步 walk") != std::string::npos && result.find("对照第 1 帧") != std::string::npos &&
+                        result.find("第 5 帧    0.50 秒") != std::string::npos && left < right && right != std::string::npos,
+                    "compare the model image at frame 1 with the result at frame 5 in the same playtest");
+        }
+        context.WaitIdle();
+    }
 }
 
 int main(int argc, char** argv)
@@ -204,7 +243,7 @@ try
         if (std::string(event.Name)=="finished") heard=event.DeviceSamples;
     });
     Require(wait([&]{ speaker.Update(); return !speaker.Playing(); }) && heard==14700,"replay ends after the recorded 14700 device samples");
-    if (argc == 7) CheckReviewLink(project, argv[6], context, device);
+    if (argc == 7) CheckReviewLinks(project, argv[6], context, device);
     context.WaitIdle();
     return 0;
 }

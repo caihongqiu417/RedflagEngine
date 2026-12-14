@@ -18,7 +18,18 @@ namespace Redflag
     class PlaytestReview
     {
       public:
+        struct Shot
+        {
+            uint64_t Frame;
+            std::string Hash;
+        };
+
         void Select(const std::string& session, bool jobs = false);
+
+        /// <summary>按采集起始帧和图片的 SHA-256 核对原局。左边显示模型看到的画面，右边显示操作结果。</summary>
+        /// <returns>原局不存在或场景版本不符时返回 false。缺帧或图片已改动时在回放中提示。</returns>
+        bool Compare(const std::string& session, const std::string& sceneHash, const Shot& before, const Shot& after);
+
         void StopAudio();
         void Draw(VulkanContext& context, VulkanDraw& device);
 
@@ -50,9 +61,19 @@ namespace Redflag
             std::filesystem::path File;
             ReviewImage Image;
             std::string Error;
+
+            void Load(VulkanDraw& device, const std::filesystem::path& path, const std::string& hash = {});
+        };
+
+        struct Comparison
+        {
+            std::string SceneHash;
+            std::filesystem::file_time_type Written;
+            Shot Before, After;
         };
 
         void Open(const std::filesystem::path& folder);
+        void LocateComparison(VulkanContext& context, VulkanDraw& device);
         void Poll();
         YAML::Node ReadFrame(int frame) const;
         void DrawControl();
@@ -74,6 +95,7 @@ namespace Redflag
         std::filesystem::path m_ReferenceFolder;
         std::string m_RequestedBase;
         std::optional<uint64_t> m_RequestedFrame, m_RequestedBaseFrame;
+        std::optional<Comparison> m_Comparison;
         std::vector<YAML::Node> m_Notes;
         YAML::Node m_Current;
         std::future<YAML::Node> m_Task;

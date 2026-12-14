@@ -10,7 +10,7 @@ from ruamel.yaml import YAML
 from asset_changes import apply, confirm_trial, pending_trials, project_file, propose, recover, selected
 import creation_reviews
 from playtest import append_event, begin, current, await_receipt, issue, read_json, run_folder, write_json, writer_lock
-from playtest_agent import ask_model, explore, last_rows
+from playtest_agent import ask_model, explore
 from playtest_metrics import assess, load_profile
 from playtest_review import checked_run, checked_version
 
@@ -169,14 +169,7 @@ def play(project, scene, intent, profile, rounds, endpoint, executable=None, pla
                 raise TimeoutError(f"等待游戏初始画面超时：{folder}")
             time.sleep(.15)
 
-        played = explore(project, folder, profile, rounds, endpoint, generation=1)
-        if played["steps"]:
-            final_seq = played["steps"][-1]["to"]
-            until = time.monotonic() + 3
-            while time.monotonic() < until and still_in_control(folder):
-                if any(r.get("image") and r["seq"] >= final_seq for r in last_rows(folder/"media.jsonl", 30)):
-                    break
-                time.sleep(.1)
+        explore(project, folder, profile, rounds, endpoint, generation=1)
     finally:
         finish_play(folder)
 

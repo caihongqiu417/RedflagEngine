@@ -108,10 +108,23 @@ def save_manifest(folder, checked):
         temporary.unlink(missing_ok=True)
 
 
-def read(project, case):
+def read(project, case, input_id=None):
     folder = directory(project, case)
     record = json.loads((folder / MANIFEST).read_text(encoding="utf-8-sig"))
-    return inspect_review(folder, record, False)
+    checked = inspect_review(folder, record, False)
+    if input_id is None:
+        return checked
+
+    # 只读清单中核对过的记录。其他工具发布的普通案例可能没有模型操作。
+    if any(item["file"] == "choices.json" for item in checked["evidence"]):
+        actions = json.loads((folder / "choices.json").read_bytes())
+        try:
+            for action in actions["choices"]:
+                if action["input"] == input_id:
+                    return dict(session=actions["session"], scene_sha256=actions["scene_sha256"], **action)
+        except (KeyError, TypeError) as error:
+            raise ValueError("请检查 choices.json 中的会话和输入编号。") from error
+    raise ValueError(f"这份记录没有输入编号 {input_id} 对应的模型操作。")
 
 
 def cases(project):
@@ -154,7 +167,7 @@ def main():
     write.add_argument("description", type=Path, help="描述意图、各系统改动、复测步骤和证据相对路径的 JSON")
     show = sub.add_parser("open", help="在 Forge 中直接打开这份记录")
     show.add_argument("case")
-    show.add_argument("--page", choices=("steps","images","receipts","playtest","change"), default="steps")
+    show.add_argument("--page", choices=("steps","images","choices","receipts","playtest","change"), default="steps")
     show.add_argument("--scene", help="可选，打开审查时载入的项目场景")
     show.add_argument("--frame", type=int, help="试玩中要查看的帧号")
     show.add_argument("--baseline", help="并排比较的另一局试玩编号")

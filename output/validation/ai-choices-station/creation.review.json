@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "title": "Watt-Station · 操作对照",
+  "intent": "试玩 20261214T060121Z-315649fb9a，观察玩家（1101）。",
+  "systems": [
+    {
+      "name": "角色和输入",
+      "change": "有 1 段重复操作可回看。请结合画面判断角色当时能否行动。"
+    },
+    {
+      "name": "模型选择",
+      "change": "在“操作对照”逐步查看。输入编号为 5。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "第 12 至 75 帧，连续两次按住 E",
+      "expect": "角色的位置和其他已记录的属性都没变，也没收到相关事件。第 449 至 457 帧，模型改按 W，角色最远离开起点 1.25 米，游戏记录了 footstep。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "本局 · 试玩评测",
+      "file": "session.json",
+      "sha256": "8e5cff1e8888b24af7bc57dd590a31825e058da51632f0f3d461446ad22dc494"
+    },
+    {
+      "label": "模型收到的画面 · 第 83 至 84 帧",
+      "file": "seen-5.jpg",
+      "sha256": "5eeb1be320ade671610ae619cebdb7ce76a271fd49e05819c0a1a29268681ecc"
+    },
+    {
+      "label": "松键后的画面 · 第 466 至 468 帧",
+      "file": "result-5.jpg",
+      "sha256": "33e2691727fcdf9b6843dc96c87ece8b9d8a5997d2ebdf3cd9c2133c4a3d3148"
+    },
+    {
+      "label": "模型选择与实际按键",
+      "file": "choices.json",
+      "sha256": "bcb3449f8b35af990c4370bb83cdd0ca08bd420366f2ab67217d7d7427f7e16d"
+    }
+  ]
+}

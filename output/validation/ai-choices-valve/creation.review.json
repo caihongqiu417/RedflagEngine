@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "title": "Valve · 操作对照",
+  "intent": "试玩 20261214T060156Z-93e02d4cf3，观察操作员（102）。",
+  "systems": [
+    {
+      "name": "角色和输入",
+      "change": "有 1 段重复操作可回看。请结合画面判断角色当时能否行动。"
+    },
+    {
+      "name": "模型选择",
+      "change": "在“操作对照”逐步查看。输入编号为 1、3、5、7。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "第 5334 至 8469 帧，模型连续两次按住 W",
+      "expect": "角色的位置和其他已记录的属性都没变，也没收到相关事件。第 11243 至 11297 帧，模型改按 E，游戏记录了 valve_open。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "本局 · 试玩评测",
+      "file": "session.json",
+      "sha256": "6abe41b2450d66d6ca8a3960a74bda061dc6e03e6b986f83d994e2f97f078e52"
+    },
+    {
+      "label": "模型收到的画面 · 第 48 至 55 帧",
+      "file": "seen-1.jpg",
+      "sha256": "34d98220e8d20f62c23c2fe4b21220490cb369a19d7d3231a707c9e5b9cc4425"
+    },
+    {
+      "label": "松键后的画面 · 第 2995 至 3001 帧",
+      "file": "result-1.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "模型收到的画面 · 第 2995 至 3001 帧",
+      "file": "seen-3.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "松键后的画面 · 第 5900 至 5906 帧",
+      "file": "result-3.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "模型收到的画面 · 第 5900 至 5906 帧",
+      "file": "seen-5.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "松键后的画面 · 第 8798 至 8804 帧",
+      "file": "result-5.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "模型收到的画面 · 第 8798 至 8804 帧",
+      "file": "seen-7.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "松键后的画面 · 第 11448 至 11454 帧",
+      "file": "result-7.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "模型选择与实际按键",
+      "file": "choices.json",
+      "sha256": "2f40f15ca75884fac11dafd6b070afd3a612f66738d87b861efd341273731b60"
+    }
+  ]
+}

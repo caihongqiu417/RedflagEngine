@@ -1,0 +1,34 @@
+{
+  "session": "20261214T060121Z-315649fb9a",
+  "scene_sha256": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+  "choices": [
+    {
+      "input": 5,
+      "choice": "forward",
+      "key": "W",
+      "allowed": [
+        "forward",
+        "left",
+        "right"
+      ],
+      "state_seq": 80,
+      "press": 449,
+      "release": 457,
+      "peak_m": 1.24750329,
+      "events": [
+        "footstep"
+      ],
+      "state_changed": false,
+      "seen": {
+        "file": "seen-5.jpg",
+        "seq": 83,
+        "seq_end": 84
+      },
+      "result": {
+        "file": "result-5.jpg",
+        "seq": 466,
+        "seq_end": 468
+      }
+    }
+  ]
+}

@@ -24,15 +24,27 @@ namespace Redflag
       private:
         struct Evidence
         {
-            std::string Label, File, Text, Error;
+            std::string Label, File, Hash, Text, Error;
             bool Image = false;
+            std::vector<uint8_t> Encoded;
             ReviewImage Picture;
         };
 
+        struct Choice
+        {
+            std::string Title, Options, Outcome;
+            int Seen = -1, Result = -1;
+            uint64_t Before = 0, After = 0;
+        };
+
         void List();
-        void Load(VulkanContext& context, VulkanDraw& device);
+        void Load(VulkanContext& context);
+        void LoadChoices(const YAML::Node& record);
         void DrawRecords(VulkanContext& context, VulkanDraw& device);
-        void DrawImages();
+        void DrawChoices(VulkanContext& context, VulkanDraw& device);
+        void DrawImages(VulkanDraw& device);
+        void DrawImage(VulkanDraw& device, int index);
+        void DrawZoom();
         void DrawReceipts();
 
         PlaytestReview m_Playtest;
@@ -44,6 +56,9 @@ namespace Redflag
         std::vector<std::pair<std::filesystem::path, std::string>> m_Cases;
         YAML::Node m_Record;
         std::vector<Evidence> m_Files;
+        std::vector<Choice> m_Choices;
+        std::string m_Session, m_SceneHash, m_ChoiceMessage;
+        int m_Choice = 0;
         std::string m_Error;
         int m_Receipt = 0, m_Zoom = -1;
     };

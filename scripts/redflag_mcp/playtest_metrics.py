@@ -117,7 +117,7 @@ def direct_movements(inputs, keys, decisions):
                 yield {"choice": keys[key], "from": seq - 1, "to": seq}
 
 
-def assess(folder, profile, baseline=None):
+def assess(folder, profile, baseline=None, *, collect_actions=False):
     rules = profile.get("checks", {})
     route = Route(rules["route"]) if "route" in rules else None
     actor = str(profile["actor"])
@@ -126,6 +126,8 @@ def assess(folder, profile, baseline=None):
     first = last = prev_time = previous = None
     decisions = list(rows(folder / "decisions.jsonl"))
     exploration = Exploration(profile)
+    actions = {}
+    last_action = None
     keys = {key: name for key, name in exploration.keys.items() if name in rules.get("movement", {})}
     endpoints = {step[key] for step in decisions for key in ("from","to")}
     positions = {}
@@ -160,7 +162,18 @@ def assess(folder, profile, baseline=None):
             positions[before] = previous
 
         target = next((a for a in frame["actors"] if str(a["id"]) == actor), None)
-        exploration.observe(frame, target)
+        step = exploration.observe(frame, target)
+        if collect_actions:
+            # 松键后的实拍只能取到下一次操作之前。即使没有按键，人工接管也会结束这段时间。
+            if step:
+                last_action = dict(step, through=seq)
+                actions[step["input"]] = last_action
+            elif last_action:
+                if (frame["inputs"] or not target or frame.get("owner", "agent") != "agent"
+                        or generation != last_action["generation"]):
+                    last_action = None
+                else:
+                    last_action["through"] = seq
         if target and not actor_name:
             actor_name = target.get("name", "")
         pos = target.get("position") if target else None
@@ -288,6 +301,8 @@ def assess(folder, profile, baseline=None):
     if result["events"].get("script_asset_error"):
         result["asset_errors"] = [{"seq": e["seq"], "message": e["text"]}
                                   for e in events if e["kind"] == "script_asset_error"]
+    if collect_actions:
+        result["actions"] = actions
     if "speech" in rules:
         result["speech_lines"] = lines
     if route:

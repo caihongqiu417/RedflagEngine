@@ -3,6 +3,7 @@
 #include "Platform/Vulkan/VulkanContext.h"
 #include "Platform/Vulkan/VulkanDraw.h"
 #include "Redflag/Utils/FileSystem.h"
+#include <iomanip>
 
 namespace Redflag
 {
@@ -49,10 +50,13 @@ namespace Redflag
             m_Selected = m_Cases.empty() ? fs::path{} : m_Cases.front().first;
     }
 
-    void CreationReviewPanel::Load(VulkanContext& context, VulkanDraw& device)
+    void CreationReviewPanel::Load(VulkanContext& context)
     {
         if (!m_Files.empty()) context.WaitIdle();
         m_Files.clear();
+        m_Choices.clear();
+        m_Choice = 0;
+        m_ChoiceMessage.clear();
         m_Record.reset();
         m_Error.clear();
         m_Zoom = -1;
@@ -99,11 +103,12 @@ namespace Redflag
 
                     std::ifstream input(file, std::ios::binary);
                     if (!input) throw std::runtime_error("找不到证据文件");
-                    const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(input), {}};
-                    if (FileSystem::Sha256(bytes.data(), bytes.size()) != row["sha256"].as<std::string>())
+                    std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(input), {}};
+                    data.Hash = row["sha256"].as<std::string>();
+                    if (FileSystem::Sha256(bytes.data(), bytes.size()) != data.Hash)
                         throw std::runtime_error("文件已变动，请核对并重新发布记录");
                     if (data.Image)
-                        data.Picture.Load(device, bytes);
+                        data.Encoded = std::move(bytes);
                     else
                         data.Text.assign(bytes.begin(), bytes.end());
                 }
@@ -114,6 +119,9 @@ namespace Redflag
                 if (m_Receipt < 0 && !data.Image) m_Receipt = int(m_Files.size());
                 m_Files.push_back(std::move(data));
             }
+            for (const Evidence& file : m_Files)
+                if (file.File == "choices.json" && file.Error.empty())
+                    LoadChoices(YAML::Load(file.Text));
             m_Record.reset(record);
         }
         catch (const std::exception& error)
@@ -122,9 +130,129 @@ namespace Redflag
         }
     }
 
+    // ---- 模型选了什么，游戏怎样回应 ----
+
+    void CreationReviewPanel::LoadChoices(const YAML::Node& record)
+    {
+        m_Session = record["session"].as<std::string>();
+        m_SceneHash = record["scene_sha256"].as<std::string>();
+
+        // 图片只从清单里取，沿用打开案例时核对过的文件。
+        auto image = [&](const YAML::Node& shot) {
+            if (!shot) return -1;
+            const std::string name = shot["file"].as<std::string>();
+            for (int i = 0; i < (int)m_Files.size(); ++i)
+                if (m_Files[i].Image && m_Files[i].File == name) return i;
+            throw std::runtime_error("操作对照中的图片不在证据清单里");
+        };
+
+        for (const auto& row : record["choices"])
+        {
+            Choice choice;
+            choice.Title = "第 " + std::to_string(m_Choices.size() + 1) + " 步    " + row["choice"].as<std::string>() +
+                           "  (" + row["key"].as<std::string>() + ")    输入编号 " + row["input"].as<std::string>();
+            choice.Options = "第 " + row["state_seq"].as<std::string>() + " 帧的角色状态    可选操作";
+            for (const auto& name : row["allowed"]) choice.Options += "  " + name.as<std::string>();
+
+            std::ostringstream out;
+            out << "第 " << row["press"].Scalar() << " 帧按下，第 " << row["release"].Scalar() << " 帧松开。";
+            const double distance = row["peak_m"].as<double>();
+            if (distance > 0)
+                out << "按住期间最远走出 " << std::setprecision(3) << distance << " 米。";
+            else
+                out << "角色位置未变。";
+            if (row["state_changed"].as<bool>(false)) out << "角色属性有变化。";
+            for (const auto& event : row["events"]) out << "  " << event.as<std::string>();
+            choice.Outcome = out.str();
+            choice.Seen = image(row["seen"]);
+            choice.Result = image(row["result"]);
+            if (choice.Seen >= 0) choice.Before = row["seen"]["seq"].as<uint64_t>();
+            if (choice.Result >= 0) choice.After = row["result"]["seq"].as<uint64_t>();
+            m_Choices.push_back(std::move(choice));
+        }
+        m_Choice = std::max(0, int(m_Choices.size()) - 1);
+    }
+
+    void CreationReviewPanel::DrawChoices(VulkanContext& context, VulkanDraw& device)
+    {
+        if (ImGui::BeginCombo("模型选择", m_Choices[m_Choice].Title.c_str()))
+        {
+            for (int i = 0; i < (int)m_Choices.size(); ++i)
+                if (ImGui::Selectable(m_Choices[i].Title.c_str(), i == m_Choice) && i != m_Choice)
+                {
+                    // 保留压缩图片。显卡上只放当前这一步用到的两张图。
+                    context.WaitIdle();
+                    for (Evidence& file : m_Files) file.Picture = {};
+                    m_Choice = i;
+                    m_ChoiceMessage.clear();
+                }
+            ImGui::EndCombo();
+        }
+        const Choice& choice = m_Choices[m_Choice];
+        ImGui::TextWrapped("%s", choice.Options.c_str());
+        ImGui::Spacing();
+        if (ImGui::BeginTable("操作画面", 2, ImGuiTableFlags_SizingStretchSame))
+        {
+            ImGui::TableNextColumn();
+            if (choice.Seen >= 0) DrawImage(device, choice.Seen);
+            else ImGui::TextDisabled("这次只发了文字和角色状态。");
+            ImGui::TableNextColumn();
+            if (choice.Result >= 0) DrawImage(device, choice.Result);
+            else ImGui::TextWrapped("松键后没有拍到独立的画面。");
+            ImGui::EndTable();
+        }
+        DrawZoom();
+        ImGui::Separator();
+        ImGui::TextWrapped("%s", choice.Outcome.c_str());
+        if (choice.Seen < 0 || choice.Result < 0 || !m_Files[choice.Seen].Error.empty() ||
+            !m_Files[choice.Result].Error.empty()) return;
+        if (ImGui::Button("回到原局"))
+        {
+            if (m_Playtest.Compare(m_Session, m_SceneHash, {choice.Before, m_Files[choice.Seen].Hash},
+                                   {choice.After, m_Files[choice.Result].Hash}))
+            {
+                m_Page = "playtest";
+                m_ChoiceMessage.clear();
+            }
+            else
+                m_ChoiceMessage = "找不到对应的原局，或场景版本不符。仍可在这里查看发布时的图片。";
+        }
+        if (!m_ChoiceMessage.empty()) ImGui::TextWrapped("%s", m_ChoiceMessage.c_str());
+    }
+
     // ---- 图片与文字回执 ----
 
-    void CreationReviewPanel::DrawImages()
+    void CreationReviewPanel::DrawImage(VulkanDraw& device, int index)
+    {
+        Evidence& file = m_Files[index];
+        ImGui::TextWrapped("%s", file.Label.c_str());
+        if (file.Error.empty() && !file.Picture.Texture)
+        {
+            try
+            {
+                file.Picture.Load(device, file.Encoded);
+            }
+            catch (const std::exception& error)
+            {
+                file.Error = error.what();
+            }
+        }
+        if (!file.Error.empty())
+        {
+            ImGui::TextWrapped("%s", file.Error.c_str());
+            return;
+        }
+        const float width = std::min(float(file.Picture.Width), ImGui::GetContentRegionAvail().x);
+        file.Picture.Draw(width);
+        if (ImGui::IsItemClicked()) m_Zoom = index;
+        ImGui::TextDisabled("%d × %d", file.Picture.Width, file.Picture.Height);
+        ImGui::PushID(index);
+        ImGui::SameLine();
+        if (ImGui::SmallButton("放大")) m_Zoom = index;
+        ImGui::PopID();
+    }
+
+    void CreationReviewPanel::DrawImages(VulkanDraw& device)
     {
         bool any = false;
         if (ImGui::BeginTable("证据图片", 2, ImGuiTableFlags_SizingStretchSame))
@@ -135,24 +263,16 @@ namespace Redflag
                 if (!file.Image) continue;
                 any = true;
                 ImGui::TableNextColumn();
-                ImGui::TextWrapped("%s", file.Label.c_str());
-                if (!file.Error.empty())
-                {
-                    ImGui::TextWrapped("%s", file.Error.c_str());
-                    continue;
-                }
-                const float width = std::min(float(file.Picture.Width), ImGui::GetContentRegionAvail().x);
-                file.Picture.Draw(width);
-                if (ImGui::IsItemClicked()) m_Zoom = i;
-                ImGui::TextDisabled("%d × %d", file.Picture.Width, file.Picture.Height);
-                ImGui::PushID(i);
-                ImGui::SameLine();
-                if (ImGui::SmallButton("放大")) m_Zoom = i;
-                ImGui::PopID();
+                DrawImage(device, i);
             }
             ImGui::EndTable();
         }
         if (!any) ImGui::TextDisabled("这个案例只附有文字回执。");
+        DrawZoom();
+    }
+
+    void CreationReviewPanel::DrawZoom()
+    {
         if (m_Zoom >= 0)
         {
             ImGui::OpenPopup("查看原图");
@@ -239,7 +359,8 @@ namespace Redflag
         }
         if (ImGui::BeginTabBar("审查方式"))
         {
-            if (ImGui::BeginTabItem("创作记录", nullptr, m_Page == "steps" ? ImGuiTabItemFlags_SetSelected : 0))
+            const bool openRecord = m_Page == "steps" || m_Page == "choices" || m_Page == "images" || m_Page == "receipts";
+            if (ImGui::BeginTabItem("创作记录", nullptr, openRecord ? ImGuiTabItemFlags_SetSelected : 0))
             {
                 DrawRecords(context, device);
                 ImGui::EndTabItem();
@@ -249,7 +370,7 @@ namespace Redflag
             {
                 if (jump)
                 {
-                    m_Playtest.Select(m_DeepLink, m_Page == "jobs");
+                    if (!m_DeepLink.empty()) m_Playtest.Select(m_DeepLink, m_Page == "jobs");
                     m_Page.clear();
                     m_DeepLink.clear();
                 }
@@ -293,7 +414,7 @@ namespace Redflag
                 for (const auto& [file, title] : m_Cases)
                     if (file.parent_path().filename().u8string() == m_DeepLink) m_Selected = file;
             }
-            Load(context, device);
+            Load(context);
             if (openCase)
             {
                 if (m_Selected.empty()) m_Error = "找不到这次复测的记录 " + m_DeepLink;
@@ -311,7 +432,7 @@ namespace Redflag
                 if (ImGui::Selectable(id.c_str(), file == m_Selected) && file != m_Selected)
                 {
                     m_Selected = file;
-                    Load(context, device);
+                    Load(context);
                 }
             }
             ImGui::EndCombo();
@@ -348,10 +469,15 @@ namespace Redflag
                 }
                 ImGui::EndTabItem();
             }
-            if (ImGui::BeginTabItem("图片", nullptr, m_Page == "images" ? ImGuiTabItemFlags_SetSelected : 0))
+            const bool showImages = m_Page == "choices" || m_Page == "images";
+            const char* images = m_Choices.empty() ? "图片" : "操作对照";
+            if (ImGui::BeginTabItem(images, nullptr, showImages ? ImGuiTabItemFlags_SetSelected : 0))
             {
-                if (m_Page == "images") m_Page.clear();
-                DrawImages();
+                if (showImages) m_Page.clear();
+                if (m_Choices.empty())
+                    DrawImages(device);
+                else
+                    DrawChoices(context, device);
                 ImGui::EndTabItem();
             }
             if (ImGui::BeginTabItem("文字回执", nullptr, m_Page == "receipts" ? ImGuiTabItemFlags_SetSelected : 0))
