@@ -33,6 +33,7 @@ WORKFLOWS = {
                  "小字看不清时，用 read_playtest_image 返回的 seq 和 region=[左,上,宽,高] 再看局部。按 image_size 取像素，核对两次 image_sha256 相同。"
                  "有 hud_text 时，按布局文字名找到 region。是否被挡住还要看图。"
                  "checks.hud_min_height_px 按文字名规定截图里的最小高度。遇到 hud_not_observed 先补录。"
+                 "checks.hud_changes 用事件前后两张实拍核对同一位置的提示。变化过小时先看两张局部图，再决定改哪项。"
                  "把 read_playtest 的 feedback_id 随下一步传给 control_playtest。批注有变化就重读再选择，已经按住的键仍要松开。"
                  "测速时看 checks.route 指定的角色、路段和目标。没有走完这段路就先补测。"
                  "检查语音时用 checks.speech 指定角色，查看 speech_lines。finish 为 true 时要确认整句播完。"

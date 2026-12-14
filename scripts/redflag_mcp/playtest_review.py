@@ -58,6 +58,14 @@ def outcome(result):
         return f"第 {result['asset_errors'][0]['seq']} 帧有脚本没能读取资产。请先核对项目文件，再调参复测。"
     if result["findings"]:
         first = result["findings"][0]
+        if first["kind"] == "hud_change_not_observed":
+            if "before_s" in first and max(first["before_s"], first["after_s"]) > first["within_s"]:
+                return (f"{first['event']} 前一张图从事件前 {first['before_s']:.2f} 秒开始采集，"
+                        f"后一张图在事件后 {first['after_s']:.2f} 秒采完。请补录事件前后各 {first['within_s']:g} 秒内的画面。")
+            return f"缺少 {first['event']} 前后可以对照的 {first['text']} 实拍，请核对事件和截图时间。"
+        if first["kind"] == "hud_change_too_small":
+            return (f"第 {first['seq']} 帧发生 {first['event']}。{first['text']} 的灰度变化只有 "
+                    f"{first['delta']:.2f}，低于 {first['min_delta']:g}。请对照事件前后的局部。")
         if first["kind"] == "route_speed" and len(result["findings"]) == 1:
             route = result["route"]
             return "速度高于目标范围。" if route["speed_mps"] > route["target_mps"] else "速度低于目标范围。"
@@ -94,6 +102,10 @@ def outcome(result):
         return "仅记录了过程，配置中没有验收条件。"
     heights = "".join(f"{name} 在截图中最小为 {s['height_px']} 像素高。"
                       for name, s in result.get("hud_heights", {}).items())
+    changes = result.get("hud_changes")
+    if changes:
+        smallest = min(changes, key=lambda item: item["delta"])
+        heights += f"对照 {len(changes)} 次事件，提示区域的灰度变化最小为 {smallest['delta']:.2f}。"
     return heights + "满足本次配置中的检查条件。"
 
 
@@ -111,23 +123,38 @@ def save_route(run, path, route):
             table.writerow([frame["seq"], frame["seconds"], frame["game_seconds"], actor["id"], *actor["position"]])
 
 
-def save_receipt(record, stage, run, key, label, receipt):
+def save_receipt(record, stage, run, key, label, receipt, event_images):
     file = stage / f"{key}.json"
     file.write_text(json.dumps(receipt, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf8")
     record["evidence"].append(dict(label=f"{label} · 试玩评测", file=file.name))
 
-    # 保留测得最小字高的那张图，即使结束时这行字已经消失。
     result = receipt["assessment"]
+    pictures = {p["seq"]: p for p in result["screens"]}
+
+    # 连续两条提示长度可以不同。事件前后保存同一区域，让开发者看出文字究竟变了多少。
+    for index, change in enumerate(result.get("hud_changes", []), 1):
+        if "delta" not in change:
+            continue
+        for side, when in (("before", "前"), ("after", "后")):
+            stem = f"{key}-event-{index}-{side}"
+            title = f"{label} · {change['event']} {when} · {change['text']}"
+            event_images.append(save_detail(record, stage, run, stem, title, pictures[change[side]], change["region"]))
+
+    # 保留测得最小字高的那张图，即使结束时这行字已经消失。
     for index, (name, sample) in enumerate(result.get("hud_heights", {}).items(), 1):
-        shot = next(p for p in result["screens"] if p["seq"] == sample["seq"])
         stem = f"{key}-hud-{index}"
         title = f"{label} · {name} 高 {sample['height_px']} 像素"
-        picture = save_picture(record, stage, run, stem, title, shot)
-        local = stage / f"{stem}-detail.png"
-        x, y, width, height = sample["region"]
-        with Image.open(picture) as image:
-            image.crop((x, y, x + width, y + height)).save(local)
-        record["evidence"].append(dict(label=title + " · 局部", file=local.name))
+        detail = save_detail(record, stage, run, stem, title, pictures[sample["seq"]], sample["region"])
+        record["evidence"].append(detail)
+
+
+def save_detail(record, stage, run, stem, title, shot, region):
+    picture = save_picture(record, stage, run, stem, title, shot)
+    local = stage / f"{stem}-detail.png"
+    x, y, width, height = region
+    with Image.open(picture) as image:
+        image.crop((x, y, x + width, y + height)).save(local)
+    return dict(label=title + " · 局部", file=local.name)
 
 
 def save_picture(record, stage, run, key, label, shot):
@@ -140,8 +167,8 @@ def save_picture(record, stage, run, key, label, shot):
     return picture
 
 
-def add_evidence(record, stage, run, key, label, receipt):
-    save_receipt(record, stage, run, key, label, receipt)
+def add_evidence(record, stage, run, key, label, receipt, event_images):
+    save_receipt(record, stage, run, key, label, receipt, event_images)
     pictures = receipt["assessment"]["screens"]
     route = receipt["assessment"].get("route")
     if route:
@@ -217,8 +244,9 @@ def describe_edit(op, scene, loaded, profile):
         source = "已核对开局前的文件"
     else:
         source = "旧记录未核对此项"
-    value = f"{op['after']} {unit}".rstrip()
-    return dict(name=op["asset"], change=f"{name}  {op['before']} → {value}（{source}）")
+    before = "空字符串" if op["before"] == "" else op["before"]
+    value = "空字符串" if op["after"] == "" else f"{op['after']} {unit}".rstrip()
+    return dict(name=op["asset"], change=f"{name}  {before} → {value}（{source}）")
 
 
 def describe_result(result, profile):
@@ -320,8 +348,11 @@ def collect_probes(project, stage, request):
     assessment = {key: result[key] for key in ("session", "actor", "actor_name", "from", "to", "status", "verdict",
                                                "channels", "frame_ms", "events", "probes")}
     assessment["findings"] = [{k: v for k, v in issue.items() if k != "file"} for issue in result["findings"]]
-    if "hud_heights" in result:
-        assessment["hud_heights"] = result["hud_heights"]
+    for field in ("hud_heights", "hud_changes"):
+        if field in result:
+            assessment[field] = result[field]
+    if "hud_changes" in result:
+        record["systems"].append(dict(name="事件前后的提示", change=outcome(result)))
     pictures = result["screens"]
     assessment["screens"] = [dict(p, file=(run / p["file"]).resolve().relative_to(run).as_posix()) for p in pictures]
     receipt = dict(scene=(project / scene).resolve().relative_to(project.resolve()).as_posix(),
@@ -330,7 +361,9 @@ def collect_probes(project, stage, request):
     process = run / "process.json"
     if process.exists():
         receipt["exe_sha256"] = read_json(process).get("exe_sha256")
-    save_receipt(record, stage, run, "session", "本局", receipt)
+    event_images = []
+    save_receipt(record, stage, run, "session", "本局", receipt, event_images)
+    record["evidence"][:0] = event_images
     decisions = save_choices(run, stage, session, result, record["evidence"])
     if decisions:
         annotated = any(step.get("feedback") for step in decisions)
@@ -383,7 +416,7 @@ def collect(project, stage, request):
     change = checked_change(project, request["change"], runs)
     loaded = runs[0][1]["loaded_assets"].keys() & runs[1][1]["loaded_assets"].keys()
     profile = load_profile(project, request["profile"])
-    record = dict(title=change["intent"], intent=f"{Path(scene).stem} · 两局按 {request['profile']} 复测。",
+    record = dict(title=change["intent"], intent=f"{scene} · 两局按 {request['profile']} 复测。",
                   systems=[describe_edit(op, scene, loaded, profile) for op in change["operations"]], steps=[], evidence=[])
 
     route = profile.get("checks", {}).get("route")
@@ -392,6 +425,7 @@ def collect(project, stage, request):
 
     previous = None
     original = None
+    event_images = []
     for (run, session), key, label in zip(runs, ("baseline", "session"), ("修改前", "修改后")):
         result = checked_assessment(run, session, profile, previous)
         previous = result
@@ -407,8 +441,10 @@ def collect(project, stage, request):
             original = receipt
         elif "attempt" in request:
             receipt["comparison_issue"] = comparison_issue(original, receipt, change["base"])
-        add_evidence(record, stage, run, key, label, receipt)
+        add_evidence(record, stage, run, key, label, receipt, event_images)
 
+    # Forge 的图片页每行两张。把事件前后的局部排在一起，完整场景图留在后面。
+    record["evidence"][:0] = event_images
     if "attempt" in request:
         result_text = "通过检查" if result["verdict"] == "met_checks" else "未通过检查"
         if result.get("asset_errors"):

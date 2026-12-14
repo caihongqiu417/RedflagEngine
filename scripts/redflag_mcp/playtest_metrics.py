@@ -6,7 +6,7 @@ from PIL import Image, ImageChops, ImageStat
 
 from playtest import feedback_notes, read_json, rows
 from playtest_exploration import Exploration
-from playtest_hud import HudHeights
+from playtest_hud import HudHeights, check_changes
 from playtest_route import Route, coordinates
 from playtest_speech import check_speech, record_audio, speech_actor
 
@@ -113,6 +113,14 @@ def direct_movements(inputs, keys, decisions):
 
 def assess(folder, profile, baseline=None, *, collect_actions=False):
     rules = profile.get("checks", {})
+    media = list(rows(folder/"media.jsonl"))
+    # 截图可能跨几帧。核对事件时，只需记下采集开始和结束两帧的时间。
+    shot_frames = set()
+    if "hud_changes" in rules:
+        for shot in media:
+            if "image" in shot:
+                shot_frames.update((shot["seq"], shot.get("seq_end", shot["seq"])))
+    shot_times = {}
     route = Route(rules["route"]) if "route" in rules else None
     actor = str(profile["actor"])
     actor_name = ""
@@ -136,6 +144,8 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
         if route:
             route.observe(frame)
         seq, now = frame["seq"], frame["seconds"]
+        if seq in shot_frames:
+            shot_times[seq] = now
         if first is None:
             first = seq
         if last is not None and (seq != last+1 or now < prev_time):
@@ -258,7 +268,6 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
         if not count and not queue and rule.get("required", True):
             finding("transition_not_observed",first,last,rule=rule)
 
-    media = list(rows(folder/"media.jsonl"))
     limits = rules.get("hud_min_height_px", {})
     if not isinstance(limits, dict) or any(not name or type(n) is not int or n <= 0 for name, n in limits.items()):
         raise ValueError("hud_min_height_px 需要按布局中的文字名填写正整数，单位是截图像素。")
@@ -266,6 +275,8 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
     pictures, clips = media_evidence(folder, media, rules, finding, hud)
     if hud:
         hud.check(first, last, finding)
+    if "hud_changes" in rules:
+        changes = check_changes(folder, rules["hud_changes"], events, pictures, shot_times, finding)
     speech = [r for r in media if r.get("kind") == "audio"]
     if "speech" in rules:
         lines = check_speech(speech, clips, rules["speech"], first, last, finding)
@@ -305,6 +316,8 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
         result["actions"] = actions
     if hud:
         result["hud_heights"] = hud.samples
+    if "hud_changes" in rules:
+        result["hud_changes"] = changes
     if "speech" in rules:
         result["speech_lines"] = lines
     if route:

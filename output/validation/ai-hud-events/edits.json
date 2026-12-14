@@ -1,0 +1,323 @@
+{
+  "record": {
+    "id": "1b427233e4a9401390e7c3a2af528fab",
+    "intent": "操作提示出现时，隐藏挡住它的进度条。",
+    "state": "undone",
+    "operations": [
+      {
+        "asset": "assets/ui/panel.yaml",
+        "field": [
+          "Elements",
+          {
+            "Sprite": "panel"
+          },
+          "HideWhen"
+        ],
+        "before": "",
+        "after": "prompt"
+      }
+    ],
+    "base": {
+      "assets/ui/panel.yaml": "d6536523acb67633c0aa0baf36f2a3760b4fdf519baf67f1ca3bac73cccab427"
+    }
+  },
+  "before": "67c6c371d400ac1dbfc9affbca0193f3932c0923fe65547193bb932ab8d470e3",
+  "after": "bf267c3172e709978260f4cf00dac1c8795531b5afb6ae4d6cabbd5ec79a2444",
+  "undo": "67c6c371d400ac1dbfc9affbca0193f3932c0923fe65547193bb932ab8d470e3",
+  "baseline": {
+    "session": "20261214T105620Z-7c561b6636",
+    "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+    "loaded_assets": {
+      "assets/scenes/East/Room.redflag": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+      "assets/ui/panel.yaml": "67c6c371d400ac1dbfc9affbca0193f3932c0923fe65547193bb932ab8d470e3"
+    },
+    "draws": [
+      {
+        "seq": 1,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            51,
+            57,
+            267,
+            80
+          ]
+        ]
+      },
+      {
+        "seq": 131,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            53,
+            57,
+            145,
+            80
+          ]
+        ]
+      },
+      {
+        "seq": 361,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            52,
+            57,
+            151,
+            80
+          ]
+        ]
+      }
+    ],
+    "events": [
+      {
+        "entity": "102",
+        "kind": "valve_open",
+        "text": "已打开阀门",
+        "seq": 361
+      }
+    ],
+    "controls": [
+      {
+        "op": "hold",
+        "key": "W",
+        "id": 1,
+        "seq": 41
+      },
+      {
+        "op": "release",
+        "key": "W",
+        "id": 2,
+        "seq": 302
+      },
+      {
+        "op": "hold",
+        "key": "E",
+        "id": 3,
+        "seq": 361
+      },
+      {
+        "op": "release",
+        "key": "E",
+        "id": 4,
+        "seq": 417
+      },
+      {
+        "op": "hold",
+        "key": "S",
+        "id": 5,
+        "seq": 487
+      },
+      {
+        "op": "release",
+        "key": "S",
+        "id": 6,
+        "seq": 623
+      },
+      {
+        "op": "hold",
+        "key": "W",
+        "id": 7,
+        "seq": 684
+      },
+      {
+        "op": "release",
+        "key": "W",
+        "id": 8,
+        "seq": 933
+      }
+    ],
+    "samples": [
+      {
+        "event": "valve_open",
+        "seq": 361,
+        "text": "prompt",
+        "entity": "102",
+        "min_delta": 15,
+        "within_s": 0.5,
+        "before_s": 0.09189789937227033,
+        "after_s": 0.1917333990568295,
+        "before": 339,
+        "after": 401,
+        "region": [
+          26,
+          30,
+          83,
+          32
+        ],
+        "box": [
+          34,
+          38,
+          101,
+          54
+        ],
+        "inside": 0.0,
+        "outside": 0.0,
+        "delta": 0.0,
+        "stem": "baseline-event-1"
+      }
+    ]
+  },
+  "session": {
+    "session": "20261214T105626Z-75bb66d3fa",
+    "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+    "loaded_assets": {
+      "assets/scenes/East/Room.redflag": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+      "assets/ui/panel.yaml": "bf267c3172e709978260f4cf00dac1c8795531b5afb6ae4d6cabbd5ec79a2444"
+    },
+    "draws": [
+      {
+        "seq": 1,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            51,
+            57,
+            267,
+            80
+          ]
+        ]
+      },
+      {
+        "seq": 125,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            53,
+            57,
+            145,
+            80
+          ]
+        ]
+      },
+      {
+        "seq": 352,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            52,
+            57,
+            151,
+            80
+          ]
+        ]
+      }
+    ],
+    "events": [
+      {
+        "entity": "102",
+        "kind": "valve_open",
+        "text": "已打开阀门",
+        "seq": 352
+      }
+    ],
+    "controls": [
+      {
+        "op": "hold",
+        "key": "W",
+        "id": 1,
+        "seq": 41
+      },
+      {
+        "op": "release",
+        "key": "W",
+        "id": 2,
+        "seq": 293
+      },
+      {
+        "op": "hold",
+        "key": "E",
+        "id": 3,
+        "seq": 352
+      },
+      {
+        "op": "release",
+        "key": "E",
+        "id": 4,
+        "seq": 408
+      },
+      {
+        "op": "hold",
+        "key": "S",
+        "id": 5,
+        "seq": 479
+      },
+      {
+        "op": "release",
+        "key": "S",
+        "id": 6,
+        "seq": 614
+      },
+      {
+        "op": "hold",
+        "key": "W",
+        "id": 7,
+        "seq": 670
+      },
+      {
+        "op": "release",
+        "key": "W",
+        "id": 8,
+        "seq": 904
+      }
+    ],
+    "samples": [
+      {
+        "event": "valve_open",
+        "seq": 352,
+        "text": "prompt",
+        "entity": "102",
+        "min_delta": 15,
+        "within_s": 0.5,
+        "before_s": 0.07865799963474274,
+        "after_s": 0.2128095005173236,
+        "before": 334,
+        "after": 397,
+        "region": [
+          26,
+          30,
+          83,
+          32
+        ],
+        "box": [
+          34,
+          38,
+          101,
+          54
+        ],
+        "inside": 54.01119402985075,
+        "outside": 1.3213383838383839,
+        "delta": 52.68985564601237,
+        "stem": "session-event-1"
+      }
+    ]
+  },
+  "stale": {
+    "session": "20261214T105615Z-b91d0dcbb9",
+    "layout": "d6536523acb67633c0aa0baf36f2a3760b4fdf519baf67f1ca3bac73cccab427"
+  }
+}

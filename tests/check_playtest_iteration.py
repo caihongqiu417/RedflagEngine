@@ -18,7 +18,8 @@ from playtest_metrics import load_profile
 from playtest_workflow import editable_fields, iterate
 
 
-def prepare(exe):
+def prepare_project():
+    (ROOT / "tmp").mkdir(exist_ok=True)
     work = Path(mkdtemp(prefix="harness-valve-",dir=ROOT/"tmp"))
     shutil.copytree(ROOT/"examples/valve-room",work,dirs_exist_ok=True)
     for name in ("mono","assets/shaders"):
@@ -29,6 +30,11 @@ def prepare(exe):
     shutil.copy2(ROOT/"RedflagForge/Resources/Scripts"/core.name,core)
     compiler = Path(os.environ["WINDIR"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     subprocess.run([compiler,"/nologo","/target:library","/out:"+str(libs/"Sandbox.dll"),"/reference:"+str(core),work/"ValveRoom.cs"],check=True)
+    return work
+
+
+def prepare(exe):
+    work = prepare_project()
     binary = work/"bin"/"RedflagForge.exe"
     binary.parent.mkdir()
     shutil.copy2(exe,binary)

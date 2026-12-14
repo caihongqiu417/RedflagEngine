@@ -497,3 +497,112 @@ if (opened) return;            // 阀门已经打开，保留操作结果。
 有纹理的面板挡在字前面时，截图里仍有许多颜色。字和背景太接近、文案写错或多行文字中有一行太小，也可能通过高度检查。复查这些情况时，先看整张图里提示和背景的关系，再点开局部看文字。
 
 \note{模型为本机 Qwen3-VL-2B-Instruct Q4\_K\_M。帧号、布局、操作、开阀事件和两张启动截图的记录见 \path{output/validation/ai-hud-height/history.json}。复测入口见 \path{tests/check_playtest_iteration.py} 的 \code{--hud} 选项。}
+
+\clearpage
+\section{开阀前后的提示}
+
+在维修间按下 E，可以从两个地方核对这次操作。脚本在打开阀门时写一条 \code{valve\_open} 事件，屏幕左上角会把“E 打开阀门”换成“阀门已打开”。下面四局都只开了一次阀，提示的绘制范围也都是 16 像素高。看第三行，玩家从头到尾只能看到一条浅灰色的进度条。
+
+\begin{figure}[H]
+  \centering
+  \begin{tabular}{@{}lccr@{}}
+    \toprule
+    布局 & 开阀前 & 开阀后 & 灰度变化 \\
+    \midrule
+    原来的提示 & \raisebox{-.37\height}{\includegraphics[width=43mm]{../../../output/validation/ai-hud-events/clear-before-detail.png}} &
+    \raisebox{-.37\height}{\includegraphics[width=43mm]{../../../output/validation/ai-hud-events/clear-after-detail.png}} & 52.69 \\
+    \addlinespace[6pt]
+    字色接近背景 & \raisebox{-.37\height}{\includegraphics[width=43mm]{../../../output/validation/ai-hud-events/dim-before-detail.png}} &
+    \raisebox{-.37\height}{\includegraphics[width=43mm]{../../../output/validation/ai-hud-events/dim-after-detail.png}} & 6.53 \\
+    \addlinespace[6pt]
+    图片挡住文字 & \raisebox{-.37\height}{\includegraphics[width=43mm]{../../../output/validation/ai-hud-events/front-before-detail.png}} &
+    \raisebox{-.37\height}{\includegraphics[width=43mm]{../../../output/validation/ai-hud-events/front-after-detail.png}} & 0.00 \\
+    \addlinespace[6pt]
+    文字画在上面 & \raisebox{-.37\height}{\includegraphics[width=43mm]{../../../output/validation/ai-hud-events/behind-before-detail.png}} &
+    \raisebox{-.37\height}{\includegraphics[width=43mm]{../../../output/validation/ai-hud-events/behind-after-detail.png}} & 27.48 \\
+    \bottomrule
+  \end{tabular}
+  \caption{维修间实机。每一对都来自同一局，取相同位置的 $83\times32$ 像素。最后两行只交换了界面图片和文字的绘制顺序。进度条用的是 Kenney 的 UI Pack Sci-Fi 2.0，许可为 CC0。}
+\end{figure}
+
+\subsection{两张图的差值}
+
+先把每个像素换成从 0 到 255 的灰度值。假设同一位置开阀前是 30，开阀后是 210，这个像素就变了 180。若旁边一个像素从 210 回到 30，它也变了 180。取差的绝对值，可以让两处变化都保留下来。
+
+两句话宽度不同。我们在同一张坐标纸上画出两个文字框，用刚好能包住它们的矩形来比较。这次矩形宽 67 像素，高 16 像素，里面一共 $67\times16=1072$ 个像素。再向四周各多取半行字高，外圈就有 $83\times32-1072=1584$ 个像素。分别求出里面和外圈的平均变化。
+
+\[
+  D=\max(0,\ D_{\mathrm{in}}-D_{\mathrm{out}})\qquad
+  \mbox{第一行}\quad 54.01-1.32=52.69
+\]
+
+如果整张图一起变亮 20 级，内外都变了 20，扣掉外圈后就只剩零。看上面的四组对照，暗字只变了 6.53，换到浅底后能读出字的那组变了 27.48。我们在两者之间取 15，低于这个值时请人看图。这是给这一组提示选的检查条件。仅改一个数字，整行的平均变化可能很小，需要重新选取范围或要求。
+
+\note{实测见 \path{output/validation/ai-hud-events/calibration.json}。计算见 \path{scripts/redflag_mcp/playtest_hud.py} 的 \code{measure\_change}。灰度差使用 \href{https://pillow.readthedocs.io/en/stable/reference/ImageChops.html}{Pillow 的 ImageChops.difference}。}
+
+\clearpage
+\section{相位切换的两次实拍}
+
+维修站的相位提示画在左下角。第一次按 Q，角色进入未来，提示换成倒计时。再按 Q 回来，左下角出现短时加成的提示。地面和光照也跟着换了颜色，上一页用到的外圈在这里就有了明显的变化。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.49\linewidth]{../../../output/validation/ai-hud-shift/normal0-before.jpg}\hfill
+  \includegraphics[width=.49\linewidth]{../../../output/validation/ai-hud-shift/normal0-after.jpg}\\[5pt]
+  \begin{minipage}{.49\linewidth}\centering
+    \includegraphics[width=38mm]{../../../output/validation/ai-hud-shift/normal0-before-detail.png}\\
+    {\small 第 31 帧开始采集，提示按 Q}
+  \end{minipage}\hfill
+  \begin{minipage}{.49\linewidth}\centering
+    \includegraphics[width=38mm]{../../../output/validation/ai-hud-shift/normal0-after-detail.png}\\
+    {\small 第 38 帧开始采集，倒计时 4.7 秒}
+  \end{minipage}
+  \caption{维修站原布局。两张图的局部都取自左上角坐标为 $(31,596)$ 的同一区域，宽 67 像素，高 24 像素。}
+\end{figure}
+
+\subsection{采集时间}
+
+脚本在第 33 帧记下切换事件。第 32 帧到第 34 帧之间也截了一次图，可这次采集横跨切换，无法确定截到的是哪一边。下一张从第 38 帧开始采集，到第 39 帧才结束。按游戏记录的时间计算，采完时距切换已经过了 1.04 秒。
+
+原先要求在事件前后各 0.8 秒内取得完整画面。这次缺了后一张图。保留原判定，再把查看范围扩大到 1.25 秒，就能找回右图。这里的 1.04 秒量的是两条记录之间的间隔。要测玩家按下 Q 以后等了多久才看见变化，还要找到实际显示新画面的第一帧。
+
+\begin{figure}[H]
+  \centering
+  \begin{tabular}{@{}lccrrr@{}}
+    \toprule
+    第二次按 Q & 返回前 & 返回后 & 框内 & 外圈 & 扣除后 \\
+    \midrule
+    原布局 & \raisebox{-.34\height}{\includegraphics[width=32mm]{../../../output/validation/ai-hud-shift/normal1-before-detail.png}} &
+    \raisebox{-.34\height}{\includegraphics[width=32mm]{../../../output/validation/ai-hud-shift/normal1-after-detail.png}} & 42.84 & 25.05 & 17.80 \\
+    \addlinespace[6pt]
+    图片遮挡 & \raisebox{-.34\height}{\includegraphics[width=32mm]{../../../output/validation/ai-hud-shift/cover1-before-detail.png}} &
+    \raisebox{-.34\height}{\includegraphics[width=32mm]{../../../output/validation/ai-hud-shift/cover1-after-detail.png}} & 0.00 & 3.14 & 0.00 \\
+    \bottomrule
+  \end{tabular}
+  \caption{在另一份副本里故意让进度条盖住提示。两局都有返回事件，只有上面一局读得到文字。表中数值各自保留两位小数，计算用未取整的原值。}
+\end{figure}
+
+物体单独从文字下方经过时，框内和外圈的变化可能差得很远。提示换成了错误的句子，差值也可能很大。读提示的内容、判断它出现得是否及时，仍然要对照原图和事件。
+
+\note{本机维修站项目的相位玩法来自 \path{SandboxProject/Source/StationPlayer.cs} 和 \path{UI/StationHud.cs}。工具分支仅附实拍，未移入该玩法。按键、事件和时间见 \path{output/validation/ai-hud-shift/shift.json}。}
+
+\clearpage
+\section{场景路径与手工修改}
+
+东区和西区各有一间维修间，地图文件都叫 \code{Room.redflag}。测试脚本在项目副本中把行走速度指向东区。助手读到的是 \path{assets/scenes/East/Room.redflag}。以前场景工具只认场景目录第一层的文件名，照抄这条路径就找不到地图。去掉目录，又会丢掉东区这个信息。
+
+现在，\code{scene\_dependencies} 和 \code{begin\_playtest} 都能直接使用这条路径，也接受场景列表里的 \path{East/Room.redflag}。脚本根据依赖清单找到了界面布局。它把图片的 \code{HideWhen} 从空值改成 \code{prompt}。这样一来，只要提示里还有文字，游戏就暂时不画这张进度条。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.83\linewidth]{../../../output/validation/ai-hud-events/forge-images.png}
+  \caption{Forge 的“创作审查”。第一行是修改前，第二行是修改后。每一行左边是开阀前，右边是开阀后。再往下可以打开当时的整张截图。}
+\end{figure}
+
+\subsection{保留作者的改动}
+
+测试中有两次拒绝。第一次，助手准备修改图片的显示条件，作者已把同一项改成了 \code{help}。保存时发现当前值和提案里的旧值不同，工具停止写入。此时文件里仍是作者的 \code{help}。
+
+第二次，作者把这个字段恢复原值，又在文件头加了一行说明。助手可以只改显示条件，说明原样留下。不过，第一局加载的布局还没有那行说明，发布对照时文件校验值对不上。重新用带说明的布局跑一局，才得到了图中第一行。两局的资产版本都核对后，脚本发布对照，再撤销这次修改。最后的文件和作者加好说明时逐字节相同。
+
+\note{测试通过真实 MCP 服务发起。按键顺序和字段修改由 \path{tests/check_playtest_hud_visibility.py} 的 \code{exercise} 规定。原始记录见 \path{output/validation/ai-hud-events/edits.json}。}

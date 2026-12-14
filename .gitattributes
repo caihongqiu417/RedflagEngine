@@ -24,3 +24,5 @@ output/validation/ai-handoff-valve/*.json -text whitespace=cr-at-eol
 output/validation/ai-hud-station/*.json -text whitespace=cr-at-eol
 output/validation/ai-hud-valve/*.json -text whitespace=cr-at-eol
 output/validation/ai-hud-height/*.json -text whitespace=cr-at-eol
+output/validation/ai-hud-events/*.json -text whitespace=cr-at-eol
+output/validation/ai-hud-shift/*.json -text whitespace=cr-at-eol

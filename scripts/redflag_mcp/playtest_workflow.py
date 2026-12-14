@@ -32,6 +32,7 @@ def stop_reason(result):
     for issue in result["findings"]:
         if issue["kind"] in ("no_frames", "missing_channel", "missing_actor", "missing_recording",
                              "movement_not_observed", "step_not_observed", "movement_interrupted", "hud_not_observed",
+                             "hud_change_not_observed", "hud_change_too_small",
                              "timeline_break", "invalid_position", "game_exited", "invalid_frame_time",
                              "observation_incomplete", "speech_missing", "speech_failed", "speech_cancelled",
                              "speech_recording", "speech_sequence", "speech_unconfirmed", "speech_incomplete"):

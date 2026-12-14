@@ -1,0 +1,613 @@
+{
+  "config": "Release / Windows x64 / Vulkan / 1920 x 1080 / JPEG 1280 x 720",
+  "runs": {
+    "clear": {
+      "layout": "# 维修间场景只显示当前操作和开阀结果。\nTextShadow: {Offset: [1, 1], Color: [26, 36, 42, 245]}\nElements:\n  - {Text: prompt, Anchor: [0, 0], Position: [52, 54], Font: 26}\n",
+      "old": "met_checks",
+      "height": 16,
+      "verdict": "met_checks",
+      "session": "20261214T103505Z-8300379693",
+      "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+      "loaded_assets": {
+        "assets/scenes/Valve.redflag": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+        "assets/ui/panel.yaml": "cfea68b90dd7d752cca31ff1cc4cf4ec8bae1c9da6a0aa27d821092a56943766"
+      },
+      "draws": [
+        {
+          "seq": 1,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              51,
+              57,
+              267,
+              80
+            ]
+          ]
+        },
+        {
+          "seq": 116,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              53,
+              57,
+              145,
+              80
+            ]
+          ]
+        },
+        {
+          "seq": 328,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              52,
+              57,
+              151,
+              80
+            ]
+          ]
+        }
+      ],
+      "events": [
+        {
+          "entity": "102",
+          "kind": "valve_open",
+          "text": "已打开阀门",
+          "seq": 328
+        }
+      ],
+      "controls": [
+        {
+          "op": "hold",
+          "key": "W",
+          "id": 1,
+          "seq": 28
+        },
+        {
+          "op": "release",
+          "key": "W",
+          "id": 2,
+          "seq": 275
+        },
+        {
+          "op": "hold",
+          "key": "E",
+          "id": 3,
+          "seq": 328
+        },
+        {
+          "op": "release",
+          "key": "E",
+          "id": 4,
+          "seq": 377
+        },
+        {
+          "op": "hold",
+          "key": "S",
+          "id": 5,
+          "seq": 449
+        },
+        {
+          "op": "release",
+          "key": "S",
+          "id": 6,
+          "seq": 580
+        },
+        {
+          "op": "hold",
+          "key": "W",
+          "id": 7,
+          "seq": 626
+        },
+        {
+          "op": "release",
+          "key": "W",
+          "id": 8,
+          "seq": 869
+        }
+      ],
+      "samples": [
+        {
+          "event": "valve_open",
+          "seq": 328,
+          "text": "prompt",
+          "entity": "102",
+          "min_delta": 15,
+          "within_s": 0.5,
+          "before_s": 0.062158900138456374,
+          "after_s": 0.2222474986629095,
+          "before": 313,
+          "after": 372,
+          "region": [
+            26,
+            30,
+            83,
+            32
+          ],
+          "box": [
+            34,
+            38,
+            101,
+            54
+          ],
+          "inside": 54.01119402985075,
+          "outside": 1.3213383838383839,
+          "delta": 52.68985564601237,
+          "before_end": 321,
+          "after_end": 376,
+          "stem": "clear"
+        }
+      ]
+    },
+    "dim": {
+      "layout": "# 维修间场景只显示当前操作和开阀结果。\nTextShadow: {Offset: [1, 1], Color: [26, 36, 42, 245]}\nElements:\n  - {Text: prompt, Anchor: [0, 0], Position: [52, 54], Font: 26, Color: [49, 53, 57, 255]}\n",
+      "old": "met_checks",
+      "height": 16,
+      "verdict": "findings",
+      "session": "20261214T103510Z-26846cbd37",
+      "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+      "loaded_assets": {
+        "assets/scenes/Valve.redflag": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+        "assets/ui/panel.yaml": "b3a9912d088285fb6bb4185cbd7ad14fa80f0da9cc8554c266c1c386d39381df"
+      },
+      "draws": [
+        {
+          "seq": 1,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              51,
+              57,
+              267,
+              80
+            ]
+          ]
+        },
+        {
+          "seq": 157,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              53,
+              57,
+              145,
+              80
+            ]
+          ]
+        },
+        {
+          "seq": 380,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              52,
+              57,
+              151,
+              80
+            ]
+          ]
+        }
+      ],
+      "events": [
+        {
+          "entity": "102",
+          "kind": "valve_open",
+          "text": "已打开阀门",
+          "seq": 380
+        }
+      ],
+      "controls": [
+        {
+          "op": "hold",
+          "key": "W",
+          "id": 1,
+          "seq": 67
+        },
+        {
+          "op": "release",
+          "key": "W",
+          "id": 2,
+          "seq": 323
+        },
+        {
+          "op": "hold",
+          "key": "E",
+          "id": 3,
+          "seq": 380
+        },
+        {
+          "op": "release",
+          "key": "E",
+          "id": 4,
+          "seq": 429
+        },
+        {
+          "op": "hold",
+          "key": "S",
+          "id": 5,
+          "seq": 508
+        },
+        {
+          "op": "release",
+          "key": "S",
+          "id": 6,
+          "seq": 641
+        },
+        {
+          "op": "hold",
+          "key": "W",
+          "id": 7,
+          "seq": 701
+        },
+        {
+          "op": "release",
+          "key": "W",
+          "id": 8,
+          "seq": 959
+        }
+      ],
+      "samples": [
+        {
+          "event": "valve_open",
+          "seq": 380,
+          "text": "prompt",
+          "entity": "102",
+          "min_delta": 15,
+          "within_s": 0.5,
+          "before_s": 0.08322140030213632,
+          "after_s": 0.20442670135525987,
+          "before": 360,
+          "after": 423,
+          "region": [
+            26,
+            30,
+            83,
+            32
+          ],
+          "box": [
+            34,
+            38,
+            101,
+            54
+          ],
+          "inside": 6.889925373134329,
+          "outside": 0.36426767676767674,
+          "delta": 6.525657696366652,
+          "before_end": 368,
+          "after_end": 429,
+          "stem": "dim"
+        }
+      ]
+    },
+    "front": {
+      "layout": "Sprites: {panel: Bar.png}\n# 维修间场景只显示当前操作和开阀结果。\nTextShadow: {Offset: [1, 1], Color: [26, 36, 42, 245]}\nElements:\n  - {Text: prompt, Anchor: [0, 0], Position: [52, 54], Font: 26}\n  - {Sprite: panel, Anchor: [0, 0], Position: [38, 52], Size: [275, 32], Color: [235, 255, 255, 255]}\n",
+      "old": "met_checks",
+      "height": 16,
+      "verdict": "findings",
+      "session": "20261214T103516Z-7fa394b19d",
+      "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+      "loaded_assets": {
+        "assets/scenes/Valve.redflag": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+        "assets/ui/panel.yaml": "b151e25e1884568794128ad5a8115f963765290ec2ba63dfb8f913048d90700a"
+      },
+      "draws": [
+        {
+          "seq": 1,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              51,
+              57,
+              267,
+              80
+            ]
+          ]
+        },
+        {
+          "seq": 139,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              53,
+              57,
+              145,
+              80
+            ]
+          ]
+        },
+        {
+          "seq": 364,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              52,
+              57,
+              151,
+              80
+            ]
+          ]
+        }
+      ],
+      "events": [
+        {
+          "entity": "102",
+          "kind": "valve_open",
+          "text": "已打开阀门",
+          "seq": 364
+        }
+      ],
+      "controls": [
+        {
+          "op": "hold",
+          "key": "W",
+          "id": 1,
+          "seq": 49
+        },
+        {
+          "op": "release",
+          "key": "W",
+          "id": 2,
+          "seq": 306
+        },
+        {
+          "op": "hold",
+          "key": "E",
+          "id": 3,
+          "seq": 364
+        },
+        {
+          "op": "release",
+          "key": "E",
+          "id": 4,
+          "seq": 420
+        },
+        {
+          "op": "hold",
+          "key": "S",
+          "id": 5,
+          "seq": 490
+        },
+        {
+          "op": "release",
+          "key": "S",
+          "id": 6,
+          "seq": 622
+        },
+        {
+          "op": "hold",
+          "key": "W",
+          "id": 7,
+          "seq": 680
+        },
+        {
+          "op": "release",
+          "key": "W",
+          "id": 8,
+          "seq": 938
+        }
+      ],
+      "samples": [
+        {
+          "event": "valve_open",
+          "seq": 364,
+          "text": "prompt",
+          "entity": "102",
+          "min_delta": 15,
+          "within_s": 0.5,
+          "before_s": 0.07923340052366257,
+          "after_s": 0.20674360054545105,
+          "before": 345,
+          "after": 405,
+          "region": [
+            26,
+            30,
+            83,
+            32
+          ],
+          "box": [
+            34,
+            38,
+            101,
+            54
+          ],
+          "inside": 0.0,
+          "outside": 0.0,
+          "delta": 0.0,
+          "before_end": 351,
+          "after_end": 413,
+          "stem": "front"
+        }
+      ]
+    },
+    "behind": {
+      "layout": "Sprites: {panel: Bar.png}\n# 维修间场景只显示当前操作和开阀结果。\nTextShadow: {Offset: [1, 1], Color: [26, 36, 42, 245]}\nElements:\n  - {Sprite: panel, Anchor: [0, 0], Position: [38, 52], Size: [275, 32], Color: [235, 255, 255, 255]}\n  - {Text: prompt, Anchor: [0, 0], Position: [52, 54], Font: 26}\n",
+      "old": "met_checks",
+      "height": 16,
+      "verdict": "met_checks",
+      "session": "20261214T103521Z-2400168468",
+      "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+      "loaded_assets": {
+        "assets/scenes/Valve.redflag": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+        "assets/ui/panel.yaml": "93c7bfc6011223fc5bfb91077b2d69dd970ecfc505d3cbe5f44d6ae25b359f8a"
+      },
+      "draws": [
+        {
+          "seq": 1,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              51,
+              57,
+              267,
+              80
+            ]
+          ]
+        },
+        {
+          "seq": 115,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              53,
+              57,
+              145,
+              80
+            ]
+          ]
+        },
+        {
+          "seq": 341,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              52,
+              57,
+              151,
+              80
+            ]
+          ]
+        }
+      ],
+      "events": [
+        {
+          "entity": "102",
+          "kind": "valve_open",
+          "text": "已打开阀门",
+          "seq": 341
+        }
+      ],
+      "controls": [
+        {
+          "op": "hold",
+          "key": "W",
+          "id": 1,
+          "seq": 26
+        },
+        {
+          "op": "release",
+          "key": "W",
+          "id": 2,
+          "seq": 282
+        },
+        {
+          "op": "hold",
+          "key": "E",
+          "id": 3,
+          "seq": 341
+        },
+        {
+          "op": "release",
+          "key": "E",
+          "id": 4,
+          "seq": 395
+        },
+        {
+          "op": "hold",
+          "key": "S",
+          "id": 5,
+          "seq": 714
+        },
+        {
+          "op": "release",
+          "key": "S",
+          "id": 6,
+          "seq": 846
+        },
+        {
+          "op": "hold",
+          "key": "W",
+          "id": 7,
+          "seq": 907
+        },
+        {
+          "op": "release",
+          "key": "W",
+          "id": 8,
+          "seq": 1153
+        }
+      ],
+      "samples": [
+        {
+          "event": "valve_open",
+          "seq": 341,
+          "text": "prompt",
+          "entity": "102",
+          "min_delta": 15,
+          "within_s": 0.5,
+          "before_s": 0.10065410064999014,
+          "after_s": 0.19960640044882894,
+          "before": 317,
+          "after": 381,
+          "region": [
+            26,
+            30,
+            83,
+            32
+          ],
+          "box": [
+            34,
+            38,
+            101,
+            54
+          ],
+          "inside": 28.242537313432837,
+          "outside": 0.7607323232323232,
+          "delta": 27.481804990200516,
+          "before_end": 324,
+          "after_end": 389,
+          "stem": "behind"
+        }
+      ]
+    }
+  }
+}

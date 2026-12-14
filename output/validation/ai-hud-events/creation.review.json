@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "title": "操作提示出现时，隐藏挡住它的进度条。",
+  "intent": "assets/scenes/East/Room.redflag · 两局按 valve.json 复测。",
+  "systems": [
+    {
+      "name": "assets/ui/panel.yaml",
+      "change": "panel / HideWhen  空字符串 → prompt（两局加载的版本已核对）"
+    }
+  ],
+  "steps": [
+    {
+      "action": "修改前 · 20261214T105620Z-7c561b6636",
+      "expect": "操作员（102）第一次移动了 1.25 米。valve_open 发生 1 次。第 361 帧发生 valve_open。prompt 的灰度变化只有 0.00，低于 15。请对照事件前后的局部。"
+    },
+    {
+      "action": "修改后 · 20261214T105626Z-75bb66d3fa",
+      "expect": "操作员（102）第一次移动了 1.25 米。valve_open 发生 1 次。对照 1 次事件，提示区域的灰度变化最小为 52.69。满足本次配置中的检查条件。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修改前 · valve_open 前 · prompt · 局部",
+      "file": "baseline-event-1-before-detail.png",
+      "sha256": "0ea66fe3ce1a9b88e701e9952f9af77732147de97b9a0d5ab1b4106070b30a7b"
+    },
+    {
+      "label": "修改前 · valve_open 后 · prompt · 局部",
+      "file": "baseline-event-1-after-detail.png",
+      "sha256": "0ea66fe3ce1a9b88e701e9952f9af77732147de97b9a0d5ab1b4106070b30a7b"
+    },
+    {
+      "label": "修改后 · valve_open 前 · prompt · 局部",
+      "file": "session-event-1-before-detail.png",
+      "sha256": "0ddca66d5a338dfa250e19dd810c7ea2631b788d840ceb81d4411902f598bccc"
+    },
+    {
+      "label": "修改后 · valve_open 后 · prompt · 局部",
+      "file": "session-event-1-after-detail.png",
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e"
+    },
+    {
+      "label": "修改前 · 试玩评测",
+      "file": "baseline.json",
+      "sha256": "b4a4fb508858e117f35ff2927652974c92f5b57d847d72d1bc6314d719309f6a"
+    },
+    {
+      "label": "修改前 · valve_open 前 · prompt · 第 339 至 345 帧",
+      "file": "baseline-event-1-before.jpg",
+      "sha256": "25827d1eabf8e638c6ec2d8f6f6eb7731e39a1cfdb7d29aff4f88d91dd5b938f"
+    },
+    {
+      "label": "修改前 · valve_open 后 · prompt · 第 401 至 407 帧",
+      "file": "baseline-event-1-after.jpg",
+      "sha256": "25827d1eabf8e638c6ec2d8f6f6eb7731e39a1cfdb7d29aff4f88d91dd5b938f"
+    },
+    {
+      "label": "修改前 · 第 978 至 983 帧",
+      "file": "baseline.jpg",
+      "sha256": "25827d1eabf8e638c6ec2d8f6f6eb7731e39a1cfdb7d29aff4f88d91dd5b938f"
+    },
+    {
+      "label": "修改后 · 试玩评测",
+      "file": "session.json",
+      "sha256": "5beaccb950509e79143002ea6b41a6372a6a87482f53b862979f75daf0779a9d"
+    },
+    {
+      "label": "修改后 · valve_open 前 · prompt · 第 334 至 340 帧",
+      "file": "session-event-1-before.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "修改后 · valve_open 后 · prompt · 第 397 至 403 帧",
+      "file": "session-event-1-after.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "修改后 · 第 944 至 950 帧",
+      "file": "session.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "Forge · 同一事件的前后画面",
+      "file": "forge-images.png",
+      "sha256": "b19c40e90f7370fdfa9c7c1957909dabf7f9042e9989be3469e50e76580c94ff"
+    },
+    {
+      "label": "Forge · 修改与复测",
+      "file": "forge-steps.png",
+      "sha256": "77ca6018acb1b8c61fa636a2808b7e90d4c135ab395d5768e892b8f7ccda4cae"
+    },
+    {
+      "label": "布局版本 · 旧局、复测与撤销",
+      "file": "edits.json",
+      "sha256": "2ab292f0a6d3230313a1075abea2681e026f81e7df136b6284fd512433db0d98"
+    },
+    {
+      "label": "原布局 · 开阀前 · 第 313 至 321 帧",
+      "file": "clear-before.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "原布局 · 开阀后 · 第 372 至 376 帧",
+      "file": "clear-after.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "低亮度 · 开阀前 · 第 360 至 368 帧",
+      "file": "dim-before.jpg",
+      "sha256": "158856df16efce56b71571df36e4c6a1649fadc54e433d9fc5b839e5bcb86376"
+    },
+    {
+      "label": "低亮度 · 开阀后 · 第 423 至 429 帧",
+      "file": "dim-after.jpg",
+      "sha256": "7a720f08ff5906a6a1849d12fdc111ec2613a226d6b47eb5679e810d6f8bb766"
+    },
+    {
+      "label": "进度条在前 · 开阀前 · 第 345 至 351 帧",
+      "file": "front-before.jpg",
+      "sha256": "ae52eadbc66b27fd68de3c4e967c9758e51702aa3474f045e20ca14d51c57cb1"
+    },
+    {
+      "label": "进度条在前 · 开阀后 · 第 405 至 413 帧",
+      "file": "front-after.jpg",
+      "sha256": "ae52eadbc66b27fd68de3c4e967c9758e51702aa3474f045e20ca14d51c57cb1"
+    },
+    {
+      "label": "文字在前 · 开阀前 · 第 317 至 324 帧",
+      "file": "behind-before.jpg",
+      "sha256": "767ade64f11217724e3c385ffe60ce95983bf711a92ea98852d691408067cc03"
+    },
+    {
+      "label": "文字在前 · 开阀后 · 第 381 至 389 帧",
+      "file": "behind-after.jpg",
+      "sha256": "116ed2a722cb7baa373753fe0691f89299649efb22fb55351681ec57b13f7e05"
+    },
+    {
+      "label": "原布局 · 开阀前 · 局部",
+      "file": "clear-before-detail.png",
+      "sha256": "0ddca66d5a338dfa250e19dd810c7ea2631b788d840ceb81d4411902f598bccc"
+    },
+    {
+      "label": "原布局 · 开阀后 · 局部",
+      "file": "clear-after-detail.png",
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e"
+    },
+    {
+      "label": "低亮度 · 开阀前 · 局部",
+      "file": "dim-before-detail.png",
+      "sha256": "7e16bfbd9d10452dcd98cb98ba6f947d64bc4ebf7b5d7ef73e45299aac72a28e"
+    },
+    {
+      "label": "低亮度 · 开阀后 · 局部",
+      "file": "dim-after-detail.png",
+      "sha256": "36cf7953a206e9e9507607ea6c159279f5caaa44b30b275fef1a61582f056626"
+    },
+    {
+      "label": "进度条在前 · 开阀前 · 局部",
+      "file": "front-before-detail.png",
+      "sha256": "d90fa05b67d61bf825af1c46698636f20f3a1b8b21dd5d07e76a012b30069377"
+    },
+    {
+      "label": "进度条在前 · 开阀后 · 局部",
+      "file": "front-after-detail.png",
+      "sha256": "d90fa05b67d61bf825af1c46698636f20f3a1b8b21dd5d07e76a012b30069377"
+    },
+    {
+      "label": "文字在前 · 开阀前 · 局部",
+      "file": "behind-before-detail.png",
+      "sha256": "6bf806b9f7134d53d8855b419ed6044b1c33b7c394c61e4aab62d389c5c87a4a"
+    },
+    {
+      "label": "文字在前 · 开阀后 · 局部",
+      "file": "behind-after-detail.png",
+      "sha256": "2eae9f107cb8f40d835dd2e2d5991f525548c6f8bded3ece73d28cfd688d4e08"
+    },
+    {
+      "label": "四组开阀实拍与原始读数",
+      "file": "calibration.json",
+      "sha256": "9f98cb85eb58a51d2d1b2301024c9bdf62e7d136d644f75dae83882f6d4d974c"
+    }
+  ]
+}

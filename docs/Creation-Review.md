@@ -232,6 +232,41 @@ $env:REDFLAG_CAPTURE_EVERY = '0.35'
 .\bin-int\redflag-mcp\Scripts\python.exe -X utf8 tests/check_playtest_iteration.py --hud --exe .\bin\Release-windows-x86_64\RedflagForge\RedflagForge.exe --provider http://127.0.0.1:8080/v1/chat/completions
 ```
 
+## 游戏事件与提示变化
+
+　　在「窗口 → 创作审查」选「操作提示出现时，隐藏挡住它的进度条。」，点「图片」。第一行左右两张都是进度条。按键记录显示 E 已经松开，阀门也确实打开了。第二行左边能读到「E 打开阀门」，右边能读到「阀门已打开」。在「改动与复测」能查到这次改了界面文件中的哪一项。[Forge 实拍](../output/validation/ai-hud-events/forge-images.png) · [原局与撤销记录](../output/validation/ai-hud-events/edits.json)
+
+　　要在自己的项目检查同样的事情，先选一条脚本会记录的事件，再选玩家此时应看到变化的那行文字。下面是 `tests/check_playtest_hud_visibility.py` 的 `make_room` 在临时项目 `assets/playtests/valve.json` 中加入的检查。将 `hud_changes` 合并到原有的 `checks` 中，原有位移和开阀条件仍然生效。
+
+```json
+{
+  "checks": {
+    "hud_changes": [
+      {"event": "valve_open", "entity": "102", "text": "prompt", "within_s": 0.5, "min_delta": 15}
+    ]
+  }
+}
+```
+
+　　这里检查的是 102 号操作员打开阀门时，界面中名为 `prompt` 的提示。省略 `entity` 时会检查所有同名事件。输入一次 `evaluate_playtest`，在 `current.hud_changes` 中找到事件的 `seq`。把 `before`、`after` 分别作为 `read_playtest_image` 的 `seq`，用同一个 `region` 看前后两张局部。归档后，在 `get_creation_review` 的清单中选对应的图片，交给 `read_review_image`。
+
+　　录像工具隔一段时间抓一张图，每次采集也要花时间。这里要求前一张从事件前半秒内开始采集，后一张在事件后半秒内采完。采集过程跨过事件、前后分辨率不同、提示没有唯一位置等情况都不能用作这一对图。若有两次开阀，中间没有合适的画面，也不能把同一对图片算两次。缺少证据会报告 `hud_change_not_observed`。有图却变化太小会报告 `hud_change_too_small`。两种情况下都先停下自动调参。
+
+　　`scripts/redflag_mcp/playtest_hud.py` 中的 `measure_change` 取能包住两段提示的最小矩形，按相同位置逐像素比较。两张灰度图中把较暗的值从较亮的值里减去，求框内平均值 `inside`，再减掉外圈的平均变化 `outside`。结果 `delta` 小于零时记零。外圈取半行字高，主要用来估算背景一起变亮或变暗的影响。[Pillow 的逐像素差值定义](https://pillow.readthedocs.io/en/stable/reference/ImageChops.html#PIL.ImageChops.difference)
+
+　　每个像素的灰度从 0 到 255。[四组开阀实拍](../output/validation/ai-hud-events/calibration.json)的变化分别为 52.69、6.53、0 和 27.48。这次选 15，是为了在这组画面中把暗字和完全遮挡挑出来。换游戏、文字或分辨率时，建议先在同一环境留一组开发者认可的画面和一组有问题的画面。[Playwright 关于截图环境的说明](https://playwright.dev/docs/test-snapshots#generating-screenshots)
+
+　　另一例是[维修站的两次相位切换](../output/validation/ai-hud-shift/shift.json)。第一次按 Q 的实拍有一张横跨事件，下一张到事件后约 1.04 秒才采完。0.8 秒的检查保留缺测结论。另取 1.25 秒内的图复查，能看到相位倒计时。这两个时间量的是截图与事件相隔多久，无法据此推断游戏显示延迟。
+
+　　文字写错、背景中有东西恰好从字后经过，都可能产生很大的差值。这个值只告诉我们这块画面改动了多少。检查文字是否能读清，还要看局部、整张图和实际显示时间。对界面前景色与背景色有明确要求时，另按设计要求检查颜色。[W3C 对抗锯齿和文字颜色的说明](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+
+　　在 Windows 仓库根目录准备好本机 MCP 选用的 Forge 构建和 ScriptCore。第一条命令只算已知灰度，第二条通过真实 MCP 服务启动三个临时试玩会话，覆盖手工冲突、旧局拒绝、重新开局、发布和撤销。为了复现同一字段冲突和版本不一致，日志里会出现两次预期的拒绝，脚本还会核对拒绝原因和最终文件。
+
+```powershell
+.\bin-int\redflag-mcp\Scripts\python.exe -X utf8 tests/check_playtest_hud_changes.py
+.\bin-int\redflag-mcp\Scripts\python.exe -X utf8 tests/check_playtest_hud_visibility.py
+```
+
 ## 检查资产修改
 
 要查维修站玩家的碰撞尺寸，在 Forge 的层级选「玩家」，展开属性中的「3D 胶囊碰撞体」。将鼠标停在半径上可看它的单位、用途和允许范围。展开「取值记录」可看当初定为 0.35 米的依据。若改过半径，输入框显示新的尺寸，记录仍保留当时的决定。AI 可用 `inspect_scene_fields` 按实体编号 1101 查询同一份说明，拿到磁盘里保存的值，再为本次提案另写理由。预览不会写文件。[属性面板实拍与重开数据](../output/validation/forge-reflection/README.md)

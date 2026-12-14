@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "title": "维修站 · 两次相位切换",
+  "intent": "比较场景切换时左下角的相位提示。按 Q 进入未来，再按 Q 返回。",
+  "systems": [
+    {
+      "name": "操作与事件",
+      "change": "两局都用现有的 TimeShift 按键。每次对照 phase 事件和同名提示。"
+    },
+    {
+      "name": "测试副本",
+      "change": "第二局在提示上方绘制原有进度条图片，其余布局保留。两局都保存 0.8 秒和 1.25 秒下的结果。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "原布局",
+      "expect": "第 33 帧切换，0.8 秒内没取得完整对照。另查 1.25 秒内的截图，变化为 25.54。第 63 帧返回，变化为 17.80。"
+    },
+    {
+      "action": "提示被挡住",
+      "expect": "第 36 帧切换，0.8 秒内没取得完整对照。另查 1.25 秒内的截图，变化为 0.00。第 64 帧返回，变化为 0.00。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "原布局 · 切换前 · 局部",
+      "file": "normal0-before-detail.png",
+      "sha256": "11b2b8fd88a24c6288772d08785083443f7eec264d0c36495c748358c8dee71f"
+    },
+    {
+      "label": "原布局 · 切换后 · 局部",
+      "file": "normal0-after-detail.png",
+      "sha256": "318b3b1da0d4204b14e7b147423363388c6e4655d989812ab8a9ee5f33134775"
+    },
+    {
+      "label": "原布局 · 返回前 · 局部",
+      "file": "normal1-before-detail.png",
+      "sha256": "33bc8184319bda47941269b8307e995facb97dd4de790d1135c20a51f1141fc3"
+    },
+    {
+      "label": "原布局 · 返回后 · 局部",
+      "file": "normal1-after-detail.png",
+      "sha256": "0d67eb8a6ff18cd8f47cc1e987f30d54ecf47107e888a5c0c0243fe3c9555f67"
+    },
+    {
+      "label": "提示被挡住 · 切换前 · 局部",
+      "file": "cover0-before-detail.png",
+      "sha256": "48076c8f920c2ff5b2e1b42ce5f84d80689891a8b5c901c2d321493d30cc6144"
+    },
+    {
+      "label": "提示被挡住 · 切换后 · 局部",
+      "file": "cover0-after-detail.png",
+      "sha256": "8a39519fcfaab4f67ab51c9f1930e127c9f587bfa20f90548fd6689de1bd772f"
+    },
+    {
+      "label": "提示被挡住 · 返回前 · 局部",
+      "file": "cover1-before-detail.png",
+      "sha256": "fa79e5bbb34dd41c86e2636f05b28a8041db2df45ac8e37cde357ad9d712ceb1"
+    },
+    {
+      "label": "提示被挡住 · 返回后 · 局部",
+      "file": "cover1-after-detail.png",
+      "sha256": "ab00011c8c16f77902252e04cc1c339debd2373714393187b7418bf4ca5cd902"
+    },
+    {
+      "label": "原布局 · 切换前 · 第 31 至 32 帧",
+      "file": "normal0-before.jpg",
+      "sha256": "5188b0e629ebd2bc0c9e1273d0225dc825c563ccaafc8ed6953f97e62e2ff8c9"
+    },
+    {
+      "label": "原布局 · 切换后 · 第 38 至 39 帧",
+      "file": "normal0-after.jpg",
+      "sha256": "ead63f7bcda43f618aaeffd93aec37592da9fd78c805ba0db8d837fb14815499"
+    },
+    {
+      "label": "原布局 · 返回前 · 第 61 至 62 帧",
+      "file": "normal1-before.jpg",
+      "sha256": "5978c14d613851506c4227fc8414590aaee1716bb24dbcc916e82a25719019b0"
+    },
+    {
+      "label": "原布局 · 返回后 · 第 65 至 65 帧",
+      "file": "normal1-after.jpg",
+      "sha256": "c2c0dcdd21fda64c5938934ca998c4278c379fed66b93a2a2e378876bf3c926c"
+    },
+    {
+      "label": "提示被挡住 · 切换前 · 第 32 至 34 帧",
+      "file": "cover0-before.jpg",
+      "sha256": "bd2729f9a9ba1cdf790aab26a8ec62d66fd688867a124559175e6df3b2cd80d7"
+    },
+    {
+      "label": "提示被挡住 · 切换后 · 第 40 至 42 帧",
+      "file": "cover0-after.jpg",
+      "sha256": "699cf804207382135c20e0a244d6cfda3df4d07a9d34fb84f65b07fa96938a0b"
+    },
+    {
+      "label": "提示被挡住 · 返回前 · 第 62 至 63 帧",
+      "file": "cover1-before.jpg",
+      "sha256": "a48002e2f1d4930206e0e3a647ba20965dfabca4cc94dda24743b4078f925864"
+    },
+    {
+      "label": "提示被挡住 · 返回后 · 第 66 至 67 帧",
+      "file": "cover1-after.jpg",
+      "sha256": "89213e95751def42dce17b51557aab6fcf8bc0ba2b4ce429f8ae268031ee85e5"
+    },
+    {
+      "label": "实测 · 相位切换的两组时间范围与对应画面",
+      "file": "shift.json",
+      "sha256": "c47458c04b9d0cb4f36c2d8b86a7176a3dfe3088de55ca45b7bb291654542365"
+    }
+  ]
+}
