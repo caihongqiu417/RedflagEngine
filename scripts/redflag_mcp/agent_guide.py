@@ -30,6 +30,7 @@ WORKFLOWS = {
     "playtest": ("用当前 Agent 自己的模型试玩",
                  "先读项目的试玩配置，取得动作按键和要观察的事件。开局后读状态和实机图，根据观察输入，"
                  "核对每个命令的回执与下一段位移、事件。由人接管后停止操作。结束后按相同规则评测，可传上一局作比较。"
+                 "小字看不清时，用 read_playtest_image 返回的 seq 和 region=[左,上,宽,高] 再看局部。按 image_size 取像素，核对两次 image_sha256 相同。"
                  "把 read_playtest 的 feedback_id 随下一步传给 control_playtest。批注有变化就重读再选择，已经按住的键仍要松开。"
                  "测速时看 checks.route 指定的角色、路段和目标。没有走完这段路就先补测。"
                  "检查语音时用 checks.speech 指定角色，查看 speech_lines。finish 为 true 时要确认整句播完。"

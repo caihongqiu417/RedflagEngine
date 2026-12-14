@@ -1,6 +1,8 @@
-"""从随仓库提供的 Claude Code 配置连接服务，在临时游戏中读取工作流和一张试玩图。"""
+"""用仓库的 Claude Code 配置连接服务，在临时游戏中读取工作流和试玩画面。"""
 import asyncio
 import base64
+import hashlib
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -41,23 +43,55 @@ async def check(project):
         profile = await call("inspect_playtest_profile", profile="test.json")
         assert profile.structured_content == {"actor": "41"}
 
-        async def image(seq):
-            return (await call("read_playtest_image", session="test", seq=seq)).content
+        folder = project / "captures/playtests/test"
+        originals = {seq: (folder / f"images/{seq}.jpg").read_bytes() for seq in (4, 20)}
+
+        async def image(seq, **options):
+            return (await call("read_playtest_image", session="test", seq=seq, **options)).content
+
+        def check_source(info, expected):
+            data = json.loads(info.text)
+            assert (data["seq"], data["seq_end"]) == (expected, expected + 1)
+            assert data["source"] == "game client" and data["client_size"] == [1920, 1080]
+            assert data["image_size"] == [13, 9]
+            assert data["image_sha256"] == hashlib.sha256(originals[expected]).hexdigest()
+            return data
 
         assert [block.type for block in await image(3)] == ["text"]
         for seq, expected in [(5, 4), (19, 4), (20, 20), (None, 20)]:
             info, photo = await image(seq)
-            assert json.loads(info.text)["seq"] == expected
+            check_source(info, expected)
             assert photo.type == "image" and photo.mime_type == "image/jpeg"
-            assert base64.b64decode(photo.data) == (project / "captures/playtests/test/images" / f"{expected}.jpg").read_bytes()
+            assert base64.b64decode(photo.data) == originals[expected]
+
+        # 区域按 JPEG 的像素选取。对照解码后的原图，避免把 JPEG 压缩误差算成裁剪错误。
+        for seq, expected, region in [(19, 4, [3, 2, 5, 4]), (None, 20, [12, 8, 1, 1])]:
+            info, photo = await image(seq, region=region)
+            assert check_source(info, expected)["region"] == region
+            assert photo.type == "image" and photo.mime_type == "image/png"
+            x, y, width, height = region
+            png = base64.b64decode(photo.data)
+            with Image.open(BytesIO(originals[expected])) as source, Image.open(BytesIO(png)) as part:
+                assert part.format == "PNG" and part.size == (width, height)
+                assert part.convert("RGB").tobytes() == source.crop((x, y, x + width, y + height)).tobytes()
+
+        for region in ([12, 0, 2, 1], [0, 8, 1, 2], [-1, 0, 1, 1], [0, -1, 1, 1],
+                       [0, 0, 0, 1], [0, 0, 1, 0], [0, 0, -1, 1], [0, 0, 1, -1],
+                       [0.5, 0, 1, 1], [], [0, 0, 1], [0, 0, 1, 1, 2]):
+            result = await client.call_tool("read_playtest_image", {"session": "test", "region": region})
+            assert result.is_error, region
+        for seq, original in originals.items():
+            assert (folder / f"images/{seq}.jpg").read_bytes() == original
+
         result = await client.call_tool("read_playtest_image", {"session": "../test-other"})
         assert result.is_error
 
-        folder = project / "captures/playtests/test"
+        (folder.parent.parent / "file.jpg").write_bytes(originals[4])
         (folder / "media.jsonl").write_text('{"seq":30,"image":"../../file.jpg"}\n', encoding="utf-8")
-        result = await client.call_tool("read_playtest_image", {"session": "test"})
-        assert result.is_error
-        print(f"PASS  {len(tools)} tools, {len(caps['workflows'])} workflows, profile and sampled images over stdio")
+        for options in ({}, {"region": [0, 0, 1, 1]}):
+            result = await client.call_tool("read_playtest_image", {"session": "test", **options})
+            assert result.is_error
+        print(f"PASS  {len(tools)} tools, {len(caps['workflows'])} workflows, profile, JPEG and PNG regions over stdio")
 
 
 if __name__ == "__main__":
@@ -72,7 +106,10 @@ if __name__ == "__main__":
         with (folder / "media.jsonl").open("wb") as stream:
             for seq in (4, 20):
                 name = f"images/{seq}.jpg"
-                Image.new("RGB", (8, 8), (seq, 5, 6)).save(folder / name)
-                stream.write(json.dumps({"seq": seq, "seq_end": seq + 1, "image": name}).encode() + b"\n")
+                photo = Image.new("RGB", (13, 9))
+                photo.putdata([(x * 17, y * 25, seq * 10) for y in range(9) for x in range(13)])
+                photo.save(folder / name)
+                record = dict(seq=seq, seq_end=seq + 1, image=name, source="game client", client_size=[1920, 1080])
+                stream.write(json.dumps(record).encode() + b"\n")
             stream.write(b'{"seq":')  # 采集进程还没有写完下一条记录。
         asyncio.run(check(project))

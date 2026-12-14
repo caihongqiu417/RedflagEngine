@@ -310,3 +310,53 @@ RecordPlaytestAsset(path, source);
 每个数取六局的中位数。输入量按模型实际计算的文字和图像单元（token）统计，时间从写批注的游戏帧算到新按键生效。维修站仍有一局等了 6.35 秒，旧版最慢一局为 5.21 秒。维修间的时间差很小，还看不出稳定提升。
 
 \note{Windows Release、Vulkan、RTX 5070 Ti Laptop、1280 × 720 截图，模型为 Qwen3-VL-2B-Instruct Q4\_K\_M。参考 \href{https://github.com/ggml-org/llama.cpp/blob/b10887/tools/server/server-context.cpp\#L3217-L3225}{llama.cpp b10887 复用输入的实现}。两组实测见 \path{output/validation/ai-picture-*/timings.json}，只看图的回答见 \path{output/validation/ai-handoff-valve/vision.json}。}
+
+\clearpage
+\section{同一张截图里的细节}
+
+在维修站的另一局里，角色向右走了一步。再看屏幕上原来放着红箱子的位置，只能看到机器人的外壳。把视线往左移，就能重新找到货架和箱子。核对刚才看见的东西时，先确认取的是哪一张截图。
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{.32\linewidth}
+    \centering
+    \includegraphics[viewport=853 128 1071 299,clip,width=.96\linewidth]{../../../output/validation/ai-picture-station/seen-1.jpg}\\[3pt]
+    {\small 第 24 帧，按 D 之前}
+  \end{minipage}\hfill%
+  \begin{minipage}{.32\linewidth}
+    \centering
+    \includegraphics[viewport=853 128 1071 299,clip,width=.96\linewidth]{../../../output/validation/ai-picture-station/result-1.jpg}\\[3pt]
+    {\small 第 116 帧，松开 D 之后}
+  \end{minipage}\hfill%
+  \begin{minipage}{.32\linewidth}
+    \centering
+    \includegraphics[viewport=650 128 868 299,clip,width=.96\linewidth]{../../../output/validation/ai-picture-station/result-1.jpg}\\[3pt]
+    {\small 第 116 帧，向左找回箱子}
+  \end{minipage}
+  \caption{维修站实机局部，帧号为采集的起始帧。前两幅从截图左上角向右数 853 像素、向下数 421 像素，取宽 218、高 171 像素的区域。第三幅沿用第二幅的原图，只把起点向左移到第 650 列（从 0 起算）。}
+\end{figure}
+
+游戏窗口有 1920 × 1080 像素，采集器保存的截图只有 1280 × 720 像素。外部助手先用 \code{read\_playtest\_image} 查看整图，按返回的截图尺寸 \code{image\_size} 选区域。再用同一个会话和第一次返回的起始帧号 \code{seq} 请求局部。省略帧号会得到最新画面，人物可能已经走开了。
+
+服务器从保存的 JPEG 中取出这块区域，用 PNG 传回，避免再压缩一次丢掉笔画。两次结果都附有原始文件的指纹 \code{image\_sha256}。指纹一致，说明两次用的是同一张截图。要检查裁剪位置，还要把局部与原图对应位置的像素逐一比较。
+
+\subsection{箱子的颜色和界面提示}
+
+我们回到上一页的实验。蓝桶在画面哪一边需要看整图，另外四个问题可以单看局部。每题沿用原来的两种选项顺序，模型仍用 Qwen3-VL-2B。下表列出每项答对的次数。
+
+{\small\noindent
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+观察位置 & 整图 & 预先选好的局部\\
+\midrule
+维修站货架下的红箱 & 0/2 & 2/2\\
+维修站左下角的相位键 Q & 0/2 & 2/2\\
+维修间开阀前的操作提示 & 1/2 & 2/2\\
+维修间开阀后的提示 & 2/2 & 2/2\\
+\bottomrule
+\end{tabularx}\par}
+\smallskip
+
+这次由测试者先看原图并指定位置。结果说明，这几处细节值得单独复查。模型能否自己找到它们，还需要另测。自动试玩仍只发整图。
+
+\note{源码见 \path{scripts/redflag_mcp/server.py} 中的 \code{read\_playtest\_image}，坐标约定见 \href{https://pillow.readthedocs.io/en/stable/reference/Image.html\#PIL.Image.Image.crop}{Pillow 的 Image.crop 说明}。题目、坐标和回答见 \path{output/validation/ai-handoff-valve/regions.json}。}

@@ -1,0 +1,322 @@
+[
+  {
+    "file": "station.jpg",
+    "sha256": "25631fe6352fcd123f3fe851ec8b22d7bd3ce227e288e8f2afb31c246e233149",
+    "prompt": "画面右边货架脚下靠近草丛的小箱子是什么颜色？",
+    "candidates": [
+      [
+        "red",
+        "红色"
+      ],
+      [
+        "blue",
+        "蓝色"
+      ],
+      [
+        "other",
+        "其他或看不清"
+      ]
+    ],
+    "expected": "red",
+    "actual": "blue",
+    "region": [
+      853,
+      421,
+      218,
+      171
+    ],
+    "region_choice": "red",
+    "seq": 23,
+    "image_size": [
+      1280,
+      720
+    ],
+    "client_size": [
+      1920,
+      1080
+    ],
+    "jpeg_bytes": 165093,
+    "region_bytes": 65048,
+    "region_sha256": "2d552bf38c09e2493801e135da84656b01259d50271e5548285721c90dbd50e0"
+  },
+  {
+    "file": "station.jpg",
+    "sha256": "25631fe6352fcd123f3fe851ec8b22d7bd3ce227e288e8f2afb31c246e233149",
+    "prompt": "左下角“相位”左侧标注哪个字母？",
+    "candidates": [
+      [
+        "E",
+        "E"
+      ],
+      [
+        "Q",
+        "Q"
+      ],
+      [
+        "other",
+        "其他或看不清"
+      ]
+    ],
+    "expected": "Q",
+    "actual": "E",
+    "region": [
+      0,
+      551,
+      190,
+      126
+    ],
+    "region_choice": "Q",
+    "seq": 23,
+    "image_size": [
+      1280,
+      720
+    ],
+    "client_size": [
+      1920,
+      1080
+    ],
+    "jpeg_bytes": 165093,
+    "region_bytes": 29707,
+    "region_sha256": "c9ed5125051b97bef5264d48f144b71598df37cb016cc318f6f4291589a7e1b3"
+  },
+  {
+    "file": "seen-3.jpg",
+    "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+    "prompt": "左上角白色小字写的是什么？只按图片中的原文选择。",
+    "candidates": [
+      [
+        "prompt",
+        "E 打开阀门"
+      ],
+      [
+        "opened",
+        "阀门已打开"
+      ],
+      [
+        "other",
+        "其他或看不清"
+      ]
+    ],
+    "expected": "prompt",
+    "actual": "prompt",
+    "region": [
+      0,
+      0,
+      180,
+      105
+    ],
+    "region_choice": "prompt",
+    "seq": 1132,
+    "image_size": [
+      1280,
+      720
+    ],
+    "client_size": [
+      1920,
+      1080
+    ],
+    "jpeg_bytes": 22274,
+    "region_bytes": 3680,
+    "region_sha256": "66cb2a529506fe7fe034cf780eadd0eae2db2697be887a09c054701962fe0360"
+  },
+  {
+    "file": "result-3.jpg",
+    "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+    "prompt": "左上角白色小字写的是什么？只按图片中的原文选择。",
+    "candidates": [
+      [
+        "prompt",
+        "E 打开阀门"
+      ],
+      [
+        "opened",
+        "阀门已打开"
+      ],
+      [
+        "other",
+        "其他或看不清"
+      ]
+    ],
+    "expected": "opened",
+    "actual": "opened",
+    "region": [
+      0,
+      0,
+      180,
+      105
+    ],
+    "region_choice": "opened",
+    "seq": 1500,
+    "image_size": [
+      1280,
+      720
+    ],
+    "client_size": [
+      1920,
+      1080
+    ],
+    "jpeg_bytes": 22290,
+    "region_bytes": 3897,
+    "region_sha256": "ecf06f53652624b4836285d150088126c31367e53e80a22a0ed96ad3f11be5c8"
+  },
+  {
+    "file": "station.jpg",
+    "sha256": "25631fe6352fcd123f3fe851ec8b22d7bd3ce227e288e8f2afb31c246e233149",
+    "prompt": "画面右边货架脚下靠近草丛的小箱子是什么颜色？",
+    "candidates": [
+      [
+        "other",
+        "其他或看不清"
+      ],
+      [
+        "blue",
+        "蓝色"
+      ],
+      [
+        "red",
+        "红色"
+      ]
+    ],
+    "expected": "red",
+    "actual": "blue",
+    "region": [
+      853,
+      421,
+      218,
+      171
+    ],
+    "region_choice": "red",
+    "seq": 23,
+    "image_size": [
+      1280,
+      720
+    ],
+    "client_size": [
+      1920,
+      1080
+    ],
+    "jpeg_bytes": 165093,
+    "region_bytes": 65048,
+    "region_sha256": "2d552bf38c09e2493801e135da84656b01259d50271e5548285721c90dbd50e0"
+  },
+  {
+    "file": "station.jpg",
+    "sha256": "25631fe6352fcd123f3fe851ec8b22d7bd3ce227e288e8f2afb31c246e233149",
+    "prompt": "左下角“相位”左侧标注哪个字母？",
+    "candidates": [
+      [
+        "other",
+        "其他或看不清"
+      ],
+      [
+        "Q",
+        "Q"
+      ],
+      [
+        "E",
+        "E"
+      ]
+    ],
+    "expected": "Q",
+    "actual": "E",
+    "region": [
+      0,
+      551,
+      190,
+      126
+    ],
+    "region_choice": "Q",
+    "seq": 23,
+    "image_size": [
+      1280,
+      720
+    ],
+    "client_size": [
+      1920,
+      1080
+    ],
+    "jpeg_bytes": 165093,
+    "region_bytes": 29707,
+    "region_sha256": "c9ed5125051b97bef5264d48f144b71598df37cb016cc318f6f4291589a7e1b3"
+  },
+  {
+    "file": "seen-3.jpg",
+    "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+    "prompt": "左上角白色小字写的是什么？只按图片中的原文选择。",
+    "candidates": [
+      [
+        "other",
+        "其他或看不清"
+      ],
+      [
+        "opened",
+        "阀门已打开"
+      ],
+      [
+        "prompt",
+        "E 打开阀门"
+      ]
+    ],
+    "expected": "prompt",
+    "actual": "opened",
+    "region": [
+      0,
+      0,
+      180,
+      105
+    ],
+    "region_choice": "prompt",
+    "seq": 1132,
+    "image_size": [
+      1280,
+      720
+    ],
+    "client_size": [
+      1920,
+      1080
+    ],
+    "jpeg_bytes": 22274,
+    "region_bytes": 3680,
+    "region_sha256": "66cb2a529506fe7fe034cf780eadd0eae2db2697be887a09c054701962fe0360"
+  },
+  {
+    "file": "result-3.jpg",
+    "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+    "prompt": "左上角白色小字写的是什么？只按图片中的原文选择。",
+    "candidates": [
+      [
+        "other",
+        "其他或看不清"
+      ],
+      [
+        "opened",
+        "阀门已打开"
+      ],
+      [
+        "prompt",
+        "E 打开阀门"
+      ]
+    ],
+    "expected": "opened",
+    "actual": "opened",
+    "region": [
+      0,
+      0,
+      180,
+      105
+    ],
+    "region_choice": "opened",
+    "seq": 1500,
+    "image_size": [
+      1280,
+      720
+    ],
+    "client_size": [
+      1920,
+      1080
+    ],
+    "jpeg_bytes": 22290,
+    "region_bytes": 3897,
+    "region_sha256": "ecf06f53652624b4836285d150088126c31367e53e80a22a0ed96ad3f11be5c8"
+  }
+]

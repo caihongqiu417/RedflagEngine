@@ -190,6 +190,16 @@ python scripts/redflag_mcp/creation_reviews.py open ai-handoff-valve --page choi
 python tests/check_playtest_feedback.py
 ```
 
+## 同一张截图里的细节
+
+　　看维修站[按 D 之前的画面](../output/validation/ai-picture-station/seen-1.jpg)，右边货架脚下放着红箱子。[松键后的画面](../output/validation/ai-picture-station/result-1.jpg)里，同一个位置只看得到机器人的外壳。红箱子还在，随着镜头移动，它在屏幕上的位置偏左了。
+
+　　外部助手可以在这一局用 `read_playtest_image` 取回原图。第一次返回的 `seq` 是 24，表示截图从第 24 帧开始。再传同一个 `session`、`seq=24` 和 `region=[853,421,218,171]`，就能单独查看货架脚下。前两个数是从截图左上角向右、向下数的像素，后两个是宽和高。按保存的截图尺寸 `image_size` 选取，这里是 1280 × 720，游戏窗口 `client_size` 则有 1920 × 1080。
+
+　　[read_playtest_image](../scripts/redflag_mcp/server.py) 会找出从指定帧或更早开始采集的最近一张图。未传区域就返回完整 JPEG，传入区域就从这份 JPEG 读取像素，返回 PNG。核对两次的 `seq` 和 `image_sha256`，就知道局部取自哪张原图。第 116 帧沿用旧坐标只能看到机器人。把区域改成 `[650,421,218,171]`，就能重新看到箱子。三次返回的局部都与各自原图的对应像素逐一吻合。
+
+　　在 Forge 的「维修间 · 两个客户端接力」中，打开「文字回执」里的「整图与局部的同题复查」。前面五个问题中，判断蓝桶在左边还是右边需要整图，另外四题可以单看局部。沿用两种选项顺序，模型看整图答对 3 次，看局部答对 8 次。[八组对照](../output/validation/ai-handoff-valve/regions.json)保留了原题、选项、坐标与两次回答。区域由测试者事先选好，结果只反映这几处细节的辨认表现。`explore_playtest` 仍使用完整画面，外部助手可以按需复查。
+
 ## 检查资产修改
 
 要查维修站玩家的碰撞尺寸，在 Forge 的层级选「玩家」，展开属性中的「3D 胶囊碰撞体」。将鼠标停在半径上可看它的单位、用途和允许范围。展开「取值记录」可看当初定为 0.35 米的依据。若改过半径，输入框显示新的尺寸，记录仍保留当时的决定。AI 可用 `inspect_scene_fields` 按实体编号 1101 查询同一份说明，拿到磁盘里保存的值，再为本次提案另写理由。预览不会写文件。[属性面板实拍与重开数据](../output/validation/forge-reflection/README.md)

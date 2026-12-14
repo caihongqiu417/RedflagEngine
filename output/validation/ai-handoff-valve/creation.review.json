@@ -62,6 +62,11 @@
       "label": "只看实机图的五道题",
       "file": "vision.json",
       "sha256": "38122aee6223f96f94d4ce9461750ab0e72e26a133f7b94effac960f8f0871f6"
+    },
+    {
+      "label": "整图与局部的同题复查",
+      "file": "regions.json",
+      "sha256": "aefac05fab50cc3e9e2cbfab4ac3e832ce08bf7ea11cba5384975858bf6732da"
     }
   ]
 }

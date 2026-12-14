@@ -1,9 +1,11 @@
 """读取项目场景，编辑角色资产，并用本地 Redflag 构建检查结果。"""
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
 from threading import Lock
 import json
 import base64
+import hashlib
 import os
 import shutil
 import subprocess
@@ -12,6 +14,7 @@ import sys
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
+from PIL import Image
 from ruamel.yaml import YAML
 import npc_assets
 import animation_transitions
@@ -108,8 +111,9 @@ def inspect_playtest_profile(profile: str) -> dict[str, object]:
 
 
 @app.tool(annotations=READ_ONLY)
-def read_playtest_image(session: str, seq: int | None = None) -> CallToolResult:
-    """直接返回实机 JPEG 和采集时的起止帧号。可选指定帧，取该帧或之前开始采集的最近一张。"""
+def read_playtest_image(session: str, seq: int | None = None, region: list[int] | None = None) -> CallToolResult:
+    """取指定帧或此前最近的实机 JPEG，省略 seq 取最新一张。看小字时传回原 seq 和 region=[左, 上, 宽, 高]，
+    从原图左上角按 image_size 的像素取局部 PNG。两次的 image_sha256 应相同。"""
     try:
         folder = playtest.run_folder(FORGE, session)
     except ValueError as error:
@@ -124,10 +128,31 @@ def read_playtest_image(session: str, seq: int | None = None) -> CallToolResult:
     path = (folder / record["image"]).resolve()
     if path.parent != folder / "images" or path.suffix.lower() != ".jpg":
         raise ToolError("图片记录指向了本局图片目录以外的文件或未知格式。")
+
+    # 采集器可能已缩小窗口画面。局部坐标以保存的截图为准，指纹始终取自完整 JPEG。
+    data = path.read_bytes()
+    mime = "image/jpeg"
     info = {key: record[key] for key in ("seq", "seq_end", "source", "client_size") if key in record}
+    info["image_sha256"] = hashlib.sha256(data).hexdigest()
+    with Image.open(BytesIO(data)) as image:
+        info["image_size"] = image.size
+        if region is not None:
+            if len(region) != 4:
+                raise ToolError("请按 [左, 上, 宽, 高] 填写截图区域。")
+            x, y, width, height = region
+            if (x < 0 or y < 0 or width <= 0 or height <= 0
+                    or x + width > image.width or y + height > image.height):
+                raise ToolError(f"请选择 {image.width} × {image.height} 截图内的一块区域，宽和高都要大于零。")
+
+            output = BytesIO()
+            image.crop((x, y, x + width, y + height)).save(output, "PNG")
+            data = output.getvalue()
+            mime = "image/png"
+            info["region"] = region
+
     return CallToolResult(content=[
         TextContent(type="text", text=json.dumps(info, ensure_ascii=False)),
-        ImageContent(type="image", mime_type="image/jpeg", data=base64.b64encode(path.read_bytes()).decode("ascii")),
+        ImageContent(type="image", mime_type=mime, data=base64.b64encode(data).decode("ascii")),
     ])
 
 
