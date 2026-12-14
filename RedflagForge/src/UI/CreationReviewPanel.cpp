@@ -293,10 +293,16 @@ namespace Redflag
             ImGui::TextWrapped("%s", file.Error.c_str());
             return;
         }
-        const float width = std::min(float(file.Picture.Width), ImGui::GetContentRegionAvail().x);
-        file.Picture.Draw(width);
+        // 局部截图往往只有一行字。列表里最多放大两倍，尺寸标签仍显示原图像素。
+        const float scale = std::min(2.f, ImGui::GetContentRegionAvail().x / file.Picture.Width);
+        file.Picture.DrawScaled(scale);
         if (ImGui::IsItemClicked()) m_Zoom = index;
         ImGui::TextDisabled("%d × %d", file.Picture.Width, file.Picture.Height);
+        if (scale > 1.f)
+        {
+            ImGui::SameLine();
+            ImGui::TextDisabled("显示 %.0f%%", scale * 100.f);
+        }
         ImGui::PushID(index);
         ImGui::SameLine();
         if (ImGui::SmallButton("放大")) m_Zoom = index;
@@ -330,11 +336,13 @@ namespace Redflag
             bool open = true;
             const auto& f = m_Files[m_Zoom];
             const ImVec2 screen = ImGui::GetMainViewport()->WorkSize;
-            const float scale = std::min({1.f, (screen.x * .88f) / f.Picture.Width, (screen.y * .80f) / f.Picture.Height});
+            // 给标题和返回键留出空间。小图最多放大八倍，避免几个像素铺满屏幕。
+            const float scale = std::min({8.f, (screen.x * .88f) / f.Picture.Width, (screen.y * .80f) / f.Picture.Height});
             if (ImGui::BeginPopupModal("查看原图", &open, ImGuiWindowFlags_AlwaysAutoResize))
             {
                 ImGui::TextWrapped("%s   %s", f.Label.c_str(), f.File.c_str());
-                f.Picture.Draw(f.Picture.Width * scale);
+                f.Picture.DrawScaled(scale);
+                ImGui::TextDisabled("%d × %d   显示 %.0f%%", f.Picture.Width, f.Picture.Height, scale * 100.f);
                 if (ImGui::Button("返回记录") || ImGui::IsKeyPressed(ImGuiKey_Escape))
                 {
                     ImGui::CloseCurrentPopup();

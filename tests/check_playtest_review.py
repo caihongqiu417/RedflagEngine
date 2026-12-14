@@ -120,6 +120,25 @@ class PlaytestReview(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.publish()
 
+    def test_keep_the_smallest_prompt(self):
+        write_json(self.project / "assets/playtests/check.json",
+                   {"actor": "4", "checks": {"hud_min_height_px": {"prompt": 4}}})
+        folder = run_folder(self.project, self.request["session"])
+        picture = Image.new("L", (8, 8), 128)
+        picture.putpixel((3, 3), 255)
+        picture.save(folder / "room.png")
+        append_event(folder / "hud.jsonl", dict(seq=1, size=[8, 8], text=[["prompt", 1, 2, 6, 6]]))
+        # 最后一张截图没有提示，审查仍应附上第一帧的文字。
+        append_event(folder / "hud.jsonl", dict(seq=2, size=[8, 8], text=[]))
+        Image.new("L", (8, 8), 220).save(folder / "later.png")
+        append_event(folder / "media.jsonl", dict(seq=2, image="later.png"))
+        self.publish()
+        case = creation_reviews.directory(self.project, "walk")
+        with Image.open(case / "session-hud-1-detail.png") as part:
+            self.assertEqual(part.getextrema(), (128, 255))
+        with Image.open(case / "session.png") as last:
+            self.assertEqual(last.getextrema(), (220, 220))
+
     def test_scene_matches_but_hud_does_not(self):
         # 两局都读到了修改后的界面。场景快照匹配也不能证明界面改动生效。
         asset_changes.apply(self.project, self.request["change"], undo=True)

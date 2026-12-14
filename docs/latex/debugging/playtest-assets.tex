@@ -430,3 +430,70 @@ if (opened) return;            // 阀门已经打开，保留操作结果。
 我们取维修间两局的八张图和维修站两张图，逐张看图答题，每张交换一次选项顺序。模型看整图答对 17 次，看自动定位的局部答对 20 次。这十张图里有多张相同的提示。位置来自游戏记录，题目提示了要读哪段文字。其他面板挡住文字时，仍要回看实拍。
 
 \note{使用本机 Qwen3-VL-2B-Instruct Q4\_K\_M。原图、回答和哈希见 \path{output/validation/ai-hud-station} 与 \path{ai-hud-valve} 中的 \path{vision.json} 和 \path{route.json}。}
+
+\clearpage
+\section{提示文字的高度}
+
+把维修间左上角的提示缩小，操作员依旧能走到阀门旁，按 E 也能打开阀门。只看角色位置和开阀事件，下面四局都通过了。试着读一读每一行的提示，就能看出这次评测还缺了什么。
+
+\begin{figure}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{@{}lrlY@{}}
+    \toprule
+    布局字号 & 实测字高 & 同比例的实机局部 & 试玩结果 \\
+    \midrule
+    12 & 9 像素 & \raisebox{-.32\height}{\includegraphics[width=23.4mm]{../../../output/validation/ai-hud-height/baseline-hud-1-detail.png}} & 测试副本的起点 \\[5pt]
+    16 & 10 像素 & \raisebox{-.32\height}{\includegraphics[width=30mm]{../../../output/validation/ai-hud-height/font-16-hud-1-detail.png}} & 第一组，撤销 \\[5pt]
+    22 & 13 像素 & \raisebox{-.32\height}{\includegraphics[width=40.8mm]{../../../output/validation/ai-hud-height/font-22-hud-1-detail.png}} & 第二组，撤销 \\[5pt]
+    28 & 16 像素 & \raisebox{-.32\height}{\includegraphics[width=51.3mm]{../../../output/validation/ai-hud-height/session-hud-1-detail.png}} & 第二组，保留在副本里 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Windows Release，Vulkan。四张局部均取自 $1280\times720$ 的试玩截图。最上面一张高 19 像素，上下各有 5 像素的背景，剩下的 9 像素是字形和阴影的绘制范围。}
+\end{figure}
+
+\subsection{从布局字号到截图像素}
+
+维修间原来的字号是 26。操作员走到阀门旁时，在高 1080 像素的窗口里，提示的上沿在第 57 行，下沿到第 80 行为止，不含第 80 行。截图缩到 720 像素高，同样一段距离只剩原来的三分之二。只要某一行有一部分落进文字范围，就把这一行算进去。于是上沿向下取整，下沿向上取整。
+
+\[
+  \left\lceil 80\times\frac{720}{1080}\right\rceil
+  -\left\lfloor 57\times\frac{720}{1080}\right\rfloor
+  =54-38=16
+\]
+
+我们沿用这个尺寸，在测试副本的 \code{height.json} 里给 \code{prompt} 设了 16 像素的最低要求。换成另一种字体或截图尺寸，可以重新选一张读起来舒服的实拍来量。只有试玩配置中点名的文字才参加检查。
+
+\subsection{下一次试多大的字号}
+
+第一组里，模型把字号直接填成了 16。重新进游戏后只量到 10 像素。工具撤销了这次改动。模型再次提出相同的值，试玩在这里停了下来。
+
+第二组从同一个起点开始。我们把上次的字号和量到的高度一起交给模型。先假设字高随字号等比例增长，把 9 像素放大到 16 像素，字号就可以先试 $12\times16/9$，向上取整得到 22。实测只有 13 像素。工具撤销了修改，留下这对数值。再试 $\lceil22\times16/13\rceil=28$，这次提示达到 16 像素，阀门也只打开了一次。
+
+\note{换算和建议见 \path{scripts/redflag_mcp/playtest_hud.py} 的 \code{pixel\_boxes} 与 \code{font\_hints}。试玩、复测和撤销见同目录 \path{playtest_workflow.py} 的 \code{run\_iterations}。}
+
+\clearpage
+\section{启动时的白屏}
+
+回看另一局的记录时，评测结果里已经有了 16 像素的提示。打开它引用的第一张截图，整个窗口却还是白的。
+
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1pt}
+  \fcolorbox{line}{white}{\includegraphics[width=.475\linewidth]{../../../output/validation/ai-hud-height/start-1.jpg}}\hfill
+  \fcolorbox{line}{white}{\includegraphics[width=.475\linewidth]{../../../output/validation/ai-hud-height/start-118.jpg}}
+  \caption{同一局维修间的两次实拍。左图采集于第 1 到 8 帧，右图采集于第 118 到 124 帧。左图的白色区域就是当时截到的窗口。右图左上角已经能看到操作提示。}
+\end{figure}
+
+游戏刚提交文字时就能记录它的位置，窗口显示出这一帧还需要时间。旧的评测程序一读到位置就记下高度。后面截到的提示同样高，程序便一直保留最早那张白图。
+
+现在，\code{HudHeights.observe} 会先看文字所在的那块图。整块只有一种颜色，就跳过这张。重新评测同一局后，留下的是右图。若一局都没找到可用样本，工具会报告 \code{hud\_not\_observed}，停下自动调整，保留原来的布局。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.68\linewidth]{../../../output/validation/ai-hud-height/forge-zoom.png}
+  \caption{Forge 实机。打开“创作审查”中的“维修间 · 提示文字的高度”，在图片列表中点开最初的提示。这里放大了八倍，原图仍为 $78\times19$ 像素。}
+\end{figure}
+
+有纹理的面板挡在字前面时，截图里仍有许多颜色。字和背景太接近、文案写错或多行文字中有一行太小，也可能通过高度检查。复查这些情况时，先看整张图里提示和背景的关系，再点开局部看文字。
+
+\note{模型为本机 Qwen3-VL-2B-Instruct Q4\_K\_M。帧号、布局、操作、开阀事件和两张启动截图的记录见 \path{output/validation/ai-hud-height/history.json}。复测入口见 \path{tests/check_playtest_iteration.py} 的 \code{--hud} 选项。}

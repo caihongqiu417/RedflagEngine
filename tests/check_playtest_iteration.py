@@ -32,29 +32,57 @@ def prepare(exe):
     binary = work/"bin"/"RedflagForge.exe"
     binary.parent.mkdir()
     shutil.copy2(exe,binary)
-    for dll in (ROOT/"bin/Debug-windows-x86_64/RedflagForge").glob("*.dll"):
-        os.link(dll,binary.parent/dll.name)
+    # 和本次指定的 Forge 使用同一套运行库，Release 也能单独复测。
+    for dll in exe.parent.glob("*.dll"):
+        shutil.copy2(dll, binary.parent / dll.name)
     return work,binary
+
+
+def check_hud(project, result):
+    # 原始布局字号 26 在测试机的 1280 × 720 截图中高 16 像素。复测只要求达到字高。
+    first, last = result["attempts"][0], result["attempts"][-1]
+    assert first["events"].get("valve_open") == 1, first
+    assert [issue["kind"] for issue in first["findings"]] == ["hud_too_small"], first
+    assert result["stopped"] == "met_checks" and result["kept_change"] == result["changes"][-1], result
+    assert last["events"]["valve_open"] == 1 and last["hud_heights"]["prompt"]["height_px"] >= 16
+
+    for change, case in zip(result["changes"], result["reviews"], strict=True):
+        saved = read_json(project / "captures/changes" / change / "change.json")
+        assert saved["state"] == ("applied" if change == result["kept_change"] else "undone")
+        assert [op["field"] for op in saved["operations"]] == [["Elements", {"Text": "prompt"}, "Font"]]
+        review = creation_reviews.read(project, case)
+        assert any(item["file"] == "session-hud-1-detail.png" for item in review["evidence"])
+        print(case, saved["state"], saved["operations"][0]["after"])
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--exe",type=Path,default=ROOT/"bin/Debug-windows-x86_64/RedflagForge/RedflagForge.exe")
     cli.add_argument("--setup",action="store_true",help="只创建可在正式 Forge 中打开的项目副本")
+    cli.add_argument("--hud",action="store_true",help="保持正常走速，只验证模型能否按截图里的字高调整提示")
     cli.add_argument("--endpoint",default="http://127.0.0.1:8716")
     cli.add_argument("--provider",help="在独立端口启动当前源码的网关，传入本机真实模型的 chat/completions 地址")
     args = cli.parse_args()
     project,binary = prepare(args.exe)
     print(project,flush=True)
     profile = "valve.json"
+    if args.hud:
+        settings = load_profile(project, profile)
+        settings["checks"]["hud_min_height_px"] = {"prompt": 16}
+        del settings["editable"]["walk_speed"]
+        profile = "height.json"
+        write_json(project / "assets/playtests" / profile, settings)
     fields = editable_fields(project,load_profile(project,profile))
     faulty = [{"asset":v["asset"],"field":v["field"],"before":v["current"],"after":0.0 if k=="walk_speed" else 12}
               for k,v in fields.items()]
-    apply(project,propose(project,"复现行走速度为零、提示文字太小的两个问题",faulty)["id"])
+    issue = "单独复现提示太小。" if args.hud else "复现行走速度为零、提示文字太小的两个问题"
+    apply(project,propose(project,issue,faulty)["id"])
     if args.setup:
         return
 
     intent = "先按 W 走近橙色阀门，然后按 E 打开。若操作员按 W 没移动，把行走速度恢复为 2 米每秒，提示字号调至 26 像素，再进游戏验证。"
+    if args.hud:
+        intent = "先按 W 走近阀门，再按 E 打开。检查操作提示在截图上是否至少有 16 像素高。如果太小，只调整提示的字号，直到复测通过。"
     gateway = None
     if args.provider:
         sys.path.insert(0,str(ROOT/"scripts"))
@@ -63,11 +91,16 @@ def main():
         Thread(target=gateway.serve_forever,daemon=True).start()
         args.endpoint = f"http://127.0.0.1:{gateway.server_port}"
     try:
-        result = iterate(project,"assets/scenes/Valve.redflag",intent,profile,rounds=4,revisions=1,endpoint=args.endpoint,executable=binary)
+        result = iterate(project, "assets/scenes/Valve.redflag", intent, profile, rounds=5 if args.hud else 4,
+                         revisions=2 if args.hud else 1, endpoint=args.endpoint, executable=binary)
     finally:
         if gateway:
             gateway.shutdown()
             gateway.server_close()
+    if args.hud:
+        check_hud(project, result)
+        return
+
     first,last = result["attempts"]
     assert any(i["kind"]=="no_progress" for i in first["findings"]),first
     assert last["verdict"]=="met_checks" and last["events"]["valve_open"]==1,last

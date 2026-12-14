@@ -19,7 +19,11 @@ namespace Redflag
 
     void ReviewImage::Draw(float width) const
     {
-        width = std::min(width, float(Width));
-        ImGui::Image(ID, {width, width * Height / Width}, {0, 1}, {1, 0});
+        DrawScaled(std::min(1.f, width / Width));
+    }
+
+    void ReviewImage::DrawScaled(float scale) const
+    {
+        ImGui::Image(ID, {Width * scale, Height * scale}, {0, 1}, {1, 0});
     }
 } // namespace Redflag

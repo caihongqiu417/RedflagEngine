@@ -1,0 +1,215 @@
+{
+  "change": "73487f6060c2431f83c9f0338accbc46",
+  "operations": [
+    {
+      "asset": "assets/ui/panel.yaml",
+      "field": [
+        "Elements",
+        {
+          "Text": "prompt"
+        },
+        "Font"
+      ],
+      "before": 12,
+      "after": 16
+    }
+  ],
+  "scene": "assets/scenes/Valve.redflag",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "loaded_assets": {
+    "assets/scenes/Valve.redflag": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "assets/ui/panel.yaml": "70baf63c2e53ed61f0173841b9cbd3ada458c72dbb31eac684484a44741e83b9"
+  },
+  "profile": "height.json",
+  "rules": {
+    "actor": "102",
+    "actions": {
+      "walk": {
+        "key": "W",
+        "seconds": 1.0,
+        "description": "向阀门走。操作员的 X 小于 0.75 时需要先走过去。"
+      },
+      "open": {
+        "key": "E",
+        "seconds": 0.18,
+        "description": "打开阀门。操作员 X 达到 0.75 米时能够到阀门。"
+      },
+      "retreat": {
+        "key": "S",
+        "seconds": 0.5,
+        "description": "离开阀门，向入口退回。"
+      }
+    },
+    "finish_events": [
+      "valve_open"
+    ],
+    "checks": {
+      "movement": {
+        "walk": {
+          "min_m": 0.15,
+          "until_event": "at_panel"
+        }
+      },
+      "transitions": [
+        {
+          "from": "at_panel",
+          "to": "valve_open",
+          "entity": "102",
+          "within_s": 30
+        }
+      ],
+      "required_channels": [
+        "state",
+        "image",
+        "input",
+        "performance"
+      ],
+      "hud_min_height_px": {
+        "prompt": 16
+      }
+    },
+    "editable": {
+      "prompt_font": {
+        "asset": "assets/ui/panel.yaml",
+        "field": [
+          "Elements",
+          {
+            "Text": "prompt"
+          },
+          "Font"
+        ],
+        "unit": "px",
+        "range": [
+          10,
+          48
+        ]
+      }
+    }
+  },
+  "assessment": {
+    "session": "20261214T100215Z-fd0223f8be",
+    "actor": "102",
+    "actor_name": "操作员",
+    "from": 1,
+    "to": 852,
+    "status": "stopped",
+    "verdict": "findings",
+    "channels": {
+      "state": 852,
+      "input": 4,
+      "event": 17,
+      "image": 8,
+      "audio": 0,
+      "performance": 852
+    },
+    "events": {
+      "play": 1,
+      "frame_cost": 14,
+      "at_panel": 1,
+      "valve_open": 1
+    },
+    "frame_ms": {
+      "p50": 4.170199856162071,
+      "p95": 6.158399861305952,
+      "p99": 7.312200032174587
+    },
+    "audio_events": {},
+    "screens": [
+      {
+        "seq": 10,
+        "seq_end": 16,
+        "file": "images/000000010.jpg",
+        "mean_luma": 0.1841,
+        "change": null
+      },
+      {
+        "seq": 125,
+        "seq_end": 132,
+        "file": "images/000000125.jpg",
+        "mean_luma": 0.1841,
+        "change": 0.0
+      },
+      {
+        "seq": 241,
+        "seq_end": 248,
+        "file": "images/000000241.jpg",
+        "mean_luma": 0.1838,
+        "change": 0.0082
+      },
+      {
+        "seq": 357,
+        "seq_end": 363,
+        "file": "images/000000357.jpg",
+        "mean_luma": 0.1801,
+        "change": 0.0064
+      },
+      {
+        "seq": 472,
+        "seq_end": 478,
+        "file": "images/000000472.jpg",
+        "mean_luma": 0.1801,
+        "change": 0.0
+      },
+      {
+        "seq": 587,
+        "seq_end": 593,
+        "file": "images/000000587.jpg",
+        "mean_luma": 0.1801,
+        "change": 0.0
+      },
+      {
+        "seq": 701,
+        "seq_end": 708,
+        "file": "images/000000701.jpg",
+        "mean_luma": 0.1801,
+        "change": 0.0
+      },
+      {
+        "seq": 816,
+        "seq_end": 822,
+        "file": "images/000000816.jpg",
+        "mean_luma": 0.1801,
+        "change": 0.0
+      }
+    ],
+    "speech": [],
+    "travel_m": 1.25,
+    "measured_moves_m": [
+      1.25
+    ],
+    "rejected_inputs": [],
+    "redundant_inputs": [],
+    "probes": [],
+    "feedback": [],
+    "findings": [
+      {
+        "kind": "hud_too_small",
+        "start": 10,
+        "end": 16,
+        "text": "prompt",
+        "height_px": 10,
+        "minimum_px": 16
+      }
+    ],
+    "hud_heights": {
+      "prompt": {
+        "seq": 10,
+        "seq_end": 16,
+        "image_size": [
+          1280,
+          720
+        ],
+        "region": [
+          29,
+          32,
+          100,
+          20
+        ],
+        "height_px": 10,
+        "minimum_px": 16
+      }
+    }
+  },
+  "exe_sha256": "e12aee324d32b16d88ad46e1c28045881978fcf93b68a245d3f08a1baf8eff19",
+  "comparison_issue": null
+}

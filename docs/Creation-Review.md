@@ -212,6 +212,26 @@ python tests/check_playtest_feedback.py
 
 　　在仓库根目录用项目的 Python 环境运行 `python tests/check_playtest_hud_return.py`，它用 Release 程序在临时维修间按 W、E、S、W，核对退回距离、再次靠近的位置、事件次数和提示像素。运行 `python tests/check_review_images.py` 可独立检查只有归档时的图片读取。
 
+## 提示文字的高度
+
+　　在 Forge 的「创作审查」里选「维修间 · 提示文字的高度」，打开图片对照。四次试玩都能走到阀门旁，按 E 后也都只开了一次阀。看左上角就能发现差别。最初的提示只有 9 像素高。点开[局部实拍](../output/validation/ai-hud-height/forge-zoom.png)能看清细节，旁边的尺寸仍是原图的 78 × 19 像素。上下各留了 5 像素背景，测字高时会扣掉这两段。
+
+　　如果要让 AI 也检查这一点，在试玩配置的 `checks` 中加一项 `"hud_min_height_px": {"prompt": 16}`。`prompt` 对应布局中的 `Text`。维修间原来的字号是 26，在本机 1280 × 720 的截图中，字形连同阴影占 16 像素高。这次拿它作比较，其他游戏按自己的截图尺寸和阅读要求设置。省略这项就沿用原有检查。
+
+　　[两组试改记录](../output/validation/ai-hud-height/history.json)都从字号 12 的项目副本开始。第一组里，模型直接把字号填成 16，截图上只量到 10 像素。工具撤销了修改。第二组把上次实测值也交给模型。按比例估算，12 × 16 ÷ 9 向上取整得到 22，进游戏量到 13 像素。工具撤销这次修改，保留测量结果。再用 22 × 16 ÷ 13 估出 28，这次量到 16 像素，开阀也正常。最后只在副本里保留了字号 28。
+
+　　评测结果的 `hud_heights.prompt` 记录采样期间最小的有效高度和对应截图。碰到[启动白屏](../output/validation/ai-hud-height/start-1.jpg)，游戏可能已经记录了文字的位置。工具会略过整块纯色的区域，在同一局找到了[第 118 帧开始采集的画面](../output/validation/ai-hud-height/start-118.jpg)。全程找不到可用样本时会报告 `hud_not_observed`，停止自动试改。文字被花纹遮住、颜色接近背景、文案错误和多行文本中某一行过小，仍需看原图确认。
+
+　　在 Windows 仓库根目录运行下面的命令。第一条只检查测量逻辑。要让模型进游戏，先构建 Release 和 ScriptCore，启动兼容 OpenAI 图像输入的本机 Qwen3-VL-2B-Instruct 服务，将示例端口换成服务的实际端口。`tests/check_playtest_iteration.py` 的 `--hud` 选项会在临时副本里生成 `height.json`，只允许修改提示的字号。模型每次选择的数值可能不同。
+
+```powershell
+.\bin-int\redflag-mcp\Scripts\python.exe -X utf8 tests/check_playtest_hud_height.py
+
+# 每隔约 0.35 秒采集一次画面，保留按键前后和提示变化时的实拍。
+$env:REDFLAG_CAPTURE_EVERY = '0.35'
+.\bin-int\redflag-mcp\Scripts\python.exe -X utf8 tests/check_playtest_iteration.py --hud --exe .\bin\Release-windows-x86_64\RedflagForge\RedflagForge.exe --provider http://127.0.0.1:8080/v1/chat/completions
+```
+
 ## 检查资产修改
 
 要查维修站玩家的碰撞尺寸，在 Forge 的层级选「玩家」，展开属性中的「3D 胶囊碰撞体」。将鼠标停在半径上可看它的单位、用途和允许范围。展开「取值记录」可看当初定为 0.35 米的依据。若改过半径，输入框显示新的尺寸，记录仍保留当时的决定。AI 可用 `inspect_scene_fields` 按实体编号 1101 查询同一份说明，拿到磁盘里保存的值，再为本次提案另写理由。预览不会写文件。[属性面板实拍与重开数据](../output/validation/forge-reflection/README.md)

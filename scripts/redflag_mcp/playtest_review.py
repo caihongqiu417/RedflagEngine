@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import shutil
 
+from PIL import Image
+
 from asset_changes import change_folder
 from playtest import read_json, run_folder, writer_lock
 from playtest_choices import feedback_ref, save_choices
@@ -59,7 +61,13 @@ def outcome(result):
         if first["kind"] == "route_speed" and len(result["findings"]) == 1:
             route = result["route"]
             return "速度高于目标范围。" if route["speed_mps"] > route["target_mps"] else "速度低于目标范围。"
+        if first["kind"] == "hud_too_small":
+            return (f"第 {first['start']} 帧的 {first['text']} 只有 {first['height_px']} 像素高，"
+                    f"要求至少 {first['minimum_px']} 像素。")
+        if first["kind"] == "hud_not_observed":
+            return f"没有拍到位置明确的 {first['text']}，请在提示出现时补录。"
         reason = {
+            "unfinished_transition": "没有观察到后续事件",
             "no_progress": "移动距离不足",
             "movement_interrupted": "移动期间有人接管",
             "transition_not_observed": "未观察到预期事件",
@@ -84,7 +92,9 @@ def outcome(result):
         return f"发现 {len(result['findings'])} 项问题，首项为{reason}（第 {first['start']} 至 {first['end']} 帧）。"
     if result["verdict"] == "observed":
         return "仅记录了过程，配置中没有验收条件。"
-    return "满足本次配置中的检查条件。"
+    heights = "".join(f"{name} 在截图中最小为 {s['height_px']} 像素高。"
+                      for name, s in result.get("hud_heights", {}).items())
+    return heights + "满足本次配置中的检查条件。"
 
 
 def save_route(run, path, route):
@@ -101,10 +111,23 @@ def save_route(run, path, route):
             table.writerow([frame["seq"], frame["seconds"], frame["game_seconds"], actor["id"], *actor["position"]])
 
 
-def save_receipt(record, stage, key, label, receipt):
+def save_receipt(record, stage, run, key, label, receipt):
     file = stage / f"{key}.json"
     file.write_text(json.dumps(receipt, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf8")
     record["evidence"].append(dict(label=f"{label} · 试玩评测", file=file.name))
+
+    # 保留测得最小字高的那张图，即使结束时这行字已经消失。
+    result = receipt["assessment"]
+    for index, (name, sample) in enumerate(result.get("hud_heights", {}).items(), 1):
+        shot = next(p for p in result["screens"] if p["seq"] == sample["seq"])
+        stem = f"{key}-hud-{index}"
+        title = f"{label} · {name} 高 {sample['height_px']} 像素"
+        picture = save_picture(record, stage, run, stem, title, shot)
+        local = stage / f"{stem}-detail.png"
+        x, y, width, height = sample["region"]
+        with Image.open(picture) as image:
+            image.crop((x, y, x + width, y + height)).save(local)
+        record["evidence"].append(dict(label=title + " · 局部", file=local.name))
 
 
 def save_picture(record, stage, run, key, label, shot):
@@ -114,10 +137,11 @@ def save_picture(record, stage, run, key, label, shot):
     picture = stage / f"{key}{source.suffix}"
     shutil.copyfile(source, picture)
     record["evidence"].append(dict(label=f"{label} · 第 {shot['seq']} 至 {shot['seq_end']} 帧", file=picture.name))
+    return picture
 
 
 def add_evidence(record, stage, run, key, label, receipt):
-    save_receipt(record, stage, key, label, receipt)
+    save_receipt(record, stage, run, key, label, receipt)
     pictures = receipt["assessment"]["screens"]
     route = receipt["assessment"].get("route")
     if route:
@@ -296,6 +320,8 @@ def collect_probes(project, stage, request):
     assessment = {key: result[key] for key in ("session", "actor", "actor_name", "from", "to", "status", "verdict",
                                                "channels", "frame_ms", "events", "probes")}
     assessment["findings"] = [{k: v for k, v in issue.items() if k != "file"} for issue in result["findings"]]
+    if "hud_heights" in result:
+        assessment["hud_heights"] = result["hud_heights"]
     pictures = result["screens"]
     assessment["screens"] = [dict(p, file=(run / p["file"]).resolve().relative_to(run).as_posix()) for p in pictures]
     receipt = dict(scene=(project / scene).resolve().relative_to(project.resolve()).as_posix(),
@@ -304,7 +330,7 @@ def collect_probes(project, stage, request):
     process = run / "process.json"
     if process.exists():
         receipt["exe_sha256"] = read_json(process).get("exe_sha256")
-    save_receipt(record, stage, "session", "本局", receipt)
+    save_receipt(record, stage, run, "session", "本局", receipt)
     decisions = save_choices(run, stage, session, result, record["evidence"])
     if decisions:
         annotated = any(step.get("feedback") for step in decisions)

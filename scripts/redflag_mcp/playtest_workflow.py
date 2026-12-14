@@ -11,6 +11,7 @@ from asset_changes import apply, confirm_trial, pending_trials, project_file, pr
 import creation_reviews
 from playtest import FeedbackChanged, append_event, begin, current, await_receipt, feedback_notes, issue, read_json, run_folder, write_json, writer_lock
 from playtest_agent import ask_model, explore
+from playtest_hud import font_hints
 from playtest_metrics import assess, load_profile
 from playtest_review import checked_run, checked_version
 
@@ -30,7 +31,7 @@ def stop_reason(result):
     # 先补齐记录或恢复服务，避免用调整游戏参数来补偿一次录制失败。
     for issue in result["findings"]:
         if issue["kind"] in ("no_frames", "missing_channel", "missing_actor", "missing_recording",
-                             "movement_not_observed", "step_not_observed", "movement_interrupted",
+                             "movement_not_observed", "step_not_observed", "movement_interrupted", "hud_not_observed",
                              "timeline_break", "invalid_position", "game_exited", "invalid_frame_time",
                              "observation_incomplete", "speech_missing", "speech_failed", "speech_cancelled",
                              "speech_recording", "speech_sequence", "speech_unconfirmed", "speech_incomplete"):
@@ -100,6 +101,8 @@ def propose_revision(project, folder, profile_name, instruction, endpoint, *, tr
         request["prompt"] += "\n一次只验证一个字段。请先写出最想验证的一项。"
     if trials:
         request["prompt"] += "\n以下方案复测未通过，已全部撤销。请依据原值换一种改法：" + json.dumps(trials, ensure_ascii=False)
+    for hint in font_hints(fields, evidence.get("hud_heights", {}), trials):
+        request["prompt"] += "\n" + hint
     for attempt in range(2):
         if not still_in_control(folder):
             return {"change": None, "stopped": "handoff"}
@@ -328,8 +331,11 @@ def run_iterations(project, scene, intent, profile, rounds, revisions, endpoint,
                         confirm_trial(project, change["id"], original.name, case)
                     report["kept_change"] = change["id"]
                 else:
-                    trials.append(dict(session=folder.name, fields=suggestion["fields"], findings=[f["kind"] for f in result["findings"]],
-                                       speed_mps=(result.get("route") or {}).get("speed_mps")))
+                    trial = dict(session=folder.name, fields=suggestion["fields"], findings=[f["kind"] for f in result["findings"]],
+                                 speed_mps=(result.get("route") or {}).get("speed_mps"))
+                    if result.get("hud_heights"):
+                        trial["hud_px"] = {key: sample["height_px"] for key, sample in result["hud_heights"].items()}
+                    trials.append(trial)
             finally:
                 if report["kept_change"] is None:
                     apply(project, change["id"], undo=True, trial=original.name)

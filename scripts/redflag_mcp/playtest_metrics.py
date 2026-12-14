@@ -6,6 +6,7 @@ from PIL import Image, ImageChops, ImageStat
 
 from playtest import feedback_notes, read_json, rows
 from playtest_exploration import Exploration
+from playtest_hud import HudHeights
 from playtest_route import Route, coordinates
 from playtest_speech import check_speech, record_audio, speech_actor
 
@@ -27,7 +28,7 @@ def percentiles(values):
             for k,p in (("p50",.50),("p95",.95),("p99",.99))}
 
 
-def media_evidence(folder, media, rules, finding):
+def media_evidence(folder, media, rules, finding, hud):
     pictures, audio = [], {}
     speaker = speech_actor(rules["speech"]) if "speech" in rules else None
     previous = None
@@ -44,6 +45,8 @@ def media_evidence(folder, media, rules, finding):
             record_audio(audio, row, path, speaker, finding)
             continue
         with Image.open(path) as image:
+            if hud:
+                hud.observe(row, image)
             # 统一缩小后量亮度。举例来说，镜头需要看到地面时，可在项目里为纯黑输出设一个阈值。
             small = image.convert("L").resize((96,54),Image.Resampling.BOX)
         brightness = ImageStat.Stat(small).mean[0]/255
@@ -256,7 +259,13 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
             finding("transition_not_observed",first,last,rule=rule)
 
     media = list(rows(folder/"media.jsonl"))
-    pictures, clips = media_evidence(folder,media,rules,finding)
+    limits = rules.get("hud_min_height_px", {})
+    if not isinstance(limits, dict) or any(not name or type(n) is not int or n <= 0 for name, n in limits.items()):
+        raise ValueError("hud_min_height_px 需要按布局中的文字名填写正整数，单位是截图像素。")
+    hud = HudHeights(folder, limits) if limits else None
+    pictures, clips = media_evidence(folder, media, rules, finding, hud)
+    if hud:
+        hud.check(first, last, finding)
     speech = [r for r in media if r.get("kind") == "audio"]
     if "speech" in rules:
         lines = check_speech(speech, clips, rules["speech"], first, last, finding)
@@ -294,6 +303,8 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
                                   for e in events if e["kind"] == "script_asset_error"]
     if collect_actions:
         result["actions"] = actions
+    if hud:
+        result["hud_heights"] = hud.samples
     if "speech" in rules:
         result["speech_lines"] = lines
     if route:

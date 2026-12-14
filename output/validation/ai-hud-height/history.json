@@ -1,0 +1,573 @@
+{
+  "conditions": "Windows Release / Vulkan / Qwen3-VL-2B-Instruct Q4_K_M / llama.cpp b10887",
+  "runs": [
+    {
+      "file": "baseline.json",
+      "model": "Qwen3-VL-2B-Instruct",
+      "session": "20261214T100939Z-d693e76044",
+      "executable": "e12aee324d32b16d88ad46e1c28045881978fcf93b68a245d3f08a1baf8eff19",
+      "layout": "515dc3c5292867bb992116364af9f4934ac3c863f324a7d355c2d9bd9a7186c3",
+      "font": 12,
+      "state": "baseline",
+      "sample": {
+        "seq": 47,
+        "seq_end": 53,
+        "image_size": [
+          1280,
+          720
+        ],
+        "region": [
+          29,
+          31,
+          78,
+          19
+        ],
+        "height_px": 9,
+        "minimum_px": 16
+      },
+      "original_rules": "met_checks",
+      "with_height": "findings",
+      "text_layout": [
+        {
+          "seq": 1,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              51,
+              55,
+              152,
+              67
+            ]
+          ]
+        },
+        {
+          "seq": 331,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              52,
+              55,
+              96,
+              67
+            ]
+          ]
+        },
+        {
+          "seq": 696,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              52,
+              55,
+              98,
+              67
+            ]
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "walk",
+          "from": 240,
+          "to": 503,
+          "image_seq": 47,
+          "actor": "102",
+          "generation": 1,
+          "before": [
+            0,
+            0.449999988,
+            0
+          ],
+          "after": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "distance_m": 1.25,
+          "input": 1
+        },
+        {
+          "choice": "open",
+          "from": 695,
+          "to": 758,
+          "image_seq": 502,
+          "actor": "102",
+          "generation": 1,
+          "before": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "after": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "distance_m": 0.0,
+          "input": 3
+        }
+      ],
+      "events": [
+        {
+          "seq": 331,
+          "kind": "at_panel"
+        },
+        {
+          "seq": 696,
+          "kind": "valve_open"
+        }
+      ]
+    },
+    {
+      "file": "font-16.json",
+      "model": "Qwen3-VL-2B-Instruct",
+      "session": "20261214T100215Z-fd0223f8be",
+      "executable": "e12aee324d32b16d88ad46e1c28045881978fcf93b68a245d3f08a1baf8eff19",
+      "layout": "70baf63c2e53ed61f0173841b9cbd3ada458c72dbb31eac684484a44741e83b9",
+      "font": 16,
+      "state": "undone",
+      "sample": {
+        "seq": 10,
+        "seq_end": 16,
+        "image_size": [
+          1280,
+          720
+        ],
+        "region": [
+          29,
+          32,
+          100,
+          20
+        ],
+        "height_px": 10,
+        "minimum_px": 16
+      },
+      "original_rules": "met_checks",
+      "with_height": "findings",
+      "text_layout": [
+        {
+          "seq": 1,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              51,
+              56,
+              185,
+              70
+            ]
+          ]
+        },
+        {
+          "seq": 289,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              52,
+              56,
+              110,
+              70
+            ]
+          ]
+        },
+        {
+          "seq": 679,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              52,
+              56,
+              113,
+              70
+            ]
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "walk",
+          "from": 198,
+          "to": 464,
+          "image_seq": 10,
+          "actor": "102",
+          "generation": 1,
+          "before": [
+            0,
+            0.449999988,
+            0
+          ],
+          "after": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "distance_m": 1.25,
+          "input": 1
+        },
+        {
+          "choice": "open",
+          "from": 678,
+          "to": 744,
+          "image_seq": 472,
+          "actor": "102",
+          "generation": 1,
+          "before": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "after": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "distance_m": 0.0,
+          "input": 3
+        }
+      ],
+      "events": [
+        {
+          "seq": 289,
+          "kind": "at_panel"
+        },
+        {
+          "seq": 679,
+          "kind": "valve_open"
+        }
+      ]
+    },
+    {
+      "file": "font-22.json",
+      "model": "Qwen3-VL-2B-Instruct",
+      "session": "20261214T100944Z-4b6f6a59ab",
+      "executable": "e12aee324d32b16d88ad46e1c28045881978fcf93b68a245d3f08a1baf8eff19",
+      "layout": "d94b0969bd4325a91417b0a135f3b3c14104e126b532cb3c0ab3c95b04c655ad",
+      "font": 22,
+      "state": "undone",
+      "sample": {
+        "seq": 48,
+        "seq_end": 55,
+        "image_size": [
+          1280,
+          720
+        ],
+        "region": [
+          27,
+          31,
+          136,
+          27
+        ],
+        "height_px": 13,
+        "minimum_px": 16
+      },
+      "original_rules": "met_checks",
+      "with_height": "findings",
+      "text_layout": [
+        {
+          "seq": 1,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              51,
+              57,
+              234,
+              76
+            ]
+          ]
+        },
+        {
+          "seq": 357,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              53,
+              57,
+              131,
+              76
+            ]
+          ]
+        },
+        {
+          "seq": 820,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              52,
+              57,
+              136,
+              76
+            ]
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "walk",
+          "from": 266,
+          "to": 532,
+          "image_seq": 48,
+          "actor": "102",
+          "generation": 1,
+          "before": [
+            0,
+            0.449999988,
+            0
+          ],
+          "after": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "distance_m": 1.25,
+          "input": 1
+        },
+        {
+          "choice": "open",
+          "from": 819,
+          "to": 882,
+          "image_seq": 623,
+          "actor": "102",
+          "generation": 1,
+          "before": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "after": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "distance_m": 0.0,
+          "input": 3
+        }
+      ],
+      "events": [
+        {
+          "seq": 357,
+          "kind": "at_panel"
+        },
+        {
+          "seq": 820,
+          "kind": "valve_open"
+        }
+      ]
+    },
+    {
+      "file": "session.json",
+      "model": "Qwen3-VL-2B-Instruct",
+      "session": "20261214T100950Z-6be4e9de83",
+      "executable": "e12aee324d32b16d88ad46e1c28045881978fcf93b68a245d3f08a1baf8eff19",
+      "layout": "948d57d18030efe034db3499d05b5f549f5da449fb479b2f715748eb4f830c42",
+      "font": 28,
+      "state": "applied",
+      "sample": {
+        "seq": 54,
+        "seq_end": 61,
+        "image_size": [
+          1280,
+          720
+        ],
+        "region": [
+          26,
+          30,
+          171,
+          32
+        ],
+        "height_px": 16,
+        "minimum_px": 16
+      },
+      "original_rules": "met_checks",
+      "with_height": "met_checks",
+      "text_layout": [
+        {
+          "seq": 1,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              51,
+              58,
+              283,
+              81
+            ]
+          ]
+        },
+        {
+          "seq": 355,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              53,
+              58,
+              152,
+              81
+            ]
+          ]
+        },
+        {
+          "seq": 812,
+          "size": [
+            1920,
+            1080
+          ],
+          "text": [
+            [
+              "prompt",
+              53,
+              58,
+              158,
+              81
+            ]
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "choice": "walk",
+          "from": 265,
+          "to": 530,
+          "image_seq": 54,
+          "actor": "102",
+          "generation": 1,
+          "before": [
+            0,
+            0.449999988,
+            0
+          ],
+          "after": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "distance_m": 1.25,
+          "input": 1
+        },
+        {
+          "choice": "open",
+          "from": 811,
+          "to": 874,
+          "image_seq": 631,
+          "actor": "102",
+          "generation": 1,
+          "before": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "after": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "distance_m": 0.0,
+          "input": 3
+        }
+      ],
+      "events": [
+        {
+          "seq": 355,
+          "kind": "at_panel"
+        },
+        {
+          "seq": 812,
+          "kind": "valve_open"
+        }
+      ]
+    }
+  ],
+  "check_startup": {
+    "session": "20261214T100710Z-eb37843897",
+    "executable": "e12aee324d32b16d88ad46e1c28045881978fcf93b68a245d3f08a1baf8eff19",
+    "screens": [
+      {
+        "sample": {
+          "seq": 1,
+          "seq_end": 8,
+          "image_size": [
+            1280,
+            720
+          ],
+          "region": [
+            26,
+            30,
+            171,
+            32
+          ],
+          "height_px": 16,
+          "minimum_px": 16
+        },
+        "file": "start-1.jpg",
+        "extrema": [
+          255,
+          255
+        ]
+      },
+      {
+        "sample": {
+          "seq": 118,
+          "seq_end": 124,
+          "image_size": [
+            1280,
+            720
+          ],
+          "region": [
+            26,
+            30,
+            171,
+            32
+          ],
+          "height_px": 16,
+          "minimum_px": 16
+        },
+        "file": "start-118.jpg",
+        "extrema": [
+          1,
+          252
+        ]
+      }
+    ]
+  }
+}

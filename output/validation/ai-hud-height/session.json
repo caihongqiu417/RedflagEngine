@@ -1,0 +1,213 @@
+{
+  "change": "c65b8b0ecc2940f988411a06df4077f1",
+  "operations": [
+    {
+      "asset": "assets/ui/panel.yaml",
+      "field": [
+        "Elements",
+        {
+          "Text": "prompt"
+        },
+        "Font"
+      ],
+      "before": 12,
+      "after": 28
+    }
+  ],
+  "scene": "assets/scenes/Valve.redflag",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "loaded_assets": {
+    "assets/scenes/Valve.redflag": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "assets/ui/panel.yaml": "948d57d18030efe034db3499d05b5f549f5da449fb479b2f715748eb4f830c42"
+  },
+  "profile": "height.json",
+  "rules": {
+    "actor": "102",
+    "actions": {
+      "walk": {
+        "key": "W",
+        "seconds": 1.0,
+        "description": "向阀门走。操作员的 X 小于 0.75 时需要先走过去。"
+      },
+      "open": {
+        "key": "E",
+        "seconds": 0.18,
+        "description": "打开阀门。操作员 X 达到 0.75 米时能够到阀门。"
+      },
+      "retreat": {
+        "key": "S",
+        "seconds": 0.5,
+        "description": "离开阀门，向入口退回。"
+      }
+    },
+    "finish_events": [
+      "valve_open"
+    ],
+    "checks": {
+      "movement": {
+        "walk": {
+          "min_m": 0.15,
+          "until_event": "at_panel"
+        }
+      },
+      "transitions": [
+        {
+          "from": "at_panel",
+          "to": "valve_open",
+          "entity": "102",
+          "within_s": 30
+        }
+      ],
+      "required_channels": [
+        "state",
+        "image",
+        "input",
+        "performance"
+      ],
+      "hud_min_height_px": {
+        "prompt": 16
+      }
+    },
+    "editable": {
+      "prompt_font": {
+        "asset": "assets/ui/panel.yaml",
+        "field": [
+          "Elements",
+          {
+            "Text": "prompt"
+          },
+          "Font"
+        ],
+        "unit": "px",
+        "range": [
+          10,
+          48
+        ]
+      }
+    }
+  },
+  "assessment": {
+    "session": "20261214T100950Z-6be4e9de83",
+    "actor": "102",
+    "actor_name": "操作员",
+    "from": 1,
+    "to": 994,
+    "status": "stopped",
+    "verdict": "met_checks",
+    "channels": {
+      "state": 994,
+      "input": 4,
+      "event": 19,
+      "image": 9,
+      "audio": 0,
+      "performance": 994
+    },
+    "events": {
+      "play": 1,
+      "frame_cost": 16,
+      "at_panel": 1,
+      "valve_open": 1
+    },
+    "frame_ms": {
+      "p50": 4.19399980455637,
+      "p95": 6.0315001755952835,
+      "p99": 8.026599884033203
+    },
+    "audio_events": {},
+    "screens": [
+      {
+        "seq": 54,
+        "seq_end": 61,
+        "file": "images/000000054.jpg",
+        "mean_luma": 0.1845,
+        "change": null
+      },
+      {
+        "seq": 169,
+        "seq_end": 176,
+        "file": "images/000000169.jpg",
+        "mean_luma": 0.1845,
+        "change": 0.0
+      },
+      {
+        "seq": 285,
+        "seq_end": 291,
+        "file": "images/000000285.jpg",
+        "mean_luma": 0.1843,
+        "change": 0.0035
+      },
+      {
+        "seq": 401,
+        "seq_end": 408,
+        "file": "images/000000401.jpg",
+        "mean_luma": 0.1812,
+        "change": 0.0078
+      },
+      {
+        "seq": 516,
+        "seq_end": 522,
+        "file": "images/000000516.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0021
+      },
+      {
+        "seq": 631,
+        "seq_end": 637,
+        "file": "images/000000631.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 742,
+        "seq_end": 749,
+        "file": "images/000000742.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 858,
+        "seq_end": 866,
+        "file": "images/000000858.jpg",
+        "mean_luma": 0.1803,
+        "change": 0.0001
+      },
+      {
+        "seq": 969,
+        "seq_end": 977,
+        "file": "images/000000969.jpg",
+        "mean_luma": 0.1803,
+        "change": 0.0
+      }
+    ],
+    "speech": [],
+    "travel_m": 1.25,
+    "measured_moves_m": [
+      1.25
+    ],
+    "rejected_inputs": [],
+    "redundant_inputs": [],
+    "probes": [],
+    "feedback": [],
+    "findings": [],
+    "hud_heights": {
+      "prompt": {
+        "seq": 54,
+        "seq_end": 61,
+        "image_size": [
+          1280,
+          720
+        ],
+        "region": [
+          26,
+          30,
+          171,
+          32
+        ],
+        "height_px": 16,
+        "minimum_px": 16
+      }
+    }
+  },
+  "exe_sha256": "e12aee324d32b16d88ad46e1c28045881978fcf93b68a245d3f08a1baf8eff19",
+  "comparison_issue": null
+}

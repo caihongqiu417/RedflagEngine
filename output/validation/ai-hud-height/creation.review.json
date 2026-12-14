@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "title": "维修间 · 提示文字的高度",
+  "intent": "只开放 prompt 的字号给本机模型。开阀后核对游戏事件，并检查 1280 × 720 截图中的提示至少有 16 像素高。",
+  "systems": [
+    {
+      "name": "assets/ui/panel.yaml",
+      "change": "prompt / Font  12 → 28 px（两局加载的版本已核对）"
+    },
+    {
+      "name": "试玩验证",
+      "change": "保留测得最小高度的原图和局部。只在实际字高和开阀结果都通过时保留修改。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "修改前 · 20261214T100939Z-d693e76044",
+      "expect": "操作员（102）第一次移动了 1.25 米。valve_open 发生 1 次。第 47 帧的 prompt 只有 9 像素高，要求至少 16 像素。"
+    },
+    {
+      "action": "在图片中对照两次未通过的试改",
+      "expect": "第一组把字号直接填成 16，实测 10 像素。第二组先试 22，实测 13 像素，撤销后再试 28。"
+    },
+    {
+      "action": "修改后 · 20261214T100950Z-6be4e9de83",
+      "expect": "操作员（102）第一次移动了 1.25 米。valve_open 发生 1 次。prompt 在截图中最小为 16 像素高。满足本次配置中的检查条件。"
+    },
+    {
+      "action": "回看另一局启动时的两张图",
+      "expect": "第 1 帧开始采集的图是白屏。重新评测同一局，改用第 118 帧开始采集的提示。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修改前 · 试玩评测",
+      "file": "baseline.json",
+      "sha256": "e188b61c038b929b61bdee3504eda4f63a2d9329172bb60f4437b61134ef1a31"
+    },
+    {
+      "label": "修改前 · prompt 高 9 像素 · 第 47 至 53 帧",
+      "file": "baseline-hud-1.jpg",
+      "sha256": "c01873d6f418e6f938229acfa2ad6ec8961d852ad55f2fb1b4918c1e05414d21"
+    },
+    {
+      "label": "修改前 · prompt 高 9 像素 · 局部",
+      "file": "baseline-hud-1-detail.png",
+      "sha256": "c5fc21f8bf2968097e5d6b16198b8da543fd00b6e41608125bc55788d76f793f"
+    },
+    {
+      "label": "修改前 · 第 840 至 847 帧",
+      "file": "baseline.jpg",
+      "sha256": "a235a6e8e3cb033cb5d65b7e9b7632789622dffc6a8dedc40e6d0e729f501aca"
+    },
+    {
+      "label": "修改后 · 试玩评测",
+      "file": "session.json",
+      "sha256": "da3181c2c38c4fe04f15f01177013062c885e8d2a351f37552b7b5301285bba1"
+    },
+    {
+      "label": "修改后 · prompt 高 16 像素 · 第 54 至 61 帧",
+      "file": "session-hud-1.jpg",
+      "sha256": "9d8a6c239b9319da1c9bc309fd8132d1e95b15b71332a4954b66a5ba140e7d6f"
+    },
+    {
+      "label": "修改后 · prompt 高 16 像素 · 局部",
+      "file": "session-hud-1-detail.png",
+      "sha256": "674095e86a4bb78264125e1da8e5c8c308402af40949b1adda2986d7bb9f41dc"
+    },
+    {
+      "label": "修改后 · 第 969 至 977 帧",
+      "file": "session.jpg",
+      "sha256": "890f0fc08bd9b12db53c6d07b4c933f453a4136c97a7fe122b6a2a64193041c9"
+    },
+    {
+      "label": "未提供换算时试填 16 · 评测",
+      "file": "font-16.json",
+      "sha256": "02236e8bba8f8a3d42aa892d9bc597afe0791bd30ba90ea36355ef4dca473cfd"
+    },
+    {
+      "label": "未提供换算时试填 16 · 原图",
+      "file": "font-16-hud-1.jpg",
+      "sha256": "36d9f0f89c81e626bf50dc991d4009fe03819a912ad00a33964fdd3f7746e8d1"
+    },
+    {
+      "label": "未提供换算时试填 16 · 局部",
+      "file": "font-16-hud-1-detail.png",
+      "sha256": "256128573c9df7218af9d049eb54fc4533f3143049ae32deb2aa5ed5eb012c2a"
+    },
+    {
+      "label": "按首轮比例试填 22 · 评测",
+      "file": "font-22.json",
+      "sha256": "a6baa1c2faf04c1124c8045a6b776075290d5a1717fc12e407913b6dc5475552"
+    },
+    {
+      "label": "按首轮比例试填 22 · 原图",
+      "file": "font-22-hud-1.jpg",
+      "sha256": "6380696a1f812666b71c8bbc858f977124e9eb64b04155e008ac3d6fe732bbf1"
+    },
+    {
+      "label": "按首轮比例试填 22 · 局部",
+      "file": "font-22-hud-1-detail.png",
+      "sha256": "935713a25b26ca8314de037f75c226328c8b79ecf4f50395bb6528e9cde00423"
+    },
+    {
+      "label": "启动实拍 · 第 1 到 8 帧",
+      "file": "start-1.jpg",
+      "sha256": "b3ea039586ffed3ef4bc3cd549216daacee5b702e93cd9cff7beeaab1fc3beb7"
+    },
+    {
+      "label": "启动实拍 · 第 118 到 124 帧",
+      "file": "start-118.jpg",
+      "sha256": "9d8a6c239b9319da1c9bc309fd8132d1e95b15b71332a4954b66a5ba140e7d6f"
+    },
+    {
+      "label": "实测字高、模型操作和启动白屏复查",
+      "file": "history.json",
+      "sha256": "151db2548ea9c2b416f2a4aa153d88b74fe92d04591cf94c907ea2748e26ea8d"
+    },
+    {
+      "label": "Forge · 原有局部预览",
+      "file": "forge-before.png",
+      "sha256": "e997bb0a7f8d654ed4b115072ab0955a6831adbf5596deeec7e24d53d78b26de"
+    },
+    {
+      "label": "Forge · 两倍预览",
+      "file": "forge-preview.png",
+      "sha256": "dab5975ebfd76bc08edac4297063f13ef65fa92dfeb65c88f58371e866c42045"
+    },
+    {
+      "label": "Forge · 点击放大后",
+      "file": "forge-zoom.png",
+      "sha256": "7d0e816b8ff34c0a4caa8a8cf3e2ae4ae1090ac110fc280a05b6f6c0a2223baa"
+    }
+  ]
+}
