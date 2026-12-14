@@ -606,3 +606,40 @@ if (opened) return;            // 阀门已经打开，保留操作结果。
 第二次，作者把这个字段恢复原值，又在文件头加了一行说明。助手可以只改显示条件，说明原样留下。不过，第一局加载的布局还没有那行说明，发布对照时文件校验值对不上。重新用带说明的布局跑一局，才得到了图中第一行。两局的资产版本都核对后，脚本发布对照，再撤销这次修改。最后的文件和作者加好说明时逐字节相同。
 
 \note{测试通过真实 MCP 服务发起。按键顺序和字段修改由 \path{tests/check_playtest_hud_visibility.py} 的 \code{exercise} 规定。原始记录见 \path{output/validation/ai-hud-events/edits.json}。}
+
+\clearpage
+\section{从新克隆的工程开始试玩}
+
+解压一份维修间项目，助手很快就能告诉你房间里有五个实体。它从场景文件读到了操作员的名字、位置和走速。可要让操作员按 W 往前走，Forge 还得加载这个项目的游戏脚本。只把主游戏的 \code{Sandbox.dll} 复制过来，文件名虽然相同，里面却没有维修间的 \code{Workshop.Operator}。
+
+在仓库根目录运行 \code{python scripts/prepare\_valve\_room.py}，脚本会在 \code{tmp} 下新建一个副本，把 \code{ValveRoom.cs} 编译成这个房间自己的程序集。运行它打印的第一条检查命令，可以查到默认使用哪个版本的 Forge，以及电脑上缺了哪些文件。检查到这里，游戏还没有启动。
+
+\subsection{同一个播放器，两个项目}
+
+先打开引擎自带的物理实验台。地台顶面在零米，红箱子高一米。落稳后，箱子中心应比台面高半米。我们从试玩记录里读实体 103 的高度，再用相同帧号的截图检查屏幕上画出来的位置。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.488\linewidth]{../../../output/validation/ai-onboard/physics-32.jpg}\hfill
+  \includegraphics[width=.488\linewidth]{../../../output/validation/ai-onboard/physics-480.jpg}
+  \caption{物理实验台实拍。左图从第 32 帧开始采集，箱子中心高 2.94 米。右图从第 480 帧开始采集，中心高 0.50 米。两次位置都取自开始截图的那一帧。}
+\end{figure}
+
+换到维修间，按 W 接近阀门，再按 E。记录显示阀门开了，但助手第一次拿到的下一张图在开阀后 1.53 秒才采集完。验收要求是半秒内看见结果。只凭这张图，还分不清是提示来晚了，还是录制时漏掉了提示。
+
+\begin{center}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c X@{}}
+    \toprule
+    测试条件 & 开阀后多久拍完 & 能从记录确认的事 \\
+    \midrule
+    交付分支原版 & 1.526 秒 & 没有半秒内的完整截图。\\
+    只修正采集间隔 & 0.216 秒 & 图片仍盖着文字，开阀前后读到同一片灰色。\\
+    重新编译 Forge & 0.192 秒 & 能读到“阀门已打开”，也能回看按键前的提示。\\
+    \bottomrule
+  \end{tabularx}
+\end{center}
+
+第一处问题在录制程序。测试指定每 0.25 秒采集一张，原版却固定等待 1.5 秒。现在开局时把间隔写入本局记录，录制程序从每次开始截图时计时。第二处在 \code{GameHudView}。助手已经改了布局，交付分支的程序却没有读取 \code{HideWhen}。补齐读取和绘制判断后，提示有内容时才会隐藏挡住它的图片。
+
+\note{三行各取一次开阀，时间从事件发生算到后一张截图采集结束，不代表游戏响应延迟。Forge 的“创作审查”中选择“首次运行 · 物理实验台与维修间”可核对原图。构建与复测记录见 \path{output/validation/ai-onboard/checks.json}。}

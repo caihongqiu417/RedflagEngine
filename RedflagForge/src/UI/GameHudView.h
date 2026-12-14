@@ -29,6 +29,7 @@ namespace Redflag
 		struct Element
 		{
 			std::string Text, Meter, When;
+			std::string HideWhen; // 指定的提示有文字时，暂时隐藏这个元素。
 			Sprite Image;
 			ImVec2 Anchor{}, Position{}, Size{};
 			float Font = 18;

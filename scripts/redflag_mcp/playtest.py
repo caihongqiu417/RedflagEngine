@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -12,7 +13,22 @@ from tempfile import NamedTemporaryFile
 import time
 from uuid import uuid4
 
-from project import ENGINE, PROJECT
+from project import PROJECT, PYTHON, check_playtest_files, editor_path
+
+
+DEFAULT_BUILD = "Debug"
+
+
+def capture_interval():
+    # 默认每 1.5 秒留一张图。检查短暂提示时，测试会把间隔调到 0.25 秒。
+    value = os.environ.get("REDFLAG_CAPTURE_EVERY", "1.5")
+    try:
+        seconds = float(value)
+    except ValueError:
+        seconds = math.nan
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError(f"REDFLAG_CAPTURE_EVERY 需要填写大于零的秒数，当前为 {value!r}。")
+    return seconds
 
 
 def write_json(path: Path, value):
@@ -77,16 +93,18 @@ def run_folder(project: Path, session: str) -> Path:
     return folder
 
 
-def begin(project: Path, scene: str, intent: str, launch=True, executable=None, pose_nodes=None):
+def begin(project: Path, scene: str, intent: str, launch=True, executable=None, pose_nodes=None, build=DEFAULT_BUILD):
     project = project.resolve()
     path = (project / scene).resolve()
     if path.suffix != ".redflag" or not path.is_relative_to(project / "assets/scenes") or not path.is_file():
         raise ValueError("请选择当前项目 assets/scenes 里的场景。")
     if not intent.strip():
         raise ValueError("请填写这次想体验或验证的内容。")
-    exe = Path(executable or ENGINE / "bin/Debug-windows-x86_64/RedflagForge/RedflagForge.exe").resolve()
-    if launch and not exe.is_file():
-        raise ValueError("请先构建 RedflagForge Debug x64。")
+
+    if launch:
+        check_playtest_files(project, path, build, executable)
+    exe = Path(executable or editor_path(build)).resolve()
+    interval = capture_interval() if launch and os.name == "nt" else None
     session = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid4().hex[:10]
     folder = project / "captures/playtests" / session
     (folder / "commands").mkdir(parents=True)
@@ -94,6 +112,8 @@ def begin(project: Path, scene: str, intent: str, launch=True, executable=None, 
     write_json(folder / "handoff.json", {"owner":"agent", "generation":1})
     metadata = {"version":1, "session":session, "scene":path.relative_to(project).as_posix(), "intent":intent,
                 "scene_sha256":hashlib.sha256(path.read_bytes()).hexdigest(), "created":datetime.now(timezone.utc).isoformat()}
+    if interval is not None:
+        metadata["capture_interval_s"] = interval
     if pose_nodes:
         metadata["pose_nodes"] = list(dict.fromkeys(pose_nodes))
     write_json(folder / "session.json", metadata)
@@ -266,6 +286,9 @@ def main():
         sub.add_argument("--session", required=True)
     args = cli.parse_args()
     if args.action == "begin":
+        # 从系统 Python 启动时，沿用 MCP 安装的场景解析和截图依赖。
+        if not args.prepare and PYTHON.is_file() and Path(sys.executable) != PYTHON:
+            sys.exit(subprocess.call([PYTHON, "-X", "utf8", __file__, *sys.argv[1:]]))
         result = begin(args.project,args.scene,args.intent,not args.prepare)
     else:
         folder = run_folder(args.project,args.session)

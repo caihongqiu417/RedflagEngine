@@ -6,17 +6,16 @@ from pathlib import Path
 import subprocess
 import sys
 
-from project import ENGINE, PROJECT
+from project import ENGINE, PROJECT, PYTHON
 
 
-PYTHON = ENGINE / "bin-int/redflag-mcp" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 SERVER = Path(__file__).resolve().with_name("server.py")
 
 
 async def probe(project):
     from mcp import ClientSession, StdioServerParameters, stdio_client
 
-    server = StdioServerParameters(command=str(PYTHON), args=[str(SERVER)], cwd=ENGINE,
+    server = StdioServerParameters(command=str(PYTHON), args=["-X", "utf8", str(SERVER)], cwd=ENGINE,
                                    env=dict(os.environ, REDFLAG_PROJECT=str(project)))
     async with stdio_client(server) as streams, ClientSession(*streams, read_timeout_seconds=20) as client:
         handshake = await client.initialize()
@@ -38,7 +37,15 @@ async def probe(project):
         if Path(caps["project"]).resolve() != project:
             raise ValueError(f"服务打开了其他项目：{caps['project']}。")
         print("项目  " + str(project))
-        print("Forge  " + ("已找到 " if caps["editor_exists"] else "缺少 ") + str(ENGINE / caps["editor"]))
+        runtime = caps["runtime"]
+        missing = runtime["missing_engine"] + runtime["missing_project"] + runtime["missing_scripts"]
+        print(f"默认试玩  {runtime['build']} x64")
+        for name in runtime["missing_engine"]:
+            print("引擎目录缺少或文件为空  " + name)
+        for name in runtime["missing_project"] + runtime["missing_scripts"]:
+            print("项目目录缺少或文件为空  " + name)
+        if not missing:
+            print("播放器和脚本文件齐全，尚未启动游戏。")
 
         scenes = (await call("list_scenes"))["scenes"]
         if scenes:
@@ -46,19 +53,21 @@ async def probe(project):
             print(f"场景  共 {len(scenes)} 个，已读取 {scene['scene']}（{scene['total_entities']} 个实体）")
         else:
             print("场景  assets/scenes 里没有可读取的 .redflag 场景")
-        return caps["editor_exists"] and bool(scenes)
+        return not missing and bool(scenes)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=Path, default=PROJECT, help="包含 assets 的游戏项目目录")
-    parser.add_argument("--require-runtime", action="store_true", help="找不到 Debug Forge 或没有可读取的场景时返回失败")
+    parser.add_argument("--require-runtime", action="store_true", help="要求默认试玩版本、Mono、两份脚本程序集和可读取的场景都在")
     args = parser.parse_args()
     project = args.project.resolve()
+    if not (project / "assets").is_dir():
+        sys.exit(f"游戏根目录应包含 assets 文件夹：{project}")
     if not PYTHON.is_file():
         sys.exit(f"缺少 MCP 虚拟环境 {PYTHON}。请按 scripts/redflag_mcp/README.md 安装依赖。")
     if Path(sys.executable) != PYTHON:
-        return subprocess.call([str(PYTHON), str(Path(__file__).resolve()), *sys.argv[1:]])
+        return subprocess.call([str(PYTHON), "-X", "utf8", str(Path(__file__).resolve()), *sys.argv[1:]])
 
     try:
         ready = asyncio.run(asyncio.wait_for(probe(project), timeout=45))

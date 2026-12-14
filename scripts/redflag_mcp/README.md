@@ -16,6 +16,23 @@ python scripts/redflag_mcp/launch.py --setup
 
 **Cursor、VS Code 和 Codex** 用仓库根目录打开项目，启用项目自带的 Redflag MCP。**Claude Desktop 或其他支持本地 stdio MCP 的客户端**可以运行 `python scripts/redflag_mcp/connect.py`，把打印出的配置交给客户端。它使用当前克隆的完整路径，也适合从其他目录启动。为 Claude Desktop 自动合并配置可用 `python scripts/redflag_mcp/connect.py --install claude-desktop`，然后重启应用。若要编辑另一款游戏，生成配置时加 `--project "含有 assets 的游戏目录"`。[Cursor 配置](../../.cursor/mcp.json) · [VS Code 配置](../../.vscode/mcp.json) · [Codex 配置](../../.codex/config.toml) · [本地 MCP 客户端](https://modelcontextprotocol.io/docs/develop/connect-local-servers)
 
+## 第一次试玩
+
+　　刚下载的项目就能查场景。要跟着操作员走进维修间，还要用本机编译的 Forge 和维修间自己的脚本。按 [Windows 构建说明](../../docs/Build-Windows.md) 准备工程。本次验证的 `codex/ai-native` 分支默认使用 Debug x64，也可以让 Agent 用 `build_project("RedflagForge")` 编译，按返回的 `run_id` 用 `read_build` 等到构建结束。
+
+　　在仓库根目录执行下面两条命令。第一条检查引擎自带项目。第二条把维修间复制到新的临时目录，编译 `ValveRoom.cs`，然后打印这个副本的检查命令和客户端配置命令。按输出连接新副本，原场景和原来的游戏脚本都会保留。
+
+```powershell
+python scripts/redflag_mcp/check_connection.py --require-runtime
+python scripts/prepare_valve_room.py
+```
+
+　　可以把这句话交给已连接的 Agent。
+
+> 在当前项目中找到维修间的试玩配置。走近阀门，按 E 打开，离开后再回来。把开阀事件、操作员的位置和提示前后的实拍放在一起。如果文件缺失，先告诉我缺的是哪个项目的什么文件。
+
+　　检查命令只核对默认构建、Mono、脚本文件是否存在且非空，并读一个场景。要确认操作员确实响应了按键，请看位置和 `valve_open` 事件。可对照 [首次运行的实拍和记录](../../docs/Creation-Review.md#首次运行的两个项目)。若只想查素材或读场景，省去 `--require-runtime` 即可。
+
 ## 把一项任务交给 Agent
 
 例如告诉它「检查维修员走到阀门后能否打开它，把动作和结果给我」。连接时服务会告诉 Agent 从哪里开始。它先用 `get_capabilities` 找当前游戏提供的试玩配置，再用 `get_workflow("playtest")` 和 `inspect_playtest_profile` 读按键、角色和预期事件。这样换到另一款游戏，也会使用那款游戏的角色和操作。
@@ -36,7 +53,9 @@ Agent 用 `begin_playtest` 开局，从 `read_playtest` 读角色位置，再用
 
 源码、场景、角色与动画、UI 图片、试玩、修改审查和打包都有对应的 `get_workflow` 主题。每次只取当前需要的一项。工具参数由客户端直接从服务读取，主题里列出的项目 skill 也可以按名字取全文。改 C++ 或 C# 时使用客户端已有的源码编辑能力，再用 `build_project` 编译。拿返回的 `run_id` 调用 `read_build` 读退出码和日志。同一克隆里的其他客户端也能按这个编号继续查看。`run_project_check` 可以构建 NPC 或资产索引工具，或执行服务列出的固定检查。[构建依赖和首次生成工程](../../docs/Build-Windows.md)
 
-如果客户端没列出 `redflag`，先检查它有没有读取项目配置。已经列出却连不上时，在本机运行 `python scripts/redflag_mcp/check_connection.py` 检查虚拟环境和连接。能够列出工具、读取场景，但无法开局时，再查看 `editor_exists` 和构建日志。远程聊天窗口需要客户端提供连接这台开发机的能力。本服务通过启动它的本机进程通信。
+　　客户端没列出 `redflag` 时，先看客户端有没有读取项目配置。已经列出却连不上时，在仓库根目录运行 `python scripts/redflag_mcp/check_connection.py`。远程会话需要客户端能连接到这台开发机。
+
+　　能够查场景却无法开局时，看 `get_capabilities().runtime`。先核对 `build`，再根据 `missing_engine` 查引擎目录，根据 `missing_project` 和 `missing_scripts` 查当前游戏目录。纯原生场景允许没有游戏脚本。带 C# 角色的场景缺少程序集时，工具会在创建试玩记录前列出缺失的文件。打包使用 Debug 播放器，还要带上 Mono 配置与着色器，缺项单列在 `packaging.missing_debug_files`。
 
 | 工具 | 什么时候用 | 能看见什么 |
 | --- | --- | --- |

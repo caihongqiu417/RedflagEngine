@@ -1,5 +1,6 @@
 """只记录本次启动的游戏客户区。抽取关键帧供 Forge 回看，完整的操作与状态仍由游戏逐帧写入。"""
 import ctypes
+import math
 from pathlib import Path
 import sys
 import time
@@ -47,27 +48,38 @@ def client_image(hwnd):
 
 
 def record(folder: Path, pid: int):
+    interval = read_json(folder / "session.json")["capture_interval_s"]
     ctypes.windll.user32.SetProcessDPIAware()
     process = win32api.OpenProcess(win32con.SYNCHRONIZE | win32con.PROCESS_QUERY_INFORMATION, False, pid)
     images = folder / "images"
     images.mkdir(exist_ok=True)
-    next_at = 0.
+    next_at = time.monotonic()
     last_seq = -1
     try:
-        while win32event.WaitForSingleObject(process,200) == win32con.WAIT_TIMEOUT:
+        while True:
+            # 从上次开始截图时计时。保存 JPEG 已花掉的时间不再重复等待。
+            remaining = next_at - time.monotonic()
+            wait_ms = max(1, math.ceil(min(remaining, 1.0) * 1000))
+            if win32event.WaitForSingleObject(process, wait_ms) != win32con.WAIT_TIMEOUT:
+                break
+            if time.monotonic() < next_at:
+                continue
+
             frame = current(folder)["frame"]
             hwnd = game_window(pid)
             now = time.monotonic()
-            if not frame or not hwnd or frame["seq"] == last_seq or now < next_at:
+            if not frame or not hwnd or frame["seq"] == last_seq:
+                # 窗口还没打开或游戏暂停时，不反复读取同一帧。
+                next_at = now + min(interval, 0.2)
                 continue
-            last_seq = frame["seq"]
             try:
                 picture = client_image(hwnd)
             except (OSError, win32gui.error, win32ui.error) as error:
                 print(error, flush=True)
                 next_at = now + 1.
                 continue
-            # 保留图片采集前、后的帧号。操作发生在两者之间时，回放者能看到采样的时间误差。
+            # 截图成功才记下帧号，暂停时即使第一次截图失败也能重试这一帧。
+            last_seq = frame["seq"]
             end = current(folder)["frame"] or frame
             size = picture.size
             picture.thumbnail((1280, 720))
@@ -77,7 +89,7 @@ def record(folder: Path, pid: int):
                      "source":"game client","client_size":size}
             with writer_lock(folder):
                 append_event(folder / "media.jsonl", entry)
-            next_at = now + 1.5
+            next_at = now + interval
         status_file = folder / "status.json"
         status = read_json(status_file) if status_file.exists() else {}
         if status.get("state") not in ("stopped","ended"):

@@ -32,7 +32,7 @@ import project_build
 import agent_guide
 import component_fields
 import creation_reviews
-from project import ENGINE, PROJECT
+from project import ENGINE, PROJECT, editor_path, has_data, missing_package_files, runtime_files
 
 
 ROOT = ENGINE
@@ -42,7 +42,7 @@ import dev_context
 import context_review
 FORGE = PROJECT
 SCENES = FORGE / "assets/scenes"
-EDITOR = ROOT / "bin/Debug-windows-x86_64/RedflagForge/RedflagForge.exe"
+EDITOR = editor_path("Debug")
 app = MCPServer("redflag", instructions=agent_guide.INSTRUCTIONS)
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 SCENE_EDIT = Lock()
@@ -90,7 +90,10 @@ def comment_dev_task(task: str, text: str) -> dict[str, object]:
 def begin_playtest(scene: str, intent: str, pose_nodes: list[str] | None = None) -> dict[str, object]:
     """在游戏窗口记录输入、状态和画面。检查动作时可填模型的骨骼名，逐帧记录这些关节在场景中的位置。"""
     path = scene_file(scene)
-    return playtest.begin(FORGE, path.relative_to(FORGE).as_posix(), intent, pose_nodes=pose_nodes)
+    try:
+        return playtest.begin(FORGE, path.relative_to(FORGE).as_posix(), intent, pose_nodes=pose_nodes)
+    except (OSError, ValueError) as error:
+        raise ToolError(str(error)) from error
 
 
 @app.tool(annotations=READ_ONLY)
@@ -327,14 +330,10 @@ def scene_dependencies(scene: str, search: str = "", offset: int = 0, limit: int
 
 
 def add_local_player(bundle):
-    files = [EDITOR, EDITOR.with_name("mono-2.0-sgen.dll"), EDITOR.with_name("shaderc_sharedd.dll"),
-             FORGE / "Resources/Scripts/Redflag-ScriptCore.dll", FORGE / "Resources/Scripts/Sandbox.dll",
-             FORGE / "mono/lib/mono/4.5/mscorlib.dll", FORGE / "mono/etc/mono/4.5/machine.config"]
-    for file in files:
-        if not file.is_file():
-            raise ValueError(f"本机试玩包缺少 {file}。请准备 Debug x64 Forge、项目的程序集和 Mono 运行库。")
-    if not any((FORGE / "assets/shaders").glob("*.glsl")):
-        raise ValueError("项目缺少 assets/shaders 下的引擎着色器。")
+    missing = missing_package_files(FORGE)
+    if missing:
+        raise ValueError("本机试玩包缺少文件或文件为空：" + "、".join(missing))
+
     # 场景的引用已经逐项限定在 assets 中。接下来只从固定构建位置添加播放器和运行库。
     bundle.assets_only = False
     bundle.runtime(EDITOR)
@@ -412,7 +411,8 @@ def json_ids(value):
 def get_capabilities() -> dict[str, object]:
     """查看本机可用的检查工具、可编辑的资产和数据来源。"""
     return {"source": "saved project files", "project": FORGE.as_posix(), "scene_directory": "assets/scenes",
-            "editor": EDITOR.relative_to(ROOT).as_posix(), "editor_exists": EDITOR.is_file(),
+            "editor": EDITOR.relative_to(ROOT).as_posix(), "editor_exists": has_data(EDITOR),
+            "runtime": runtime_files(FORGE, playtest.DEFAULT_BUILD),
             "live_editor": False, "can_edit": True, "workflows": agent_guide.topics(),
             "dev_context": ["lookup_dev_context", "begin_dev_task", "review_dev_task", "comment_dev_task"],
             "playtest":{"tools":["begin_playtest","read_playtest","control_playtest","explore_playtest","evaluate_playtest",
@@ -424,7 +424,7 @@ def get_capabilities() -> dict[str, object]:
             "environment": {"source": "saved scene", "tools": ["inspect_environment", "set_zone_description"]},
             "render_settings": {"source": "saved scene", "tools": ["get_render_settings", "set_scene_exposure"]},
             "packaging": {"tools": ["package_scene"], "kinds": ["scene_assets", "local_player_debug"],
-                          "output": "output/packages"},
+                          "output": "output/packages", "missing_debug_files": missing_package_files(FORGE)},
             "component_fields": {"components": list(component_fields.component_types()), "scope": "saved_scene",
                                  "tools": ["inspect_scene_fields", "propose_asset_change", "apply_asset_change"]},
             "editable_assets": ["environment zone descriptions", "UI layouts", "UI images and source records"] +

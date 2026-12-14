@@ -21,7 +21,7 @@ def main():
         if not PYTHON.is_file():
             venv.EnvBuilder(with_pip=True).create(ENV)
         subprocess.run([PYTHON, "-m", "pip", "install", "-r", HERE / "requirements.txt"], check=True)
-        return subprocess.call([PYTHON, HERE / "check_connection.py"])
+        return subprocess.call([PYTHON, "-X", "utf8", HERE / "check_connection.py"])
 
     if not PYTHON.is_file():
         parser.exit(1, f'请先运行 python "{HERE / "launch.py"}" --setup\n')

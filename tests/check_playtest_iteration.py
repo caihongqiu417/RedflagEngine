@@ -1,36 +1,20 @@
 """用本地视觉模型玩两次维修间。只在项目副本中引入故障，保留真实的前后两局供 Forge 打开。"""
 import argparse
 import json
-import os
 from pathlib import Path
 import shutil
-import subprocess
 import sys
-from tempfile import mkdtemp
 from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0,str(ROOT/"scripts/redflag_mcp"))
+from prepare_valve_room import prepare_project
 from asset_changes import apply, propose
 import creation_reviews
 from playtest import read_json, write_json
 from playtest_metrics import load_profile
 from playtest_workflow import editable_fields, iterate
-
-
-def prepare_project():
-    (ROOT / "tmp").mkdir(exist_ok=True)
-    work = Path(mkdtemp(prefix="harness-valve-",dir=ROOT/"tmp"))
-    shutil.copytree(ROOT/"examples/valve-room",work,dirs_exist_ok=True)
-    for name in ("mono","assets/shaders"):
-        subprocess.run(["cmd","/c","mklink","/J",work/name,ROOT/"RedflagForge"/name],check=True,capture_output=True)
-    libs = work/"Resources/Scripts"
-    libs.mkdir(parents=True)
-    core = libs/"Redflag-ScriptCore.dll"
-    shutil.copy2(ROOT/"RedflagForge/Resources/Scripts"/core.name,core)
-    compiler = Path(os.environ["WINDIR"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-    subprocess.run([compiler,"/nologo","/target:library","/out:"+str(libs/"Sandbox.dll"),"/reference:"+str(core),work/"ValveRoom.cs"],check=True)
-    return work
 
 
 def prepare(exe):
@@ -64,7 +48,7 @@ def check_hud(project, result):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--exe",type=Path,default=ROOT/"bin/Debug-windows-x86_64/RedflagForge/RedflagForge.exe")
-    cli.add_argument("--setup",action="store_true",help="只创建可在正式 Forge 中打开的项目副本")
+    cli.add_argument("--setup",action="store_true",help="创建带故障的测试副本，暂不启动试玩")
     cli.add_argument("--hud",action="store_true",help="保持正常走速，只验证模型能否按截图里的字高调整提示")
     cli.add_argument("--endpoint",default="http://127.0.0.1:8716")
     cli.add_argument("--provider",help="在独立端口启动当前源码的网关，传入本机真实模型的 chat/completions 地址")
@@ -91,7 +75,6 @@ def main():
         intent = "先按 W 走近阀门，再按 E 打开。检查操作提示在截图上是否至少有 16 像素高。如果太小，只调整提示的字号，直到复测通过。"
     gateway = None
     if args.provider:
-        sys.path.insert(0,str(ROOT/"scripts"))
         from decision_service import ChatModel, Server
         gateway = Server(ChatModel(args.provider,"Qwen3-VL-2B-Instruct",True),0)
         Thread(target=gateway.serve_forever,daemon=True).start()

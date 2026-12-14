@@ -1,0 +1,309 @@
+{
+  "change": "3ff5078f7cbd41538280f470eee45e97",
+  "operations": [
+    {
+      "asset": "assets/ui/panel.yaml",
+      "field": [
+        "Elements",
+        {
+          "Sprite": "panel"
+        },
+        "HideWhen"
+      ],
+      "before": "",
+      "after": "prompt"
+    }
+  ],
+  "scene": "assets/scenes/East/Room.redflag",
+  "scene_sha256": "0568d9322ff17216fb3a2f61b411812e62a47e28405859c15a906174f3708b3a",
+  "loaded_assets": {
+    "assets/scenes/East/Room.redflag": "0568d9322ff17216fb3a2f61b411812e62a47e28405859c15a906174f3708b3a",
+    "assets/ui/panel.yaml": "67c6c371d400ac1dbfc9affbca0193f3932c0923fe65547193bb932ab8d470e3"
+  },
+  "profile": "valve.json",
+  "rules": {
+    "actor": "102",
+    "actions": {
+      "walk": {
+        "key": "W",
+        "seconds": 1.0,
+        "description": "向阀门走。操作员的 X 小于 0.75 时需要先走过去。"
+      },
+      "open": {
+        "key": "E",
+        "seconds": 0.18,
+        "description": "打开阀门。操作员 X 达到 0.75 米时能够到阀门。"
+      },
+      "retreat": {
+        "key": "S",
+        "seconds": 0.5,
+        "description": "离开阀门，向入口退回。"
+      }
+    },
+    "finish_events": [
+      "valve_open"
+    ],
+    "checks": {
+      "movement": {
+        "walk": {
+          "min_m": 0.15,
+          "until_event": "at_panel"
+        }
+      },
+      "transitions": [
+        {
+          "from": "at_panel",
+          "to": "valve_open",
+          "entity": "102",
+          "within_s": 30
+        }
+      ],
+      "required_channels": [
+        "state",
+        "image",
+        "input",
+        "performance"
+      ],
+      "hud_changes": [
+        {
+          "text": "prompt",
+          "event": "valve_open",
+          "entity": "102",
+          "within_s": 0.5,
+          "min_delta": 15
+        }
+      ]
+    },
+    "editable": {
+      "walk_speed": {
+        "asset": "assets/scenes/East/Room.redflag",
+        "field": [
+          "Entities",
+          {
+            "Entity": "102"
+          },
+          "ScriptComponent",
+          "ScriptFields",
+          {
+            "Name": "WalkSpeed"
+          },
+          "Value"
+        ],
+        "unit": "m/s",
+        "range": [
+          0,
+          4
+        ]
+      },
+      "prompt_font": {
+        "asset": "assets/ui/panel.yaml",
+        "field": [
+          "Elements",
+          {
+            "Text": "prompt"
+          },
+          "Font"
+        ],
+        "unit": "px",
+        "range": [
+          10,
+          48
+        ]
+      }
+    }
+  },
+  "assessment": {
+    "session": "20261214T114018Z-cf62c8b881",
+    "actor": "102",
+    "actor_name": "操作员",
+    "from": 1,
+    "to": 969,
+    "status": "stopped",
+    "verdict": "findings",
+    "channels": {
+      "state": 969,
+      "input": 8,
+      "event": 3,
+      "image": 16,
+      "audio": 0,
+      "performance": 969
+    },
+    "events": {
+      "play": 1,
+      "at_panel": 1,
+      "valve_open": 1
+    },
+    "frame_ms": {
+      "p50": 4.192113876342773,
+      "p95": 7.483124732971191,
+      "p99": 9.661674499511719
+    },
+    "audio_events": {},
+    "screens": [
+      {
+        "seq": 42,
+        "seq_end": 47,
+        "file": "images/000000042.jpg",
+        "mean_luma": 0.1871,
+        "change": null
+      },
+      {
+        "seq": 101,
+        "seq_end": 107,
+        "file": "images/000000101.jpg",
+        "mean_luma": 0.1868,
+        "change": 0.0078
+      },
+      {
+        "seq": 158,
+        "seq_end": 166,
+        "file": "images/000000158.jpg",
+        "mean_luma": 0.1863,
+        "change": 0.0095
+      },
+      {
+        "seq": 220,
+        "seq_end": 225,
+        "file": "images/000000220.jpg",
+        "mean_luma": 0.1831,
+        "change": 0.0058
+      },
+      {
+        "seq": 278,
+        "seq_end": 285,
+        "file": "images/000000278.jpg",
+        "mean_luma": 0.1831,
+        "change": 0.0
+      },
+      {
+        "seq": 338,
+        "seq_end": 344,
+        "file": "images/000000338.jpg",
+        "mean_luma": 0.1831,
+        "change": 0.0
+      },
+      {
+        "seq": 398,
+        "seq_end": 405,
+        "file": "images/000000398.jpg",
+        "mean_luma": 0.1831,
+        "change": 0.0
+      },
+      {
+        "seq": 459,
+        "seq_end": 466,
+        "file": "images/000000459.jpg",
+        "mean_luma": 0.1831,
+        "change": 0.0
+      },
+      {
+        "seq": 518,
+        "seq_end": 525,
+        "file": "images/000000518.jpg",
+        "mean_luma": 0.1859,
+        "change": 0.0052
+      },
+      {
+        "seq": 577,
+        "seq_end": 583,
+        "file": "images/000000577.jpg",
+        "mean_luma": 0.1867,
+        "change": 0.009
+      },
+      {
+        "seq": 637,
+        "seq_end": 644,
+        "file": "images/000000637.jpg",
+        "mean_luma": 0.187,
+        "change": 0.0057
+      },
+      {
+        "seq": 695,
+        "seq_end": 700,
+        "file": "images/000000695.jpg",
+        "mean_luma": 0.1866,
+        "change": 0.0084
+      },
+      {
+        "seq": 756,
+        "seq_end": 763,
+        "file": "images/000000756.jpg",
+        "mean_luma": 0.1848,
+        "change": 0.0078
+      },
+      {
+        "seq": 819,
+        "seq_end": 825,
+        "file": "images/000000819.jpg",
+        "mean_luma": 0.1831,
+        "change": 0.0034
+      },
+      {
+        "seq": 882,
+        "seq_end": 888,
+        "file": "images/000000882.jpg",
+        "mean_luma": 0.1831,
+        "change": 0.0
+      },
+      {
+        "seq": 946,
+        "seq_end": 952,
+        "file": "images/000000946.jpg",
+        "mean_luma": 0.1831,
+        "change": 0.0
+      }
+    ],
+    "speech": [],
+    "travel_m": 3.439918517999999,
+    "measured_moves_m": [
+      1.25,
+      1.094959259
+    ],
+    "rejected_inputs": [],
+    "redundant_inputs": [],
+    "probes": [],
+    "feedback": [],
+    "findings": [
+      {
+        "kind": "hud_change_too_small",
+        "start": 338,
+        "end": 405,
+        "event": "valve_open",
+        "seq": 359,
+        "text": "prompt",
+        "delta": 0.0,
+        "min_delta": 15
+      }
+    ],
+    "hud_changes": [
+      {
+        "event": "valve_open",
+        "seq": 359,
+        "text": "prompt",
+        "entity": "102",
+        "min_delta": 15,
+        "within_s": 0.5,
+        "before_s": 0.09259581565856934,
+        "after_s": 0.19461989402770996,
+        "before": 338,
+        "after": 398,
+        "region": [
+          26,
+          30,
+          83,
+          32
+        ],
+        "box": [
+          34,
+          38,
+          101,
+          54
+        ],
+        "inside": 0.0,
+        "outside": 0.0,
+        "delta": 0.0
+      }
+    ]
+  },
+  "exe_sha256": "19da7c2b99343016eb4a536e236122a7039efa81625d76c88aaa9830a38db191"
+}

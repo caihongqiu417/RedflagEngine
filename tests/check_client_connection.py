@@ -3,7 +3,6 @@ import argparse
 import asyncio
 import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -17,6 +16,8 @@ from mcp import ClientSession, StdioServerParameters, stdio_client
 
 ROOT = Path(__file__).resolve().parents[1]
 CONNECT = ROOT / "scripts/redflag_mcp/connect.py"
+sys.path.insert(0, str(ROOT / "scripts"))
+from prepare_valve_room import prepare_runtime
 
 
 def cli(project, *args, success=True):
@@ -72,6 +73,11 @@ async def check_package(project, server, runtime):
         await client.initialize()
         cap = (await client.call_tool("get_capabilities", {})).structured_content
         assert Path(cap["project"]) == project and "package_scene" in cap["packaging"]["tools"]
+        assert "Resources/Scripts/Sandbox.dll" in cap["runtime"]["missing_scripts"]
+        assert "assets/shaders/*.glsl" in cap["packaging"]["missing_debug_files"]
+        trial = await client.call_tool("begin_playtest", {"scene": "Valve.redflag", "intent": "检查脚本是否就绪"})
+        assert trial.is_error and "Sandbox.dll" in trial.content[0].text
+        assert not (project / "captures/playtests").exists()
         async def package(**args):
             return await client.call_tool("package_scene", dict(scene="Valve.redflag", **args))
         assert (await client.call_tool("package_scene", {"scene": "../Valve.redflag"})).is_error
@@ -95,16 +101,9 @@ async def check_package(project, server, runtime):
         scene.write_bytes(original)
         print("PASS stdio discovery, separate ZIPs, referenced HUD, manifest hashes and project boundaries")
         if runtime:
-            # 将维修间自己的脚本编译为 Sandbox.dll，解包后直接从游戏入口启动。
-            for name in ("mono", "assets/shaders"):
-                shutil.copytree(ROOT / "RedflagForge" / name, project / name, dirs_exist_ok=True)
-            libs = project / "Resources/Scripts"
-            libs.mkdir(parents=True)
-            core = libs / "Redflag-ScriptCore.dll"
-            shutil.copy2(ROOT / "RedflagForge/Resources/Scripts" / core.name, core)
-            compiler = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-            subprocess.run([compiler, "/nologo", "/target:library", f"/out:{libs / 'Sandbox.dll'}",
-                            f"/reference:{core}", project / "ValveRoom.cs"], check=True)
+            prepare_runtime(project)
+            cap = (await client.call_tool("get_capabilities", {})).structured_content
+            assert not cap["runtime"]["missing_scripts"] and not cap["packaging"]["missing_debug_files"], cap
             response = await package(include_runtime=True)
             assert not response.is_error, response.content
             result = response.structured_content

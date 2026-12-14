@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "title": "首次运行 · 物理实验台与维修间",
+  "intent": "从独立克隆编译，观察箱子落地，再检查开阀的动作与提示。",
+  "systems": [
+    {
+      "name": "Forge 与试玩录制",
+      "change": "读取布局的 HideWhen，按本局设定的间隔截图。"
+    },
+    {
+      "name": "assets/ui/panel.yaml",
+      "change": "panel / HideWhen  空字符串 → prompt（两局加载的版本已核对）"
+    }
+  ],
+  "steps": [
+    {
+      "action": "物理实验台 · 20261214T113635Z-35b9ecc6a9",
+      "expect": "红箱子的中心从 3 米降至 0.5 米，箱底接触地台。"
+    },
+    {
+      "action": "修改前 · 20261214T114018Z-cf62c8b881",
+      "expect": "操作员（102）第一次移动了 1.25 米。valve_open 发生 1 次。第 359 帧发生 valve_open。prompt 的灰度变化只有 0.00，低于 15。请对照事件前后的局部。"
+    },
+    {
+      "action": "修改后 · 20261214T114024Z-f399d8b52f",
+      "expect": "操作员（102）第一次移动了 1.25 米。valve_open 发生 1 次。对照 1 次事件，提示区域的灰度变化最小为 52.69。满足本次配置中的检查条件。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修改前 · valve_open 前 · prompt · 局部",
+      "file": "baseline-event-1-before-detail.png",
+      "sha256": "0ea66fe3ce1a9b88e701e9952f9af77732147de97b9a0d5ab1b4106070b30a7b"
+    },
+    {
+      "label": "修改前 · valve_open 后 · prompt · 局部",
+      "file": "baseline-event-1-after-detail.png",
+      "sha256": "0ea66fe3ce1a9b88e701e9952f9af77732147de97b9a0d5ab1b4106070b30a7b"
+    },
+    {
+      "label": "修改后 · valve_open 前 · prompt · 局部",
+      "file": "session-event-1-before-detail.png",
+      "sha256": "0ddca66d5a338dfa250e19dd810c7ea2631b788d840ceb81d4411902f598bccc"
+    },
+    {
+      "label": "修改后 · valve_open 后 · prompt · 局部",
+      "file": "session-event-1-after-detail.png",
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e"
+    },
+    {
+      "label": "修改前 · 试玩评测",
+      "file": "baseline.json",
+      "sha256": "1fe9ae1003a194538a1aa7017961c8c198995bcf2ed572c6a36f6545c134ebbd"
+    },
+    {
+      "label": "修改前 · valve_open 前 · prompt · 第 338 至 344 帧",
+      "file": "baseline-event-1-before.jpg",
+      "sha256": "25827d1eabf8e638c6ec2d8f6f6eb7731e39a1cfdb7d29aff4f88d91dd5b938f"
+    },
+    {
+      "label": "修改前 · valve_open 后 · prompt · 第 398 至 405 帧",
+      "file": "baseline-event-1-after.jpg",
+      "sha256": "25827d1eabf8e638c6ec2d8f6f6eb7731e39a1cfdb7d29aff4f88d91dd5b938f"
+    },
+    {
+      "label": "修改前 · 第 946 至 952 帧",
+      "file": "baseline.jpg",
+      "sha256": "25827d1eabf8e638c6ec2d8f6f6eb7731e39a1cfdb7d29aff4f88d91dd5b938f"
+    },
+    {
+      "label": "修改后 · 试玩评测",
+      "file": "session.json",
+      "sha256": "8991efca9ffa80020681d737bf9430b8390e9eb6238a456f7781f951bd834702"
+    },
+    {
+      "label": "修改后 · valve_open 前 · prompt · 第 304 至 310 帧",
+      "file": "session-event-1-before.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "修改后 · valve_open 后 · prompt · 第 364 至 369 帧",
+      "file": "session-event-1-after.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "修改后 · 第 899 至 905 帧",
+      "file": "session.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "下落中的红箱子",
+      "file": "physics-32.jpg",
+      "sha256": "f5b4f86d564d2b86f9eb03df18233d14a47bf5ff18a6bdff8883baa89b5cb11c"
+    },
+    {
+      "label": "地台上的红箱子",
+      "file": "physics-480.jpg",
+      "sha256": "296a3a43dc4de74b4a9676ebc1b59810c2764e30eec8bb9cc069bb90f96ee8f7"
+    },
+    {
+      "label": "箱子中心的高度",
+      "file": "physics.json",
+      "sha256": "447e440ba9c4e93fdd113c6a550501ae7efccb96baa4353c90fcdc2390639453"
+    },
+    {
+      "label": "构建、截图间隔与撤销",
+      "file": "checks.json",
+      "sha256": "3e40e95a4b320856ef3a9bf182d0e1f13546fbe8c8f439475903dce473b5b196"
+    }
+  ]
+}

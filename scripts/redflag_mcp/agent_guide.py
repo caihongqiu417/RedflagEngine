@@ -28,7 +28,8 @@ WORKFLOWS = {
            "读取布局和当前使用的图片，导入有来源的素材或调用项目配置的生图服务。替换指定控件的图片后在游戏中检查。",
            "list_ui_layouts inspect_ui_layout import_ui_image generate_ui_image set_ui_sprite read_playtest_image", []),
     "playtest": ("用当前 Agent 自己的模型试玩",
-                 "先读项目的试玩配置，取得动作按键和要观察的事件。开局后读状态和实机图，根据观察输入，"
+                 "先检查 get_capabilities.runtime 列出的默认构建和缺少的文件。游戏脚本由当前项目编译。"
+                 "从项目的试玩配置读出动作按键和要观察的事件。开局后读状态和实机图，根据观察输入，"
                  "核对每个命令的回执与下一段位移、事件。由人接管后停止操作。结束后按相同规则评测，可传上一局作比较。"
                  "小字看不清时，用 read_playtest_image 返回的 seq 和 region=[左,上,宽,高] 再看局部。按 image_size 取像素，核对两次 image_sha256 相同。"
                  "有 hud_text 时，按布局文字名找到 region。是否被挡住还要看图。"

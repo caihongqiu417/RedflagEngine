@@ -56,6 +56,7 @@ async def exercise(project, client):
         assert session["scene"] == scene, session
         folder = playtest.run_folder(project, session["session"])
         try:
+            assert session["capture_interval_s"] == 0.25, session
             await asyncio.to_thread(play, folder, profile)
         finally:
             await asyncio.to_thread(finish_play, folder)

@@ -53,6 +53,7 @@ namespace Redflag
 			}
 			if (item["Color"]) e.Color = ReadColor(item["Color"]);
 			e.When = item["When"].as<std::string>("");
+			e.HideWhen = item["HideWhen"].as<std::string>("");
 			e.DuringPlay = item["DuringPlay"].as<bool>(false);
 			layout.Elements.push_back(e);
 		}
@@ -119,6 +120,12 @@ namespace Redflag
 		for (const Element& element : layout.Elements)
 		{
 			if (element.DuringPlay && hud.Finished) continue;
+			if (!element.HideWhen.empty())
+			{
+				const auto hidden = hud.Text.find(element.HideWhen);
+				if (hidden != hud.Text.end() && !hidden->second.empty()) continue;
+			}
+
 			if (!element.When.empty())
 			{
 				const auto condition = hud.Text.find(element.When);

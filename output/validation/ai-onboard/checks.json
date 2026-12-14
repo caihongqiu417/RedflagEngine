@@ -1,0 +1,138 @@
+{
+  "branch": "codex/ai-native",
+  "base": "6901eb564643b41b0254e1921674ac8362241e0d",
+  "build": "Debug x64",
+  "backend": "Vulkan",
+  "sources": "本机独立克隆和已锁定的十个子模块，使用校验过的 PhysX 源码压缩包，本机重新编译。第二次 Forge 构建含 HideWhen 修正。",
+  "builds": [
+    {
+      "project": "RedflagForge",
+      "run_id": "5fd45f9455524f33b54243ab74056dfe",
+      "status": "succeeded",
+      "exit_code": 0,
+      "warnings": 254,
+      "log_sha256": "745a8ed7a45150c42a348832d918588e5916f4d7a15fd95fc4c82b552f5ea8e9"
+    },
+    {
+      "project": "SandboxProject",
+      "run_id": "0341e534be2447fab852b3fda3301256",
+      "status": "succeeded",
+      "exit_code": 0,
+      "warnings": 0,
+      "log_sha256": "eddb55238b8642c4c8bb57453ce8d990995a547f9e98ae8c3cbe438ccebd000c"
+    },
+    {
+      "project": "RedflagForge",
+      "run_id": "03acf56f0d88454dbea3e31891c3607f",
+      "status": "succeeded",
+      "exit_code": 0,
+      "warnings": 8,
+      "log_sha256": "dc8ee0917bbd863dfcef5e0f9832d4e38959cad489dac7f52e4aa302a76fb472"
+    }
+  ],
+  "checks": {
+    "check_runtime_files": [
+      "PASS project path, source-only connection, missing scripts, native scenes, build variants and capture interval"
+    ],
+    "check_mcp_launchers": [
+      "PASS .mcp.json  Valve.redflag",
+      "PASS .cursor/mcp.json  Valve.redflag",
+      "PASS .vscode/mcp.json  Valve.redflag",
+      "PASS .codex/config.toml  Valve.redflag"
+    ],
+    "check_client_connection": [
+      "PASS all client formats, merge, exact backup, idempotence, conflicting installs and malformed configs",
+      "PASS stdio discovery, separate ZIPs, referenced HUD, manifest hashes and project boundaries",
+      "PASS extracted Debug player opened the separately compiled workshop game for two Vulkan frames"
+    ],
+    "check_playtest_hud_visibility": [
+      "PASS  nested scene, prompt update, conflict, review and undo"
+    ],
+    "check_agent_workflows": [
+      "PASS  53 tools, 7 workflows, profile, JPEG and HUD regions over stdio"
+    ],
+    "check_scene_paths": [
+      "PASS scene names, asset paths, same-name edits, package, undo and project isolation"
+    ],
+    "check_playtest_contract": [
+      "PASS cross-asset conflict, rollback, undo, concurrent input, human ownership, partial frame and timeline checks"
+    ]
+  },
+  "before_s_definition": "从事件前一张开始采集到事件发生",
+  "after_s_definition": "从事件发生到后一张采集完毕",
+  "first_capture": {
+    "session": "20261214T112542Z-f20623ba91",
+    "exe_sha256": "66f355f02375be01263140ed21fc4213cd09855d16d92a78425760649a90762b",
+    "event_frame": 396,
+    "interval_s": null,
+    "picture_count": 5,
+    "median_spacing_s": 1.56867,
+    "before_s": 0.08324,
+    "after_s": 1.52586
+  },
+  "capture_only": {
+    "session": "20261214T113016Z-42caaeff28",
+    "exe_sha256": "66f355f02375be01263140ed21fc4213cd09855d16d92a78425760649a90762b",
+    "event_frame": 365,
+    "interval_s": 0.25,
+    "picture_count": 16,
+    "median_spacing_s": 0.2664,
+    "before_s": 0.07447,
+    "after_s": 0.21646
+  },
+  "after_rebuild": [
+    {
+      "session": "20261214T114012Z-05c96541f6",
+      "exe_sha256": "19da7c2b99343016eb4a536e236122a7039efa81625d76c88aaa9830a38db191",
+      "event_frame": 360,
+      "interval_s": 0.25,
+      "picture_count": 16,
+      "median_spacing_s": 0.26628,
+      "before_s": 0.09338,
+      "after_s": 0.2008
+    },
+    {
+      "session": "20261214T114018Z-cf62c8b881",
+      "exe_sha256": "19da7c2b99343016eb4a536e236122a7039efa81625d76c88aaa9830a38db191",
+      "event_frame": 359,
+      "interval_s": 0.25,
+      "picture_count": 16,
+      "median_spacing_s": 0.26294,
+      "before_s": 0.0926,
+      "after_s": 0.19462
+    },
+    {
+      "session": "20261214T114024Z-f399d8b52f",
+      "exe_sha256": "19da7c2b99343016eb4a536e236122a7039efa81625d76c88aaa9830a38db191",
+      "event_frame": 326,
+      "interval_s": 0.25,
+      "picture_count": 16,
+      "median_spacing_s": 0.26268,
+      "before_s": 0.09983,
+      "after_s": 0.19179
+    }
+  ],
+  "undo": {
+    "id": "3ff5078f7cbd41538280f470eee45e97",
+    "intent": "操作提示出现时，隐藏挡住它的进度条。",
+    "state": "undone",
+    "operations": [
+      {
+        "asset": "assets/ui/panel.yaml",
+        "field": [
+          "Elements",
+          {
+            "Sprite": "panel"
+          },
+          "HideWhen"
+        ],
+        "before": "",
+        "after": "prompt"
+      }
+    ],
+    "base": {
+      "assets/ui/panel.yaml": "d6536523acb67633c0aa0baf36f2a3760b4fdf519baf67f1ca3bac73cccab427"
+    }
+  },
+  "restored_layout_sha256": "67c6c371d400ac1dbfc9affbca0193f3932c0923fe65547193bb932ab8d470e3"
+}

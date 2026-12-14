@@ -267,6 +267,30 @@ $env:REDFLAG_CAPTURE_EVERY = '0.35'
 .\bin-int\redflag-mcp\Scripts\python.exe -X utf8 tests/check_playtest_hud_visibility.py
 ```
 
+## 首次运行的两个项目
+
+　　在 Forge 的「窗口 → 创作审查」选择「首次运行 · 物理实验台与维修间」。在 MCP 中用 `get_creation_review("ai-onboard")` 可以核对相同的文件。第一行的两张实拍中，进度条始终挡在提示前。第二行的左图写着「E 打开阀门」，右图写着「阀门已打开」。两次位置、输入和开阀事件都记录在案。最后两张图来自主项目的物理实验台，可以对照[箱子中心的高度](../output/validation/ai-onboard/physics.json)看它落到台面上的过程。
+
+![独立编译的 Forge 正在对照开阀前后的画面](../output/validation/ai-onboard/forge.png)
+
+　　本次从 `codex/ai-native` 的 `6901eb56` 在本机另行克隆。十个子模块按提交号检出，PhysX 使用校验过的源码压缩包。重新生成工程并用 MCP 编译 Debug x64，两个项目共用同一个可执行文件，各自编译游戏脚本。首轮编译有 254 条警告，重新链接与增量编译有 8 条。两次参与编译的文件不同，不能据此判断警告已消除。[构建编号与复测数据](../output/validation/ai-onboard/checks.json)
+
+　　第一次开阀后过了 1.526 秒才采完下一张图，超过了测试允许的半秒。检查交付分支的 [录制程序](../scripts/redflag_mcp/playtest_capture.py) 发现，测试要求每 0.25 秒截图，程序却始终按 1.5 秒等待。现在由 [开局函数](../scripts/redflag_mcp/playtest.py) 把间隔写入 `session.json` 的 `capture_interval_s`。录制程序用 [Python 的单调时钟](https://docs.python.org/3/library/time.html#time.monotonic) 计时，保存上一张图已经用去的时间会扣掉。等待下一张时，[Windows 的进程等待函数](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-waitforsingleobject) 也能在游戏退出时唤醒录制程序。
+
+　　再试一次，开阀后 0.216 秒就有了完整图片，文字却仍然被盖着。对照实际加载的布局和 [GameHudView 的读取与绘制](../RedflagForge/src/UI/GameHudView.cpp)，才发现交付分支没有读取 `HideWhen`。修正后重新编译，最后一局开阀后 0.192 秒采完下一张图，提示区域的灰度变化从 0 到 52.69。这些秒数只说明图片和事件相隔多久。相同程序连续运行，按键落在两次截图之间的位置也会变化。
+
+　　复测时，脚本先模拟作者把同一项改成 `help`，确认工具拒绝覆盖。作者随后改回原值，只添一行说明。撤销后布局的校验值和[带说明的原局](../output/validation/ai-onboard/baseline.json)相同。旧局没有这行说明，因此不能用作对照。[修改后实际加载的文件和操作回执](../output/validation/ai-onboard/session.json)
+
+　　在仓库根目录用准备好的 MCP 环境运行以下命令。前两项检查项目路径与四份客户端配置，第三项验证打包解压后的程序能打开独立场景，最后一项通过真实游戏窗口走完三局。测试用固定按键复现故障，未评测模型自主探索的能力。
+
+```powershell
+$python = ".\bin-int\redflag-mcp\Scripts\python.exe"
+& $python -X utf8 tests/check_runtime_files.py
+& $python -X utf8 tests/check_mcp_launchers.py
+& $python -X utf8 tests/check_client_connection.py --runtime
+& $python -X utf8 tests/check_playtest_hud_visibility.py
+```
+
 ## 检查资产修改
 
 要查维修站玩家的碰撞尺寸，在 Forge 的层级选「玩家」，展开属性中的「3D 胶囊碰撞体」。将鼠标停在半径上可看它的单位、用途和允许范围。展开「取值记录」可看当初定为 0.35 米的依据。若改过半径，输入框显示新的尺寸，记录仍保留当时的决定。AI 可用 `inspect_scene_fields` 按实体编号 1101 查询同一份说明，拿到磁盘里保存的值，再为本次提案另写理由。预览不会写文件。[属性面板实拍与重开数据](../output/validation/forge-reflection/README.md)

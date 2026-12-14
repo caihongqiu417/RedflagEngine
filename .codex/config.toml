@@ -2,8 +2,9 @@
 command = "powershell.exe"
 tool_timeout_sec = 180
 args = ["-NoProfile", "-NonInteractive", "-Command", """
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $project = git rev-parse --show-toplevel
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
-& (Join-Path $project 'bin-int/redflag-mcp/Scripts/python.exe') (Join-Path $project 'scripts/redflag_mcp/server.py')
+& (Join-Path $project 'bin-int/redflag-mcp/Scripts/python.exe') -X utf8 (Join-Path $project 'scripts/redflag_mcp/server.py')
 exit $LASTEXITCODE
 """]
