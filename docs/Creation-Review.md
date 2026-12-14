@@ -200,6 +200,18 @@ python tests/check_playtest_feedback.py
 
 　　在 Forge 的「维修间 · 两个客户端接力」中，打开「文字回执」里的「整图与局部的同题复查」。前面五个问题中，判断蓝桶在左边还是右边需要整图，另外四题可以单看局部。沿用两种选项顺序，模型看整图答对 3 次，看局部答对 8 次。[八组对照](../output/validation/ai-handoff-valve/regions.json)保留了原题、选项、坐标与两次回答。区域由测试者事先选好，结果只反映这几处细节的辨认表现。`explore_playtest` 仍使用完整画面，外部助手可以按需复查。
 
+## 跟着提示位置看实机
+
+　　在 Forge 的「创作审查」里打开「维修间 · 开阀后再次靠近」。先看[旧脚本回来时的提示](../output/validation/ai-hud-valve/before-3.png)。第 364 帧已经开阀，第 759 帧角色重新靠近，[旧脚本又报告阀门仍然关闭](../output/validation/ai-hud-valve/route.json)。[Operator.OnUpdate](../examples/valve-room/ValveRoom.cs) 现在先处理移动，开过阀就保留结果。角色仍能离开，回来时[提示保持已开](../output/validation/ai-hud-valve/after-3.png)。
+
+　　这几张局部都按布局里的文字名 `prompt` 找到。[GameHudView::Draw](../RedflagForge/src/UI/GameHudView.cpp) 在画字前记下顶点数。[PlaytestSession::RecordHudText](../Redflag/src/Redflag/Debug/PlaytestSession.cpp) 检查新添加的字形和阴影顶点，裁到窗口内。每帧绘制结束后，`SaveHud` 只在范围发生变化时更新本局的 `hud.jsonl`，只写文字名和位置。文字消失也算一次变化。实现对照了项目自带的 [ImDrawList::AddText](../Redflag/vendor/imgui/imgui_draw.cpp#L1581) 和 [Dear ImGui 的裁剪坐标说明](https://github.com/ocornut/imgui/blob/master/imgui.h)。操作前后各留一张图片，参考了 [Playwright Trace Viewer 的动作快照](https://playwright.dev/docs/trace-viewer#snapshots)。
+
+　　另一个案例「维修站 · 移动相位提示」保留了手动移动、工具放大字号和撤销字号的[实机记录](../output/validation/ai-hud-station/route.json)。在 MCP 调用 `get_creation_review(case="ai-hud-station", input_id=1)`，把返回的 `seen.file` 和 `seen.hud_text.phase` 作为 `read_review_image` 的 `file` 与 `region`，沿用同一个案例名。这样即使本机没有原始试玩目录，仍能核实模型当时看见的 Q 键。存档只允许读取清单中哈希匹配的图片。旧案例缺少文字位置时仍可看整图和手选区域。
+
+　　查看进行中的试玩，用 `read_playtest_image` 返回的 `hud_text` 选区域，返回的 `hud_seq` 表示这些文字范围最近一次变化的帧号。采集中途位置发生变化时不提供区域。如果文字被另一个面板遮挡，位置仍然可能存在。实际读到什么以截图为准。这套定位适用于布局中的 Text 字段，场景中的物体、悬浮名牌和字幕另行检查。
+
+　　在仓库根目录用项目的 Python 环境运行 `python tests/check_playtest_hud_return.py`，它用 Release 程序在临时维修间按 W、E、S、W，核对退回距离、再次靠近的位置、事件次数和提示像素。运行 `python tests/check_review_images.py` 可独立检查只有归档时的图片读取。
+
 ## 检查资产修改
 
 要查维修站玩家的碰撞尺寸，在 Forge 的层级选「玩家」，展开属性中的「3D 胶囊碰撞体」。将鼠标停在半径上可看它的单位、用途和允许范围。展开「取值记录」可看当初定为 0.35 米的依据。若改过半径，输入框显示新的尺寸，记录仍保留当时的决定。AI 可用 `inspect_scene_fields` 按实体编号 1101 查询同一份说明，拿到磁盘里保存的值，再为本次提案另写理由。预览不会写文件。[属性面板实拍与重开数据](../output/validation/forge-reflection/README.md)

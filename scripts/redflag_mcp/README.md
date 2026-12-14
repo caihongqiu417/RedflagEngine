@@ -24,6 +24,8 @@ Agent 用 `begin_playtest` 开局，从 `read_playtest` 读角色位置，再用
 
 小字看不清时，保留第一次返回的 `seq`，在同一局再次调用 `read_playtest_image`，加上 `region=[左, 上, 宽, 高]`。从截图左上角按 `image_size` 的像素取值。返回的 PNG 和整图应有相同的 `seq` 和原图指纹 `image_sha256`。[移动前后的实机对照](../../docs/Creation-Review.md#同一张截图里的细节)
 
+试玩时，`read_playtest_image` 还会按布局中的 Text 名称提供 `hud_text`。直接把对应区域传给 `region` 即可复查。若拿到的是已经发布的案例，先用 `get_creation_review` 查证据名，再调 `read_review_image(case, file, region)`。不传区域时返回原始 JPEG 或 PNG，不需要原始试玩目录。[复查开阀和相位提示](../../docs/Creation-Review.md#跟着提示位置看实机)
+
 源码、场景、角色与动画、UI 图片、试玩、修改审查和打包都有对应的 `get_workflow` 主题。每次只取当前需要的一项。工具参数由客户端直接从服务读取，主题里列出的项目 skill 也可以按名字取全文。改 C++ 或 C# 时使用客户端已有的源码编辑能力，再用 `build_project` 编译。拿返回的 `run_id` 调用 `read_build` 读退出码和日志。同一克隆里的其他客户端也能按这个编号继续查看。`run_project_check` 可以构建 NPC 或资产索引工具，或执行服务列出的固定检查。[构建依赖和首次生成工程](../../docs/Build-Windows.md)
 
 如果客户端没列出 `redflag`，先检查它有没有读取项目配置。已经列出却连不上时，在本机运行 `python scripts/redflag_mcp/check_connection.py` 检查虚拟环境和连接。能够列出工具、读取场景，但无法开局时，再查看 `editor_exists` 和构建日志。远程聊天窗口需要客户端提供连接这台开发机的能力。本服务通过启动它的本机进程通信。

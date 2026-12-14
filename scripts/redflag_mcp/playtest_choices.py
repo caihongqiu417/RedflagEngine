@@ -1,8 +1,12 @@
 """把模型收到的图片、实际按键和松键后的实拍按输入编号放在一起。"""
 import hashlib
 import json
+from io import BytesIO
+
+from PIL import Image
 
 from playtest import rows
+from playtest_hud import text_regions
 
 
 def feedback_ref(note):
@@ -37,7 +41,11 @@ def save_image(run, stage, evidence, shot, name, expected=None):
     (stage / file).write_bytes(data)
     label = "模型收到的画面" if expected else "松键后的画面"
     evidence.append(dict(file=file, label=f"{label} · 第 {shot['seq']} 至 {shot['seq_end']} 帧"))
-    return dict(file=file, seq=shot["seq"], seq_end=shot["seq_end"])
+    result = dict(file=file, seq=shot["seq"], seq_end=shot["seq_end"])
+    if (run / "hud.jsonl").is_file():
+        with Image.open(BytesIO(data)) as image:
+            result.update(text_regions(run, shot, image.size))
+    return result
 
 
 def save_choices(run, stage, session, assessment, evidence):

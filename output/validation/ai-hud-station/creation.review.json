@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "title": "维修站 · 移动相位提示",
+  "intent": "验收助手能否跟着作者修改的布局找到 Q 键。按键由本机模型选择。",
+  "systems": [
+    {
+      "name": "相位提示",
+      "change": "在测试副本中手动把位置从 [56, -180] 移到 [440, -285]。再通过资产修改工具把字号从 21 调到 28。"
+    },
+    {
+      "name": "资产撤销",
+      "change": "测试后只撤销字号。撤销后的布局与作者移动位置后的文件逐字节相同。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "在图片中对照两局的相位提示",
+      "expect": "第一局提示在左下角。第二局在草丛左边，字号更大。"
+    },
+    {
+      "action": "在操作对照里看输入 1",
+      "expect": "查看第二局模型看到的画面，按 D 后玩家向右移动。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "本局 · 试玩评测",
+      "file": "session.json",
+      "sha256": "abdd0151ecc3b5b96eabbeeb22ce4da3cd7993954bf0dd4a80f57ed68296e25d"
+    },
+    {
+      "label": "模型收到的画面 · 第 27 至 28 帧",
+      "file": "seen-1.jpg",
+      "sha256": "b8973a2bb339edfb655d5c8918da903398ac591caecabe712edc99c94e9fdb02"
+    },
+    {
+      "label": "松键后的画面 · 第 99 至 100 帧",
+      "file": "result-1.jpg",
+      "sha256": "fd2c2a61f4e9520d9120604c10c9952cb2a9d8abca783bc6c931c472701aea34"
+    },
+    {
+      "label": "模型选择与实际按键",
+      "file": "choices.json",
+      "sha256": "81794adbfe712de520d68eb0d33a3ed4834e8d6a6fd89a5e1e3c9f12dad49dae"
+    },
+    {
+      "label": "字号与手工位置的撤销核对",
+      "file": "edit.json",
+      "sha256": "01b4112f6101dac8deb53f400888d81be30ac46a48efd0dead8dc5cf9efc3f2f"
+    },
+    {
+      "label": "第一局 · 第 27 帧实机",
+      "file": "station-0.jpg",
+      "sha256": "413f5e7a7fcadf281b97b53496f65fe9080de81803811947ac1452825e720f6e"
+    },
+    {
+      "label": "第一局 · 提示局部",
+      "file": "station-0.png",
+      "sha256": "09794f931230358700b90c58fe22e53560b6cc4cf2e7e48c324ad312b80c9002"
+    },
+    {
+      "label": "第二局 · 提示局部",
+      "file": "station-moved-0.png",
+      "sha256": "89a095dfddfbd6702d257d368204889b4509da879235ab4e142716589c852f6d"
+    },
+    {
+      "label": "两局的按键、位置、文字范围和事件",
+      "file": "route.json",
+      "sha256": "c3be27952dd795d1e831c1b0c691a0bea312a4ae164e7ad2710f09bb12ee1d54"
+    },
+    {
+      "label": "整图和自动定位局部的回答",
+      "file": "vision.json",
+      "sha256": "4c718336f69152bc2e294cd0457d83f96555816237072e8927e6551e9405fdb4"
+    }
+  ]
+}

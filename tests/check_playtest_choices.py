@@ -115,6 +115,15 @@ class ChoiceReview(unittest.TestCase):
         self.assertNotIn("result", choice)
         self.assertFalse((self.run / "commands/000005.json").exists())
 
+    def test_published_text_regions(self):
+        # 第 6 帧模型看见提示。按键后提示消失，不能把旧位置复制到结果图。
+        append_event(self.run / "hud.jsonl", dict(seq=4, size=[16, 16], text=[["hint", 4, 6, 12, 10]]))
+        append_event(self.run / "hud.jsonl", dict(seq=8, size=[16, 16], text=[]))
+        choice = self.play_step()
+        self.assertEqual(choice["seen"]["hud_text"], {"hint": [1, 2, 6, 4]})
+        self.assertEqual(choice["seen"]["hud_seq"], 4)
+        self.assertNotIn("hud_text", choice["result"])
+
     def test_choice_and_original_images(self):
         seen = self.picture(1, 2)
         self.picture(3, 4)  # 更近，但模型没有收到这张图。

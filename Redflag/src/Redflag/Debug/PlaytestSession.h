@@ -1,6 +1,7 @@
 #pragma once
 
 #include "PlaytestInput.h"
+#include <array>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -40,6 +41,12 @@ namespace Redflag
         const PlaytestInput &Input() const { return m_Input; }
         bool CapturesDialogue() const { return m_Dialogue.is_open(); }
 
+        // ---- 截图中的界面文字 ----
+        /// <summary>在绘制一段文字后，用这段文字新添的顶点量出它在窗口中的范围。</summary>
+        /// <param name="firstVertex">绘制前 ImGui 绘制列表里的顶点数。</param>
+        void RecordHudText(const std::string &name, int firstVertex);
+        void SaveHud();
+
         // ---- 人工接管与回看批注 ----
         bool HandOff(const std::string &owner);
         void Note(uint64_t seq, const std::string &entity, const std::string &text);
@@ -69,6 +76,11 @@ namespace Redflag
         PlaytestInput m_Input;
         std::ofstream m_Frames;
         std::ofstream m_Dialogue;
+
+        using HudLine = std::pair<std::string, std::array<int, 4>>;
+        std::vector<HudLine> m_Hud, m_LastHud;
+        std::array<int, 2> m_LastHudSize{};
+
         std::vector<Entry> m_Events;
         std::vector<std::string> m_PoseNodes;
         std::vector<InputSample> m_Inputs;

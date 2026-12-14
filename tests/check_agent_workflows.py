@@ -60,20 +60,62 @@ async def check(project):
         assert [block.type for block in await image(3)] == ["text"]
         for seq, expected in [(5, 4), (19, 4), (20, 20), (None, 20)]:
             info, photo = await image(seq)
-            check_source(info, expected)
+            data = check_source(info, expected)
+            assert "hud_text" not in data and "hud_seq" not in data
             assert photo.type == "image" and photo.mime_type == "image/jpeg"
             assert base64.b64decode(photo.data) == originals[expected]
 
         # 区域按 JPEG 的像素选取。对照解码后的原图，避免把 JPEG 压缩误差算成裁剪错误。
-        for seq, expected, region in [(19, 4, [3, 2, 5, 4]), (None, 20, [12, 8, 1, 1])]:
+        async def check_region(seq, expected, region):
             info, photo = await image(seq, region=region)
-            assert check_source(info, expected)["region"] == region
+            data = check_source(info, expected)
+            assert data["region"] == region
             assert photo.type == "image" and photo.mime_type == "image/png"
             x, y, width, height = region
             png = base64.b64decode(photo.data)
             with Image.open(BytesIO(originals[expected])) as source, Image.open(BytesIO(png)) as part:
                 assert part.format == "PNG" and part.size == (width, height)
                 assert part.convert("RGB").tobytes() == source.crop((x, y, x + width, y + height)).tobytes()
+            return data
+
+        await check_region(19, 4, [3, 2, 5, 4])
+        await check_region(None, 20, [12, 8, 1, 1])
+
+        def write_hud(*changes):
+            with (folder / "hud.jsonl").open("wb") as stream:
+                for seq, labels in changes:
+                    row = dict(seq=seq, size=[32, 27], text=labels)
+                    stream.write(json.dumps(row).encode() + b"\n")
+                stream.write(b'{"seq":')  # 游戏还在写下一次变化。
+
+        # 查第 19 帧只能取到第 4 帧的图。第 6 帧文字已经移到右下角，不能用它来裁旧图。
+        before = [["key", 8, 9, 11, 18], ["key", 20, 9, 24, 18], ["角标", 0, 0, 4, 5]]
+        after = [["key", 28, 22, 32, 27]]
+        write_hud((3, before), (6, after))
+
+        # 第 4 帧两段同名文字合起来高 3 像素，四周各留 2 像素。靠近边角时只取图内的部分。
+        cases = [
+            (19, 4, 3, {"key": [1, 1, 11, 7], "角标": [0, 0, 3, 3]}),
+            (None, 20, 6, {"key": [10, 6, 3, 3]}),
+        ]
+        for seq, expected, change, labels in cases:
+            info, _ = await image(seq)
+            data = check_source(info, expected)
+            assert data["hud_seq"] == change and data["hud_text"] == labels
+
+            part = await check_region(data["seq"], expected, data["hud_text"]["key"])
+            assert part["hud_seq"] == change and part["hud_text"] == labels
+
+        unavailable = [
+            (4, [(3, before), (5, after)]),  # 采集结束那一帧文字移了位置。
+            (20, [(6, after), (20, [])]),    # 文字已经隐藏。
+            (4, [(6, after)]),               # 截图时文字还没出现。
+        ]
+        for expected, changes in unavailable:
+            write_hud(*changes)
+            info, _ = await image(expected)
+            data = check_source(info, expected)
+            assert "hud_text" not in data and "hud_seq" not in data
 
         for region in ([12, 0, 2, 1], [0, 8, 1, 2], [-1, 0, 1, 1], [0, -1, 1, 1],
                        [0, 0, 0, 1], [0, 0, 1, 0], [0, 0, -1, 1], [0, 0, 1, -1],
@@ -91,7 +133,7 @@ async def check(project):
         for options in ({}, {"region": [0, 0, 1, 1]}):
             result = await client.call_tool("read_playtest_image", {"session": "test", **options})
             assert result.is_error
-        print(f"PASS  {len(tools)} tools, {len(caps['workflows'])} workflows, profile, JPEG and PNG regions over stdio")
+        print(f"PASS  {len(tools)} tools, {len(caps['workflows'])} workflows, profile, JPEG and HUD regions over stdio")
 
 
 if __name__ == "__main__":

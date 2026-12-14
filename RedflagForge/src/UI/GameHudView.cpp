@@ -3,6 +3,7 @@
 #include "Platform/Vulkan/VulkanDraw.h"
 #include "Redflag/Assets/AssetManager.h"
 #include "Redflag/Debug/PlaytestAsset.h"
+#include "Redflag/Debug/PlaytestSession.h"
 #include "Redflag/Scene/Scene.h"
 #include <yaml-cpp/yaml.h>
 
@@ -114,6 +115,7 @@ namespace Redflag
 		};
 
 		// ---- 布局中的文字、图片和进度条 ----
+		PlaytestSession* playtest = PlaytestSession::Active();
 		for (const Element& element : layout.Elements)
 		{
 			if (element.DuringPlay && hud.Finished) continue;
@@ -128,8 +130,11 @@ namespace Redflag
 			if (!element.Text.empty())
 			{
 				const auto value = hud.Text.find(element.Text);
-				if (value != hud.Text.end() && !value->second.empty())
-					caption(position, element.Font * scale, element.Color, value->second);
+				if (value == hud.Text.end() || value->second.empty()) continue;
+
+				const int firstVertex = draw->VtxBuffer.Size;
+				caption(position, element.Font * scale, element.Color, value->second);
+				if (playtest) playtest->RecordHudText(element.Text, firstVertex);
 				continue;
 			}
 

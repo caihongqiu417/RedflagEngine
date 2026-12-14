@@ -768,6 +768,7 @@ namespace Redflag
 			m_Draw->EndScene();
 			m_HasSceneImage = true;
 		}
+		if (m_Playtest) m_Playtest->SaveHud();
 		Application::Get().GetImGuiLayer()->BlockEvents(!m_Hovered);
 		ImGui::End();
 	}

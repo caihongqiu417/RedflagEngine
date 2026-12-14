@@ -352,6 +352,63 @@ namespace Redflag
         if (!written) throw std::runtime_error("Cannot write playtest feedback");
     }
 
+    //========== 截图中的界面文字 ==========
+
+    void PlaytestSession::RecordHudText(const std::string &name, int firstVertex)
+    {
+        const ImDrawList &draw = *ImGui::GetWindowDrawList();
+        if (firstVertex == draw.VtxBuffer.Size) return;
+
+        // 字形和阴影共用一块范围。被视口裁掉的部分不会出现在截图里。
+        ImVec2 lo = draw.VtxBuffer[firstVertex].pos, hi = lo;
+        for (int i = firstVertex + 1; i < draw.VtxBuffer.Size; ++i)
+        {
+            const ImVec2 p = draw.VtxBuffer[i].pos;
+            lo.x = std::min(lo.x, p.x);
+            lo.y = std::min(lo.y, p.y);
+            hi.x = std::max(hi.x, p.x);
+            hi.y = std::max(hi.y, p.y);
+        }
+
+        const ImVec2 clipMin = draw.GetClipRectMin(), clipMax = draw.GetClipRectMax();
+        lo.x = std::max(lo.x, clipMin.x);
+        lo.y = std::max(lo.y, clipMin.y);
+        hi.x = std::min(hi.x, clipMax.x);
+        hi.y = std::min(hi.y, clipMax.y);
+        if (lo.x >= hi.x || lo.y >= hi.y) return;
+
+        // 窗口拖到另一台显示器后，仍从游戏客户区的左上角开始量。
+        const ImVec2 origin = ImGui::GetMainViewport()->Pos;
+        m_Hud.push_back({name, {int(std::floor(lo.x - origin.x)), int(std::floor(lo.y - origin.y)),
+                                int(std::ceil(hi.x - origin.x)), int(std::ceil(hi.y - origin.y))}});
+    }
+
+    void PlaytestSession::SaveHud()
+    {
+        const ImVec2 viewport = ImGui::GetMainViewport()->Size;
+        const std::array<int, 2> size{int(viewport.x), int(viewport.y)};
+
+        // 文字全部消失时也要记一次，否则回看时还会指向上一帧的位置。
+        if (m_Hud != m_LastHud || (!m_Hud.empty() && size != m_LastHudSize))
+        {
+            YAML::Emitter out;
+            Json(out);
+            out << YAML::BeginMap << "seq" << m_Info.Seq << "size" << YAML::BeginSeq << size[0] << size[1]
+                << YAML::EndSeq << "text" << YAML::BeginSeq;
+            for (const auto &[name, box] : m_Hud)
+                out << YAML::BeginSeq << name << box[0] << box[1] << box[2] << box[3] << YAML::EndSeq;
+            out << YAML::EndSeq << YAML::EndMap;
+
+            std::ofstream log(m_Info.Directory / "hud.jsonl", std::ios::binary | std::ios::app);
+            log << out.c_str() << '\n';
+            m_LastHud.swap(m_Hud);
+            m_LastHudSize = size;
+        }
+        m_Hud.clear();
+    }
+
+    //========== 后台任务 ==========
+
     void PlaytestSession::SaveJobs()
     {
         if (!m_Jobs) return;

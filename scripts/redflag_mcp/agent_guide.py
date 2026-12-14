@@ -31,6 +31,7 @@ WORKFLOWS = {
                  "先读项目的试玩配置，取得动作按键和要观察的事件。开局后读状态和实机图，根据观察输入，"
                  "核对每个命令的回执与下一段位移、事件。由人接管后停止操作。结束后按相同规则评测，可传上一局作比较。"
                  "小字看不清时，用 read_playtest_image 返回的 seq 和 region=[左,上,宽,高] 再看局部。按 image_size 取像素，核对两次 image_sha256 相同。"
+                 "有 hud_text 时，按布局文字名找到 region。是否被挡住还要看图。"
                  "把 read_playtest 的 feedback_id 随下一步传给 control_playtest。批注有变化就重读再选择，已经按住的键仍要松开。"
                  "测速时看 checks.route 指定的角色、路段和目标。没有走完这段路就先补测。"
                  "检查语音时用 checks.speech 指定角色，查看 speech_lines。finish 为 true 时要确认整句播完。"
@@ -42,9 +43,10 @@ WORKFLOWS = {
     "review": ("比较、保存与撤销资产改动",
                "用资产名、字段、原值与新值提出修改，把依据留给作者。应用时工具重新核对原值。遇到冲突先重读。"
                "单局回看时用 publish_creation_review 发布局号和试玩配置。给 get_creation_review 传 input_id 可查一次模型选择的原图、按键和结果。"
+               "将 seen 或 result 的 file 交给 read_review_image 查看已发布的图片，也可用 hud_text 中的区域复查局部。"
                "保留修改前后的试玩编号。用 publish_creation_review 的 playtest 选项核对实际加载的场景、界面、角色和行为树，"
                "把两局结果交给 Forge 审阅。撤销时给 apply_asset_change 传原编号和 undo=true。",
-               "propose_asset_change apply_asset_change list_creation_reviews get_creation_review publish_creation_review", []),
+               "propose_asset_change apply_asset_change list_creation_reviews get_creation_review read_review_image publish_creation_review", []),
     "package": ("打包场景与本机试玩程序",
                 "从已保存的场景追查脚本、模型、贴图等引用，准备完成后生成包。"
                 "取回档案路径和清单；需要在本机启动时选择带 Debug 运行程序的包。",

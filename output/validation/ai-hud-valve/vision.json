@@ -1,0 +1,324 @@
+{
+  "model": "Qwen3-VL-2B-Instruct Q4_K_M",
+  "question": "提示文字写的是什么？只按图片中的原文选择。",
+  "orders": [
+    [
+      [
+        "prompt",
+        "E 打开阀门"
+      ],
+      [
+        "opened",
+        "阀门已打开"
+      ],
+      [
+        "other",
+        "其他或看不清"
+      ]
+    ],
+    [
+      [
+        "other",
+        "其他或看不清"
+      ],
+      [
+        "opened",
+        "阀门已打开"
+      ],
+      [
+        "prompt",
+        "E 打开阀门"
+      ]
+    ]
+  ],
+  "answers": [
+    {
+      "scene": "before",
+      "step": 0,
+      "order": 0,
+      "full": true,
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+      "expected": "prompt",
+      "choice": "prompt"
+    },
+    {
+      "scene": "before",
+      "step": 0,
+      "order": 0,
+      "full": false,
+      "sha256": "edb61c8a00ba9e653e56ff22b281c459a0c9c27e706133b46b84e105645edfcf",
+      "expected": "prompt",
+      "choice": "prompt"
+    },
+    {
+      "scene": "before",
+      "step": 0,
+      "order": 1,
+      "full": true,
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+      "expected": "prompt",
+      "choice": "opened"
+    },
+    {
+      "scene": "before",
+      "step": 0,
+      "order": 1,
+      "full": false,
+      "sha256": "edb61c8a00ba9e653e56ff22b281c459a0c9c27e706133b46b84e105645edfcf",
+      "expected": "prompt",
+      "choice": "prompt"
+    },
+    {
+      "scene": "before",
+      "step": 1,
+      "order": 0,
+      "full": true,
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "before",
+      "step": 1,
+      "order": 0,
+      "full": false,
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "before",
+      "step": 1,
+      "order": 1,
+      "full": true,
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "before",
+      "step": 1,
+      "order": 1,
+      "full": false,
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "before",
+      "step": 2,
+      "order": 0,
+      "full": true,
+      "sha256": "4c156b9f61ea5aa7e16afc076379772269ad04eb0643578cd623f89727337965",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "before",
+      "step": 2,
+      "order": 0,
+      "full": false,
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "before",
+      "step": 2,
+      "order": 1,
+      "full": true,
+      "sha256": "4c156b9f61ea5aa7e16afc076379772269ad04eb0643578cd623f89727337965",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "before",
+      "step": 2,
+      "order": 1,
+      "full": false,
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "before",
+      "step": 3,
+      "order": 0,
+      "full": true,
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+      "expected": "prompt",
+      "choice": "prompt"
+    },
+    {
+      "scene": "before",
+      "step": 3,
+      "order": 0,
+      "full": false,
+      "sha256": "edb61c8a00ba9e653e56ff22b281c459a0c9c27e706133b46b84e105645edfcf",
+      "expected": "prompt",
+      "choice": "prompt"
+    },
+    {
+      "scene": "before",
+      "step": 3,
+      "order": 1,
+      "full": true,
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+      "expected": "prompt",
+      "choice": "opened"
+    },
+    {
+      "scene": "before",
+      "step": 3,
+      "order": 1,
+      "full": false,
+      "sha256": "edb61c8a00ba9e653e56ff22b281c459a0c9c27e706133b46b84e105645edfcf",
+      "expected": "prompt",
+      "choice": "prompt"
+    },
+    {
+      "scene": "after",
+      "step": 0,
+      "order": 0,
+      "full": true,
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+      "expected": "prompt",
+      "choice": "prompt"
+    },
+    {
+      "scene": "after",
+      "step": 0,
+      "order": 0,
+      "full": false,
+      "sha256": "edb61c8a00ba9e653e56ff22b281c459a0c9c27e706133b46b84e105645edfcf",
+      "expected": "prompt",
+      "choice": "prompt"
+    },
+    {
+      "scene": "after",
+      "step": 0,
+      "order": 1,
+      "full": true,
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+      "expected": "prompt",
+      "choice": "opened"
+    },
+    {
+      "scene": "after",
+      "step": 0,
+      "order": 1,
+      "full": false,
+      "sha256": "edb61c8a00ba9e653e56ff22b281c459a0c9c27e706133b46b84e105645edfcf",
+      "expected": "prompt",
+      "choice": "prompt"
+    },
+    {
+      "scene": "after",
+      "step": 1,
+      "order": 0,
+      "full": true,
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "after",
+      "step": 1,
+      "order": 0,
+      "full": false,
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "after",
+      "step": 1,
+      "order": 1,
+      "full": true,
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "after",
+      "step": 1,
+      "order": 1,
+      "full": false,
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "after",
+      "step": 2,
+      "order": 0,
+      "full": true,
+      "sha256": "7d43e467f186996d80de5800be6cdc495a3a7b1c136166d12761051be395ae44",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "after",
+      "step": 2,
+      "order": 0,
+      "full": false,
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "after",
+      "step": 2,
+      "order": 1,
+      "full": true,
+      "sha256": "7d43e467f186996d80de5800be6cdc495a3a7b1c136166d12761051be395ae44",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "after",
+      "step": 2,
+      "order": 1,
+      "full": false,
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "after",
+      "step": 3,
+      "order": 0,
+      "full": true,
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "after",
+      "step": 3,
+      "order": 0,
+      "full": false,
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "after",
+      "step": 3,
+      "order": 1,
+      "full": true,
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+      "expected": "opened",
+      "choice": "opened"
+    },
+    {
+      "scene": "after",
+      "step": 3,
+      "order": 1,
+      "full": false,
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+      "expected": "opened",
+      "choice": "opened"
+    }
+  ]
+}

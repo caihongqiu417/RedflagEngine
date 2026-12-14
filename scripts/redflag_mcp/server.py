@@ -22,6 +22,7 @@ import montage_assets
 import image_assets
 import playtest
 import playtest_agent
+import playtest_hud
 import playtest_metrics
 import playtest_workflow
 import job_timeline
@@ -113,7 +114,8 @@ def inspect_playtest_profile(profile: str) -> dict[str, object]:
 @app.tool(annotations=READ_ONLY)
 def read_playtest_image(session: str, seq: int | None = None, region: list[int] | None = None) -> CallToolResult:
     """取指定帧或此前最近的实机 JPEG，省略 seq 取最新一张。看小字时传回原 seq 和 region=[左, 上, 宽, 高]，
-    从原图左上角按 image_size 的像素取局部 PNG。两次的 image_sha256 应相同。"""
+    从原图左上角按 image_size 的像素取局部 PNG。hud_text 按布局名提供候选区域，可直接传给 region。
+    两次的 image_sha256 应相同。文字可能被遮住，内容以原图为准。"""
     try:
         folder = playtest.run_folder(FORGE, session)
     except ValueError as error:
@@ -129,13 +131,25 @@ def read_playtest_image(session: str, seq: int | None = None, region: list[int] 
     if path.parent != folder / "images" or path.suffix.lower() != ".jpg":
         raise ToolError("图片记录指向了本局图片目录以外的文件或未知格式。")
 
-    # 采集器可能已缩小窗口画面。局部坐标以保存的截图为准，指纹始终取自完整 JPEG。
-    data = path.read_bytes()
-    mime = "image/jpeg"
     info = {key: record[key] for key in ("seq", "seq_end", "source", "client_size") if key in record}
-    info["image_sha256"] = hashlib.sha256(data).hexdigest()
+    return image_result(path, info, region, session=folder)
+
+
+def image_result(path, info, region, *, session=None, expected=None):
+    # 文件可能在审查期间被替换。核对和返回必须使用同一份数据。
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    if expected and digest != expected:
+        raise ToolError("图片与发布时的记录不符。")
+    info["image_sha256"] = digest
+    mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
     with Image.open(BytesIO(data)) as image:
+        if image.get_format_mimetype() != mime:
+            raise ToolError("图片格式与扩展名不符。")
         info["image_size"] = image.size
+        if session:
+            info.update(playtest_hud.text_regions(session, info, image.size))
+
         if region is not None:
             if len(region) != 4:
                 raise ToolError("请按 [左, 上, 宽, 高] 填写截图区域。")
@@ -571,6 +585,21 @@ def update_npc_role(npc: str, name: str | None = None, instructions: str | None 
     """修改名称、行动说明、队友约定或交谈时的角色设定。只写入提供的字段。"""
     return npc_assets.update(npc, {k: v for k, v in (("Name", name), ("Instructions", instructions),
                             ("LeaderRelationship", leader_relationship), ("Persona", persona)) if v is not None})
+
+
+@app.tool(annotations=READ_ONLY)
+def read_review_image(case: str, file: str, region: list[int] | None = None) -> CallToolResult:
+    """读取已发布的审查图片，不需要原试玩目录。file 取 get_creation_review 清单里的图片文件名。
+    region=[左, 上, 宽, 高] 按原图像素取局部，可用对应操作中 seen 或 result 的 hud_text 区域。"""
+    try:
+        review = creation_reviews.read(FORGE, case)
+        item = next((row for row in review["evidence"] if row["file"] == file), None)
+        if not item or Path(file).suffix.lower() not in creation_reviews.IMAGE:
+            raise ToolError("请选择这份审查清单中的图片。")
+        path = creation_reviews.directory(FORGE, case) / file
+        return image_result(path, dict(case=case, file=file), region, expected=item["sha256"])
+    except (OSError, ValueError) as error:
+        raise ToolError(str(error)) from error
 
 
 @app.tool()

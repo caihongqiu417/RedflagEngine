@@ -1,0 +1,23 @@
+{
+  "id": "3d2f666a6db94d03afd2c8063fe0a718",
+  "intent": "临时放大相位提示，保留手工移动的位置。",
+  "state": "undone",
+  "operations": [
+    {
+      "asset": "assets/ui/station/hud.yaml",
+      "field": [
+        "Elements",
+        {
+          "Text": "phase"
+        },
+        "Font"
+      ],
+      "before": 21,
+      "after": 28
+    }
+  ],
+  "base": {
+    "assets/ui/station/hud.yaml": "a283dbecfa5db92c885da11ac508f2e6bfc3547274d83f3229e301132396ce0d"
+  },
+  "after_undo_sha256": "a283dbecfa5db92c885da11ac508f2e6bfc3547274d83f3229e301132396ce0d"
+}

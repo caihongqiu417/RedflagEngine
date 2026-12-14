@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "title": "维修间 · 开阀后再次靠近",
+  "intent": "打开阀门后离开，再回来。核对提示和阀门状态有没有矛盾。操作由测试脚本执行。",
+  "systems": [
+    {
+      "name": "维修间脚本",
+      "change": "阀门打开后仍可移动。再次靠近时保留开阀结果，不再报告有关闭的阀门。"
+    },
+    {
+      "name": "试玩记录",
+      "change": "按 prompt 找到文字位置。记录按键、事件和采集的帧号，只给视觉模型看图片。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "按 W 走近，按 E 打开。按 S 离开，再按 W 回来。",
+      "expect": "修复前再次显示 E 打开阀门。修复后仍为阀门已打开。"
+    },
+    {
+      "action": "打开两局的按键和事件记录",
+      "expect": "修复前多出第 759 帧的到达事件。复测中到达与开阀各记录一次。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修复前 · 靠近 · 第 349 帧实机",
+      "file": "before-0.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "修复前 · 靠近 · 提示局部",
+      "file": "before-0.png",
+      "sha256": "edb61c8a00ba9e653e56ff22b281c459a0c9c27e706133b46b84e105645edfcf"
+    },
+    {
+      "label": "修复前 · 开阀 · 第 476 帧实机",
+      "file": "before-1.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "修复前 · 开阀 · 提示局部",
+      "file": "before-1.png",
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e"
+    },
+    {
+      "label": "修复前 · 离开 · 第 670 帧实机",
+      "file": "before-2.jpg",
+      "sha256": "4c156b9f61ea5aa7e16afc076379772269ad04eb0643578cd623f89727337965"
+    },
+    {
+      "label": "修复前 · 离开 · 提示局部",
+      "file": "before-2.png",
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e"
+    },
+    {
+      "label": "修复前 · 回来 · 第 990 帧实机",
+      "file": "before-3.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "修复前 · 回来 · 提示局部",
+      "file": "before-3.png",
+      "sha256": "edb61c8a00ba9e653e56ff22b281c459a0c9c27e706133b46b84e105645edfcf"
+    },
+    {
+      "label": "修复后 · 靠近 · 第 342 帧实机",
+      "file": "after-0.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "修复后 · 靠近 · 提示局部",
+      "file": "after-0.png",
+      "sha256": "edb61c8a00ba9e653e56ff22b281c459a0c9c27e706133b46b84e105645edfcf"
+    },
+    {
+      "label": "修复后 · 开阀 · 第 469 帧实机",
+      "file": "after-1.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "修复后 · 开阀 · 提示局部",
+      "file": "after-1.png",
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e"
+    },
+    {
+      "label": "修复后 · 离开 · 第 663 帧实机",
+      "file": "after-2.jpg",
+      "sha256": "7d43e467f186996d80de5800be6cdc495a3a7b1c136166d12761051be395ae44"
+    },
+    {
+      "label": "修复后 · 离开 · 提示局部",
+      "file": "after-2.png",
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e"
+    },
+    {
+      "label": "修复后 · 回来 · 第 981 帧实机",
+      "file": "after-3.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "修复后 · 回来 · 提示局部",
+      "file": "after-3.png",
+      "sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e"
+    },
+    {
+      "label": "两局的按键、位置、文字范围和事件",
+      "file": "route.json",
+      "sha256": "711edd0d16de50844d000e98fc935610c15a3f30ffcecde3af9f0822bdd99ab9"
+    },
+    {
+      "label": "整图和自动定位局部的回答",
+      "file": "vision.json",
+      "sha256": "3bf936e0944cb9a99014b920a3298d784c3cfd1f3728c1e50d4ae7cea01fa701"
+    }
+  ]
+}

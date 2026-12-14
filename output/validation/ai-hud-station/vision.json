@@ -1,0 +1,108 @@
+{
+  "model": "Qwen3-VL-2B-Instruct Q4_K_M",
+  "question": "相位左侧标注哪个字母？只按图片中的原文选择。",
+  "orders": [
+    [
+      [
+        "E",
+        "E"
+      ],
+      [
+        "Q",
+        "Q"
+      ],
+      [
+        "other",
+        "其他或看不清"
+      ]
+    ],
+    [
+      [
+        "other",
+        "其他或看不清"
+      ],
+      [
+        "Q",
+        "Q"
+      ],
+      [
+        "E",
+        "E"
+      ]
+    ]
+  ],
+  "answers": [
+    {
+      "scene": "station",
+      "step": 0,
+      "order": 0,
+      "full": true,
+      "sha256": "413f5e7a7fcadf281b97b53496f65fe9080de81803811947ac1452825e720f6e",
+      "expected": "Q",
+      "choice": "Q"
+    },
+    {
+      "scene": "station",
+      "step": 0,
+      "order": 0,
+      "full": false,
+      "sha256": "09794f931230358700b90c58fe22e53560b6cc4cf2e7e48c324ad312b80c9002",
+      "expected": "Q",
+      "choice": "Q"
+    },
+    {
+      "scene": "station",
+      "step": 0,
+      "order": 1,
+      "full": true,
+      "sha256": "413f5e7a7fcadf281b97b53496f65fe9080de81803811947ac1452825e720f6e",
+      "expected": "Q",
+      "choice": "Q"
+    },
+    {
+      "scene": "station",
+      "step": 0,
+      "order": 1,
+      "full": false,
+      "sha256": "09794f931230358700b90c58fe22e53560b6cc4cf2e7e48c324ad312b80c9002",
+      "expected": "Q",
+      "choice": "Q"
+    },
+    {
+      "scene": "station-moved",
+      "step": 0,
+      "order": 0,
+      "full": true,
+      "sha256": "b8973a2bb339edfb655d5c8918da903398ac591caecabe712edc99c94e9fdb02",
+      "expected": "Q",
+      "choice": "Q"
+    },
+    {
+      "scene": "station-moved",
+      "step": 0,
+      "order": 0,
+      "full": false,
+      "sha256": "89a095dfddfbd6702d257d368204889b4509da879235ab4e142716589c852f6d",
+      "expected": "Q",
+      "choice": "Q"
+    },
+    {
+      "scene": "station-moved",
+      "step": 0,
+      "order": 1,
+      "full": true,
+      "sha256": "b8973a2bb339edfb655d5c8918da903398ac591caecabe712edc99c94e9fdb02",
+      "expected": "Q",
+      "choice": "Q"
+    },
+    {
+      "scene": "station-moved",
+      "step": 0,
+      "order": 1,
+      "full": false,
+      "sha256": "89a095dfddfbd6702d257d368204889b4509da879235ab4e142716589c852f6d",
+      "expected": "Q",
+      "choice": "Q"
+    }
+  ]
+}

@@ -1,0 +1,411 @@
+[
+  {
+    "name": "before",
+    "session": "20261214T093403Z-bfe9190aed",
+    "exe_sha256": "e12aee324d32b16d88ad46e1c28045881978fcf93b68a245d3f08a1baf8eff19",
+    "script_sha256": "63b871694f9b81089269b3e5cd13f4ff910791f731f4b7c94552e8a7b441959a",
+    "layout": {
+      "asset": "assets/ui/panel.yaml",
+      "sha256": "d70dc7ac5b81e11cce8a59214195ac338463a3b7568d915af58a98e7a1df1adc"
+    },
+    "trace": [
+      {
+        "key": "W",
+        "press": 50,
+        "release": 295,
+        "seq": 349,
+        "seq_end": 355,
+        "region": [
+          27,
+          30,
+          78,
+          32
+        ],
+        "hud_seq": 140,
+        "image_sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+        "png_sha256": "edb61c8a00ba9e653e56ff22b281c459a0c9c27e706133b46b84e105645edfcf",
+        "press_position": [
+          0.00792159978,
+          0.449999988,
+          0
+        ],
+        "release_position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "file": "before-0.jpg",
+        "crop": "before-0.png"
+      },
+      {
+        "key": "E",
+        "press": 364,
+        "release": 415,
+        "seq": 476,
+        "seq_end": 483,
+        "region": [
+          26,
+          30,
+          83,
+          32
+        ],
+        "hud_seq": 364,
+        "image_sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+        "png_sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+        "press_position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "release_position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "file": "before-1.jpg",
+        "crop": "before-1.png"
+      },
+      {
+        "key": "S",
+        "press": 494,
+        "release": 622,
+        "seq": 670,
+        "seq_end": 677,
+        "region": [
+          26,
+          30,
+          83,
+          32
+        ],
+        "hud_seq": 364,
+        "image_sha256": "4c156b9f61ea5aa7e16afc076379772269ad04eb0643578cd623f89727337965",
+        "png_sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+        "press_position": [
+          1.24159455,
+          0.449999988,
+          0
+        ],
+        "release_position": [
+          0.183080137,
+          0.449999988,
+          0
+        ],
+        "file": "before-2.jpg",
+        "crop": "before-2.png"
+      },
+      {
+        "key": "W",
+        "press": 692,
+        "release": 940,
+        "seq": 990,
+        "seq_end": 997,
+        "region": [
+          27,
+          30,
+          78,
+          32
+        ],
+        "hud_seq": 759,
+        "image_sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+        "png_sha256": "edb61c8a00ba9e653e56ff22b281c459a0c9c27e706133b46b84e105645edfcf",
+        "press_position": [
+          0.19446294,
+          0.449999988,
+          0
+        ],
+        "release_position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "file": "before-3.jpg",
+        "crop": "before-3.png"
+      }
+    ],
+    "hud": [
+      {
+        "seq": 1,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            51,
+            57,
+            267,
+            80
+          ]
+        ]
+      },
+      {
+        "seq": 140,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            53,
+            57,
+            145,
+            80
+          ]
+        ]
+      },
+      {
+        "seq": 364,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            52,
+            57,
+            151,
+            80
+          ]
+        ]
+      },
+      {
+        "seq": 759,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            53,
+            57,
+            145,
+            80
+          ]
+        ]
+      }
+    ],
+    "events": [
+      {
+        "seq": 140,
+        "kind": "at_panel",
+        "text": "操作员已到达阀门。阀门仍关闭，按 E 即可打开。"
+      },
+      {
+        "seq": 364,
+        "kind": "valve_open",
+        "text": "已打开阀门"
+      },
+      {
+        "seq": 759,
+        "kind": "at_panel",
+        "text": "操作员已到达阀门。阀门仍关闭，按 E 即可打开。"
+      }
+    ],
+    "verdict": "findings",
+    "findings": [
+      {
+        "kind": "unfinished_transition",
+        "start": 759,
+        "end": 1010,
+        "rule": {
+          "from": "at_panel",
+          "to": "valve_open",
+          "entity": "102",
+          "within_s": 30
+        }
+      }
+    ]
+  },
+  {
+    "name": "after",
+    "session": "20261214T093801Z-296e4defd3",
+    "exe_sha256": "e12aee324d32b16d88ad46e1c28045881978fcf93b68a245d3f08a1baf8eff19",
+    "script_sha256": "4e2f17ae95826f70532433e4a803a1798afcca2b3c3f2d9d370ef2e5ab485069",
+    "layout": {
+      "asset": "assets/ui/panel.yaml",
+      "sha256": "d70dc7ac5b81e11cce8a59214195ac338463a3b7568d915af58a98e7a1df1adc"
+    },
+    "trace": [
+      {
+        "key": "W",
+        "press": 56,
+        "release": 302,
+        "seq": 342,
+        "seq_end": 348,
+        "region": [
+          27,
+          30,
+          78,
+          32
+        ],
+        "hud_seq": 146,
+        "image_sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7",
+        "png_sha256": "edb61c8a00ba9e653e56ff22b281c459a0c9c27e706133b46b84e105645edfcf",
+        "press_position": [
+          0.00810460001,
+          0.449999988,
+          0
+        ],
+        "release_position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "file": "after-0.jpg",
+        "crop": "after-0.png"
+      },
+      {
+        "key": "E",
+        "press": 361,
+        "release": 412,
+        "seq": 469,
+        "seq_end": 475,
+        "region": [
+          26,
+          30,
+          83,
+          32
+        ],
+        "hud_seq": 361,
+        "image_sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+        "png_sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+        "press_position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "release_position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "file": "after-1.jpg",
+        "crop": "after-1.png"
+      },
+      {
+        "key": "S",
+        "press": 491,
+        "release": 619,
+        "seq": 663,
+        "seq_end": 670,
+        "region": [
+          26,
+          30,
+          83,
+          32
+        ],
+        "hud_seq": 361,
+        "image_sha256": "7d43e467f186996d80de5800be6cdc495a3a7b1c136166d12761051be395ae44",
+        "png_sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+        "press_position": [
+          1.24161983,
+          0.449999988,
+          0
+        ],
+        "release_position": [
+          0.183272749,
+          0.449999988,
+          0
+        ],
+        "file": "after-2.jpg",
+        "crop": "after-2.png"
+      },
+      {
+        "key": "W",
+        "press": 679,
+        "release": 923,
+        "seq": 981,
+        "seq_end": 987,
+        "region": [
+          26,
+          30,
+          83,
+          32
+        ],
+        "hud_seq": 361,
+        "image_sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+        "png_sha256": "31a89cb44d7b85277db1086630e868f7a870292a0378bee921bde01c0216300e",
+        "press_position": [
+          0.194252551,
+          0.449999988,
+          0
+        ],
+        "release_position": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "file": "after-3.jpg",
+        "crop": "after-3.png"
+      }
+    ],
+    "hud": [
+      {
+        "seq": 1,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            51,
+            57,
+            267,
+            80
+          ]
+        ]
+      },
+      {
+        "seq": 146,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            53,
+            57,
+            145,
+            80
+          ]
+        ]
+      },
+      {
+        "seq": 361,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "prompt",
+            52,
+            57,
+            151,
+            80
+          ]
+        ]
+      }
+    ],
+    "events": [
+      {
+        "seq": 146,
+        "kind": "at_panel",
+        "text": "操作员已到达阀门。阀门仍关闭，按 E 即可打开。"
+      },
+      {
+        "seq": 361,
+        "kind": "valve_open",
+        "text": "已打开阀门"
+      }
+    ],
+    "verdict": "met_checks",
+    "findings": []
+  }
+]

@@ -1,0 +1,127 @@
+{
+  "session": "20261214T094039Z-f719ff17fa",
+  "scene_sha256": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+  "choices": [
+    {
+      "input": 1,
+      "choice": "right",
+      "key": "D",
+      "allowed": [
+        "right",
+        "left",
+        "forward",
+        "interact"
+      ],
+      "state_seq": 36,
+      "press": 88,
+      "release": 96,
+      "peak_m": 1.25382411,
+      "events": [
+        "footstep"
+      ],
+      "state_changed": false,
+      "wait_ms": 3226,
+      "retries": 0,
+      "seen": {
+        "file": "seen-1.jpg",
+        "seq": 27,
+        "seq_end": 28,
+        "hud_seq": 11,
+        "hud_text": {
+          "title": [
+            60,
+            21,
+            71,
+            27
+          ],
+          "objective": [
+            58,
+            46,
+            152,
+            32
+          ],
+          "life": [
+            30,
+            635,
+            63,
+            28
+          ],
+          "equipment": [
+            153,
+            636,
+            36,
+            27
+          ],
+          "supplies": [
+            31,
+            666,
+            111,
+            24
+          ],
+          "phase": [
+            285,
+            524,
+            64,
+            32
+          ],
+          "controls": [
+            1055,
+            667,
+            187,
+            27
+          ]
+        }
+      },
+      "result": {
+        "file": "result-1.jpg",
+        "seq": 99,
+        "seq_end": 100,
+        "hud_seq": 11,
+        "hud_text": {
+          "title": [
+            60,
+            21,
+            71,
+            27
+          ],
+          "objective": [
+            58,
+            46,
+            152,
+            32
+          ],
+          "life": [
+            30,
+            635,
+            63,
+            28
+          ],
+          "equipment": [
+            153,
+            636,
+            36,
+            27
+          ],
+          "supplies": [
+            31,
+            666,
+            111,
+            24
+          ],
+          "phase": [
+            285,
+            524,
+            64,
+            32
+          ],
+          "controls": [
+            1055,
+            667,
+            187,
+            27
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -360,3 +360,73 @@ RecordPlaytestAsset(path, source);
 这次由测试者先看原图并指定位置。结果说明，这几处细节值得单独复查。模型能否自己找到它们，还需要另测。自动试玩仍只发整图。
 
 \note{源码见 \path{scripts/redflag_mcp/server.py} 中的 \code{read\_playtest\_image}，坐标约定见 \href{https://pillow.readthedocs.io/en/stable/reference/Image.html\#PIL.Image.Image.crop}{Pillow 的 Image.crop 说明}。题目、坐标和回答见 \path{output/validation/ai-handoff-valve/regions.json}。}
+
+\clearpage
+\section{开阀后再次靠近}
+
+操作员按 E 打开了阀门。离开时提示还写着“阀门已打开”，走回来却又让人按 E。测试若在第一次开阀后就结束，这个错误会一直留着。
+
+\begin{figure}[H]
+  \centering
+  \begin{tabular}{@{}lccc@{}}
+   & 第一次靠近 & 按 E 之后 & 离开再回来 \\[5pt]
+   修改前 &
+   \includegraphics[height=9mm]{../../../output/validation/ai-hud-valve/before-0.png} &
+   \includegraphics[height=9mm]{../../../output/validation/ai-hud-valve/before-1.png} &
+   \includegraphics[height=9mm]{../../../output/validation/ai-hud-valve/before-3.png} \\[4pt]
+   修改后 &
+   \includegraphics[height=9mm]{../../../output/validation/ai-hud-valve/after-0.png} &
+   \includegraphics[height=9mm]{../../../output/validation/ai-hud-valve/after-1.png} &
+   \includegraphics[height=9mm]{../../../output/validation/ai-hud-valve/after-3.png}
+  \end{tabular}
+  \caption{独立维修间 Release 实机。测试按 W、E、S、W 操作。每次松键后重新采集，按布局中的文字名 prompt 取出局部。最后一列显示两次测试的差别。}
+\end{figure}
+
+第一局的第 364 帧已经记下开阀事件。第 759 帧，脚本又报告操作员走到一只关闭的阀门前。记录里没有第二次开阀，评测器便指出这次到达之后缺少对应的开阀动作。对照最后一列，可以确认玩家也看到了这条错误的提示。
+
+\path{examples/valve-room/ValveRoom.cs} 的 \code{Operator.OnUpdate} 原先用 \code{nearby \&\& !atPanel} 判断刚刚走近。它只记得上一帧人站在哪里，忘了检查阀门是否已经打开。修正后的顺序如下。
+
+\begin{Code}
+pose.Translation = position;   // 先应用本次移动。
+if (opened) return;            // 阀门已经打开，保留操作结果。
+\end{Code}
+
+返回的位置很重要。把它放到移动之前，开阀后角色就再也走不动了。复测时，操作员沿 X 轴从 1.25 米退到约 0.18 米，又走回 1.25 米。到达和开阀各记录一次。开阀后、离开时和返回时，纯色背景上同一区域的像素完全一致。
+
+\subsection{文字的位置}
+
+维修站的界面画在场景上，背景会随镜头变化。要找到一个字，可以从绘制它时加进来的顶点开始找。\code{GameHudView::Draw} 在绘制一段文字前记下顶点数，绘制后由 \code{PlaytestSession::RecordHudText} 找到新增顶点的最左、最右、最上和最下位置。超出视口的部分去掉，再减去窗口左上角的位置，就得到了相对窗口的矩形。
+
+\note{源码见 \path{RedflagForge/src/UI/GameHudView.cpp} 和 \path{Redflag/src/Redflag/Debug/PlaytestSession.cpp}。对照项目自带 Dear ImGui 的 \code{ImDrawList::AddText} 与 \code{ImFont::RenderText}。实测见 \path{output/validation/ai-hud-valve/route.json}。}
+
+\clearpage
+\section{移动后的相位提示}
+
+在维修站的测试副本里，我们先手工把相位提示移到角色左侧，再让工具把字号从 21 调到 28。两局都由本机模型选择向右走。截图来自按键之前，箭头和框线都没有叠加到原图上。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.48\linewidth]{../../../output/validation/ai-hud-station/station-0.jpg}\hfill
+  \includegraphics[width=.48\linewidth]{../../../output/validation/ai-hud-station/seen-1.jpg}\\[4pt]
+  \begin{minipage}{.48\linewidth}
+    \centering
+    \includegraphics[width=24.5mm]{../../../output/validation/ai-hud-station/station-0.png}\\
+    {\small 原位置，局部左上角 $(31,596)$}
+  \end{minipage}\hfill
+  \begin{minipage}{.48\linewidth}
+    \centering
+    \includegraphics[width=32mm]{../../../output/validation/ai-hud-station/station-moved-0.png}\\
+    {\small 移动以后，局部左上角 $(285,524)$}
+  \end{minipage}
+  \caption{两局都从第 27 帧开始截取这张图。下方是按同一比例放大的局部。复查后只撤销字号，界面文件与手工移动后保存的那一份逐字节相同。}
+\end{figure}
+
+\code{SaveHud} 在文字范围发生变化时才写一条记录。例如第二局的文字范围从第 11 帧起保持不变。采集第 27 到 28 帧的画面时，工具沿用这条记录，按保存图片的尺寸换算位置，在四周各多留半行，便于看清背景。整个过程中都用布局里的名字 \code{phase} 查找。文字消失时会更新记录；如果采集过程中范围变了，工具就不提供这张图的候选位置。
+
+\subsection{在另一台电脑上复查}
+
+打开 Forge 的“创作审查”，选择“维修站 · 移动相位提示”。在“操作对照”里能看到输入 1 前后的两张图。外部助手也可以调用 \code{get\_creation\_review}，传入 \code{ai-hud-station} 和输入编号 1。把 \code{seen.file} 和 \code{seen.hud\_text.phase} 分别交给 \code{read\_review\_image} 的文件名和区域参数，就能从案例中取到右图下方的局部。
+
+我们取维修间两局的八张图和维修站两张图，逐张看图答题，每张交换一次选项顺序。模型看整图答对 17 次，看自动定位的局部答对 20 次。这十张图里有多张相同的提示。位置来自游戏记录，题目提示了要读哪段文字。其他面板挡住文字时，仍要回看实拍。
+
+\note{使用本机 Qwen3-VL-2B-Instruct Q4\_K\_M。原图、回答和哈希见 \path{output/validation/ai-hud-station} 与 \path{ai-hud-valve} 中的 \path{vision.json} 和 \path{route.json}。}

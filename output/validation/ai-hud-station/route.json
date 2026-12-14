@@ -1,0 +1,220 @@
+[
+  {
+    "name": "station",
+    "session": "20261214T094024Z-cdf1b94df7",
+    "exe_sha256": "e12aee324d32b16d88ad46e1c28045881978fcf93b68a245d3f08a1baf8eff19",
+    "script_sha256": "061d7e073bc1f614fa6454fb114105fba366398cc982c8efcc935fe4f99feb62",
+    "layout": {
+      "asset": "assets/ui/station/hud.yaml",
+      "sha256": "fb0afc12b6b73fae9be48c9d168242f75253f7b7af0e90acc669b9b1af4bccd4"
+    },
+    "trace": [
+      {
+        "key": "D",
+        "press": 99,
+        "release": 108,
+        "seq": 27,
+        "seq_end": 28,
+        "region": [
+          31,
+          596,
+          49,
+          24
+        ],
+        "hud_seq": 11,
+        "image_sha256": "413f5e7a7fcadf281b97b53496f65fe9080de81803811947ac1452825e720f6e",
+        "png_sha256": "09794f931230358700b90c58fe22e53560b6cc4cf2e7e48c324ad312b80c9002",
+        "press_position": [
+          -6.9000001,
+          -0.0249999166,
+          1.45302939
+        ],
+        "release_position": [
+          -6.9000001,
+          -0.0249999166,
+          2.74073911
+        ],
+        "file": "station-0.jpg",
+        "crop": "station-0.png"
+      }
+    ],
+    "hud": [
+      {
+        "seq": 11,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "title",
+            101,
+            42,
+            185,
+            61
+          ],
+          [
+            "objective",
+            100,
+            82,
+            302,
+            104
+          ],
+          [
+            "life",
+            56,
+            964,
+            129,
+            984
+          ],
+          [
+            "equipment",
+            240,
+            965,
+            272,
+            983
+          ],
+          [
+            "supplies",
+            56,
+            1008,
+            203,
+            1026
+          ],
+          [
+            "phase",
+            56,
+            903,
+            110,
+            921
+          ],
+          [
+            "controls",
+            1593,
+            1012,
+            1852,
+            1030
+          ]
+        ]
+      }
+    ],
+    "events": [
+      {
+        "seq": 106,
+        "kind": "footstep",
+        "text": ""
+      }
+    ],
+    "verdict": "observed",
+    "findings": []
+  },
+  {
+    "name": "station-moved",
+    "session": "20261214T094039Z-f719ff17fa",
+    "exe_sha256": "e12aee324d32b16d88ad46e1c28045881978fcf93b68a245d3f08a1baf8eff19",
+    "script_sha256": "061d7e073bc1f614fa6454fb114105fba366398cc982c8efcc935fe4f99feb62",
+    "layout": {
+      "asset": "assets/ui/station/hud.yaml",
+      "sha256": "4305187082c524a2330c6b45ffbdb5190e0dcf80817aa5a29599030d50faa8c9"
+    },
+    "trace": [
+      {
+        "key": "D",
+        "press": 88,
+        "release": 96,
+        "seq": 27,
+        "seq_end": 28,
+        "region": [
+          285,
+          524,
+          64,
+          32
+        ],
+        "hud_seq": 11,
+        "image_sha256": "b8973a2bb339edfb655d5c8918da903398ac591caecabe712edc99c94e9fdb02",
+        "png_sha256": "89a095dfddfbd6702d257d368204889b4509da879235ab4e142716589c852f6d",
+        "press_position": [
+          -6.9000001,
+          -0.0249999166,
+          1.47214866
+        ],
+        "release_position": [
+          -6.9000001,
+          -0.0249999166,
+          2.65382409
+        ],
+        "file": "seen-1.jpg",
+        "crop": "station-moved-0.png"
+      }
+    ],
+    "hud": [
+      {
+        "seq": 11,
+        "size": [
+          1920,
+          1080
+        ],
+        "text": [
+          [
+            "title",
+            101,
+            42,
+            185,
+            61
+          ],
+          [
+            "objective",
+            100,
+            82,
+            302,
+            104
+          ],
+          [
+            "life",
+            56,
+            964,
+            129,
+            984
+          ],
+          [
+            "equipment",
+            240,
+            965,
+            272,
+            983
+          ],
+          [
+            "supplies",
+            56,
+            1008,
+            203,
+            1026
+          ],
+          [
+            "phase",
+            440,
+            799,
+            511,
+            822
+          ],
+          [
+            "controls",
+            1593,
+            1012,
+            1852,
+            1030
+          ]
+        ]
+      }
+    ],
+    "events": [
+      {
+        "seq": 94,
+        "kind": "footstep",
+        "text": ""
+      }
+    ],
+    "verdict": "observed",
+    "findings": []
+  }
+]
