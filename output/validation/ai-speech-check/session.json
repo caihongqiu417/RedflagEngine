@@ -1,0 +1,140 @@
+{
+  "profile": {
+    "actor": "1101",
+    "checks": {
+      "required_channels": [
+        "state",
+        "event",
+        "image",
+        "performance"
+      ],
+      "speech": {
+        "actor": "1102",
+        "finish": true
+      }
+    }
+  },
+  "session": "20261214T032255Z-73038a3cb3",
+  "exe_sha256": "bbfa723e110e50b2044c812b2607e00f5df655f4b0f6440e51dbb82ad1e6280b",
+  "scene_sha256": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+  "loaded_assets_sha256": "63e567b90212ebffc0bc5d4775dc3acd8e3dce952a929b279896fe6e21a3426a",
+  "spoken": [
+    {
+      "seq": 39,
+      "entity": "1102",
+      "line": "前方，一台故障巡检机，15 米。"
+    }
+  ],
+  "media": [
+    {
+      "kind": "audio",
+      "event": "requested",
+      "id": "39-1102-3",
+      "entity": "1102",
+      "seq": 39,
+      "seconds": 5.47759225429,
+      "generation": 1,
+      "rate_hz": 16000,
+      "file": null,
+      "device_samples": null
+    },
+    {
+      "kind": "audio",
+      "event": "submitted",
+      "id": "39-1102-3",
+      "entity": "1102",
+      "seq": 71,
+      "seconds": 6.26066905097,
+      "generation": 1,
+      "rate_hz": 16000,
+      "file": "speech-39-1102-3.wav",
+      "device_samples": 0
+    },
+    {
+      "kind": "audio",
+      "event": "first_voice",
+      "id": "39-1102-3",
+      "entity": "1102",
+      "seq": 77,
+      "seconds": 7.09801557497,
+      "generation": 1,
+      "rate_hz": 16000,
+      "file": "speech-39-1102-3.wav",
+      "device_samples": 2356
+    },
+    {
+      "kind": "audio",
+      "event": "finished",
+      "id": "39-1102-3",
+      "entity": "1102",
+      "seq": 261,
+      "seconds": 11.6052343661,
+      "generation": 1,
+      "rate_hz": 16000,
+      "file": "speech-39-1102-3.wav",
+      "device_samples": 74480
+    }
+  ],
+  "assessment": {
+    "verdict": "met_checks",
+    "findings": [],
+    "speech_lines": [
+      {
+        "actor": "1102",
+        "id": "39-1102-3",
+        "from": 39,
+        "to": 261,
+        "events": [
+          "requested",
+          "submitted",
+          "first_voice",
+          "finished"
+        ],
+        "problem": null
+      }
+    ],
+    "speech": [
+      {
+        "file": "speech-39-1102-3.wav",
+        "samples": 74480,
+        "hz": 16000,
+        "events": [
+          {
+            "event": "submitted",
+            "seq": 71,
+            "samples": 0
+          },
+          {
+            "event": "first_voice",
+            "seq": 77,
+            "samples": 2356
+          },
+          {
+            "event": "finished",
+            "seq": 261,
+            "samples": 74480
+          }
+        ],
+        "id": "39-1102-3",
+        "actor": "1102",
+        "first_sample": 2091,
+        "played_s": 4.655
+      }
+    ],
+    "audio_events": {
+      "requested": 1,
+      "submitted": 1,
+      "first_voice": 1,
+      "finished": 1
+    },
+    "channels": {
+      "state": 321,
+      "input": 0,
+      "event": 21,
+      "image": 20,
+      "audio": 1,
+      "performance": 321
+    }
+  },
+  "wav_sha256": "cefaa3b6d80d3bade750fe3020c97eb0c1292404bf9c33787dee4132e05f2247"
+}

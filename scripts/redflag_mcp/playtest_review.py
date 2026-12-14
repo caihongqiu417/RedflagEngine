@@ -68,6 +68,13 @@ def outcome(result):
             "route_clock": "缺少连续的游戏时间，请重新录制",
             "route_not_observed": "没有走完整段路",
             "route_speed": "速度超出目标范围",
+            "speech_missing": "没有找到该角色的语音请求",
+            "speech_failed": "语音请求失败",
+            "speech_cancelled": "播放前已取消",
+            "speech_sequence": "语音播放记录的顺序不符",
+            "speech_unconfirmed": "未能确认播放设备读到了有声采样",
+            "speech_recording": "录音内容与设备记录不符",
+            "speech_incomplete": "未能确认整句播完",
         }.get(first["kind"], first["kind"])
         return f"发现 {len(result['findings'])} 项问题，首项为{reason}（第 {first['start']} 至 {first['end']} 帧）。"
     if result["verdict"] == "observed":
@@ -179,22 +186,30 @@ def describe_edit(op, scene, loaded, profile):
 
 
 def describe_result(result, profile):
-    route = result.get("route")
-    if route:
+    if "speech_lines" in result:
+        checked = result["speech_lines"]
+        count = sum(not line["problem"] for line in checked)
+        rule = profile["checks"]["speech"]
+        label = "已整句播完" if rule.get("finish") else "已开始出声"
+        audio = f"角色 {rule['actor']} 的 {len(checked)} 条语音中，{count} 条{label}。" if checked else ""
+    else:
         failures = result["audio_events"].get("failed", 0)
         audio = f"另有 {failures} 次语音请求失败。" if failures else ""
+
+    route = result.get("route")
+    if route:
         return (f"{route['actor_name'] or '实体'}（{route['actor']}）第 {route['from']} 至 {route['to']} 帧，"
                 f"走了 {route['distance_m']:.2f} 米，游戏用时 {route['game_seconds']:.3f} 秒，"
                 f"平均每秒 {route['speed_mps']:.2f} 米。" + outcome(result) + audio)
     if "route" in result:
-        return f"观察实体 {profile['checks']['route']['actor']}。" + outcome(result)
+        return f"观察实体 {profile['checks']['route']['actor']}。" + outcome(result) + audio
 
     # 提案可能改了同伴，但试玩配置测的是玩家。直接写出实际观测的角色。
     subject = f"{result['actor_name'] or '实体'}（{result['actor']}）"
     moves = result["measured_moves_m"]
     movement = f"{subject}第一次移动了 {moves[0]:.2f} 米。" if moves else f"本局观察{subject}。"
     events = "".join(f"{name} 发生 {result['events'].get(name, 0)} 次。" for name in profile.get("finish_events", []))
-    return movement + events + outcome(result)
+    return movement + events + outcome(result) + audio
 
 
 def collect(project, stage, request):

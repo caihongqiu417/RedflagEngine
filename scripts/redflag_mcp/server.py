@@ -163,7 +163,7 @@ def read_job_timeline(session: str, seq: int, baseline: str = "", baseline_seq: 
 
 @app.tool(annotations=READ_ONLY)
 def evaluate_playtest(session: str, profile: str, baseline: str = "") -> dict[str, object]:
-    """核对位移、事件和帧耗时。配置含 checks.route 时，按指定角色的实际轨迹测速，传 baseline 可看速度变化。"""
+    """核对位移、事件和帧耗时。checks.route 按轨迹测速，传 baseline 可看速度变化。checks.speech 核对指定角色的录音与播放进度。"""
     checks = playtest_metrics.load_profile(FORGE,profile)
     result = {}
     if baseline:

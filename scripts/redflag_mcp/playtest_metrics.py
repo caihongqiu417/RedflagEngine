@@ -2,12 +2,12 @@
 from collections import Counter
 import json
 import math
-import wave
 
 from PIL import Image, ImageChops, ImageStat
 
 from playtest import read_json
 from playtest_route import Route, coordinates
+from playtest_speech import check_speech, record_audio, speech_actor
 
 
 def rows(path):
@@ -34,6 +34,7 @@ def percentiles(values):
 
 def media_evidence(folder, media, rules, finding):
     pictures, audio = [], {}
+    speaker = speech_actor(rules["speech"]) if "speech" in rules else None
     previous = None
     for row in media:
         is_audio = row.get("kind") == "audio"
@@ -45,13 +46,7 @@ def media_evidence(folder, media, rules, finding):
             finding("missing_recording",row["seq"],row["seq"],file=name)
             continue
         if is_audio:
-            if row["id"] not in audio:
-                with wave.open(str(path),"rb") as wav:
-                    audio[row["id"]] = {"file":name,"samples":wav.getnframes(),"hz":wav.getframerate(),"events":[]}
-            clip = audio[row["id"]]
-            clip["events"].append({"event":row["event"],"seq":row["seq"],"samples":row["device_samples"]})
-            if row["event"] in ("stopped","finished") and row["device_samples"] is not None:
-                clip["played_s"] = row["device_samples"]/clip["hz"]
+            record_audio(audio, row, path, speaker, finding)
             continue
         with Image.open(path) as image:
             # 统一缩小后量亮度。举例来说，镜头需要看到地面时，可在项目里为纯黑输出设一个阈值。
@@ -63,7 +58,7 @@ def media_evidence(folder, media, rules, finding):
         if "min_luma" in rules and brightness < rules["min_luma"]:
             finding("dark_output",row["seq"],row.get("seq_end",row["seq"]),brightness=brightness)
         previous = small
-    return pictures,list(audio.values())
+    return pictures, {key: clip for key, clip in audio.items() if clip}
 
 
 def assess_exposure(readback, expected):
@@ -257,6 +252,8 @@ def assess(folder, profile, baseline=None):
     media = list(rows(folder/"media.jsonl"))
     pictures, clips = media_evidence(folder,media,rules,finding)
     speech = [r for r in media if r.get("kind") == "audio"]
+    if "speech" in rules:
+        lines = check_speech(speech, clips, rules["speech"], first, last, finding)
     channels = dict(state=observed, input=len(inputs), event=len(events), image=len(pictures), audio=len(clips), performance=len(timings))
     required = list(rules.get("required_channels", []))
     if "min_luma" in rules and "image" not in required:
@@ -281,10 +278,12 @@ def assess(folder, profile, baseline=None):
             "verdict":"findings" if issues else ("observed" if not rules else "met_checks"),
             "channels":channels,"events":dict(Counter(e["kind"] for e in events)), "frame_ms":metrics,
             "audio_events":dict(Counter(r["event"] for r in speech)),
-            "screens":pictures,"speech":clips,
+            "screens":pictures,"speech":list(clips.values()),
             "travel_m":travelled,"measured_moves_m":measured,"rejected_inputs":rejected,
             "redundant_inputs":redundant,
             "feedback":list(rows(folder/"feedback.jsonl")),"findings":issues}
+    if "speech" in rules:
+        result["speech_lines"] = lines
     if route:
         result["route"] = route.result
         if route.result and baseline and baseline.get("route"):

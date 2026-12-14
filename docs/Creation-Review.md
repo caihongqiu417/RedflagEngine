@@ -122,6 +122,22 @@
 
 　　脚本通过 `TextAssetRead` 异步读取文件时，[CoroutineBindings.cpp](../Redflag/src/Redflag/Scripting/CoroutineBindings.cpp) 等到协程取走文本才登记这份内容。打开失败、等待期间角色被删除，都不会产生成功记录。交给脚本后是否解析并采用某个值，仍要像这次一样检查实际行为。[协程测试](../tests/check_coroutines.py) · [运行回执](../output/validation/coroutines/check.json) · [路段算法](../scripts/redflag_mcp/playtest_route.py)
 
+## 语音请求与播放
+
+　　在「创作记录」选「瓦力的提示音有没有播完」。维修站开局时，瓦力会报出巡检机的距离。第一次，游戏事件中已经有了台词，语音请求却在第 85 帧失败。`forge.log` 里留下一条 `service_unavailable`。再次启动相同的 Release 程序，给测试副本接上临时本机语音服务，用 Windows 中文语音朗读这句提示。这次设备读到了有声采样，整句也播放完了。[原局](../output/validation/ai-speech-check/baseline.json) · [复测局](../output/validation/ai-speech-check/session.json)
+
+![在 Forge 中核对语音服务不可用和恢复后的两次运行](../output/validation/ai-speech-check/steps.png)
+
+　　想知道某个角色有没有出声，在试玩配置的 `checks` 下加入 `"speech": {"actor": "1102"}`，把编号换成自己要检查的角色。需要听完提示时加上 `"finish": true`。例如有人在第一句话播到一半时接管并停止播放，前一种检查能确认设备播过开头，后一种会报告没有播完。只在 `required_channels` 里写 `audio`，检查的仍是有没有录音文件。
+
+　　运行 `evaluate_playtest` 后，先看 `speech_lines`。每条记录对应这个角色的一次请求，从提出请求到播放结束使用同一编号。没有请求、取消、失败、少了中间步骤，都会留下问题。要查其中一条，拿它的编号到 `speech` 找录音和设备进度。只有一份录音也可能整段都是静音。
+
+　　在本次复测中，游戏送出的录音是每秒 16,000 个采样的单声道声音。采样从 0 开始编号。[播放器](../Redflag/src/Redflag/AI/SpeechPlayback.cpp)把振幅绝对值第一次大于 164 的位置记为声音的起点。这个值约为 16 位有符号采样最大振幅的 0.5%，是项目选来略过开头微弱底噪的数值。它无法辨别声音说了什么。第一个超过它的采样编号是 2,091。第 77 帧读到设备进度 2,356，已经越过这个位置。第 261 帧收到播放结束事件，样本总数与文件一致，录音长 74,480 ÷ 16,000 = 4.655 秒。
+
+　　[Windows 的播放位置查询](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-waveoutgetposition)可能返回采样数、字节数或毫秒，播放器按实际返回的单位换算。评测用 [Python 的 readframes](https://docs.python.org/3/library/wave.html#wave.Wave_read.readframes) 读取 WAV，核对文件有没有截短，再比对声音的起点与设备进度。游戏在更新时查询设备，第 77 帧是首次观察到声音的帧。这里没有测量从玩家发送消息到听见回答的延迟，也没有检查系统音量。
+
+　　在仓库根目录运行 `python tests/check_playtest_speech.py`，可用短录音复查静音、截断、打断和请求混淆。随仓库提供的实机案例只保留采样位置、文件指纹与实际事件，原始 WAV 留在本机的试玩目录。[评测代码](../scripts/redflag_mcp/playtest_speech.py) · [播放事件的记录位置](../Redflag/src/Redflag/Debug/PlaytestAudio.cpp)
+
 ## 把自己的工具输出交给 Forge
 
 在外部游戏项目中，把图片、测试日志或 JSON 放进 `output/validation/案例名/`。Redflag 仓库自带的 Forge 项目沿用仓库根目录的 `output/validation/`。先跑自己的测试，留下原始文件，再写一份短说明。下面假设该目录里已有 `before.png`、`after.png` 和 `result.json`，其中的名称均可更换。
