@@ -1,5 +1,6 @@
 #include "rfpch.h"
 #include "NpcDefinition.h"
+#include "Redflag/Debug/PlaytestAsset.h"
 #include <yaml-cpp/yaml.h>
 
 namespace Redflag
@@ -8,13 +9,14 @@ namespace Redflag
 	{
 		try
 		{
-			std::ifstream input(path);
+			std::ifstream input(path, std::ios::binary);
 			if (!input)
 			{
 				error = "打不开角色设置：" + path.u8string();
 				return false;
 			}
-			const YAML::Node file = YAML::Load(input);
+			const std::string source{std::istreambuf_iterator<char>(input), {}};
+			const YAML::Node file = YAML::Load(source);
 			NpcDefinition data;
 			data.Name = file["Name"].as<std::string>();
 			data.Instructions = file["Instructions"].as<std::string>();
@@ -105,6 +107,7 @@ namespace Redflag
 			for (const std::string& rule : {data.IdleIntent, data.RescueIntent, data.MissingTargetIntent})
 				if (!rule.empty() && !keys.count(rule)) { error = "队伍约定中的动作没有登记：" + rule; return false; }
 			*this = std::move(data);
+			RecordPlaytestAsset(path, source);
 			return true;
 		}
 		catch (const YAML::Exception& e) { error = e.what(); return false; }

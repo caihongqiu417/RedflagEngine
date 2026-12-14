@@ -1,4 +1,5 @@
 """用一个只有场景和界面的项目，复查两局能否对应到同一笔修改。"""
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -22,13 +23,14 @@ class PlaytestReview(unittest.TestCase):
         (assets / "playtests").mkdir(parents=True)
         (assets / "scenes").mkdir()
         self.scene = "assets/scenes/Room.redflag"
+        self.hud = "assets/hud.yaml"
         (self.project / self.scene).write_text("Speed: 1\n", encoding="utf8")
-        (assets / "hud.yaml").write_text("Value: 12\n", encoding="utf8")
+        (self.project / self.hud).write_text("Value: 12\n", encoding="utf8")
         write_json(assets / "playtests/check.json", {"actor": "4", "checks": {"required_channels": ["image"]}})
 
         # 场景放在第二项，避免把界面文件的快照当作场景。
         change = asset_changes.propose(self.project, "调整移动和文字", [
-            dict(asset="assets/hud.yaml", field=["Value"], before=12, after=20),
+            dict(asset=self.hud, field=["Value"], before=12, after=20),
             dict(asset=self.scene, field=["Speed"], before=1, after=2),
         ])
         before = self.record_run(False)
@@ -40,7 +42,7 @@ class PlaytestReview(unittest.TestCase):
         session = begin(self.project, self.scene, "走到门前", launch=False)["session"]
         folder = run_folder(self.project, session)
         append_event(folder / "frames.jsonl", dict(seq=1, seconds=0, frame_ms=16, events=[], inputs=[],
-                                                   actors=[dict(id="4", position=[0, 0, 0])]))
+                                                   actors=[dict(id="4", name="操作员", position=[0, 0, 0])]))
         if with_picture:
             Image.new("L", (8, 8), 128).save(folder / "room.png")
             append_event(folder / "media.jsonl", dict(seq=1, image="room.png"))
@@ -49,6 +51,93 @@ class PlaytestReview(unittest.TestCase):
 
     def publish(self, **edits):
         return creation_reviews.publish(self.project, "walk", {"playtest": {**self.request, **edits}})
+
+    def loaded(self, session, name):
+        folder = run_folder(self.project, session)
+        digest = hashlib.sha256((self.project / name).read_bytes()).hexdigest()
+        append_event(folder / "loaded-assets.jsonl", {"asset": name, "sha256": digest})
+        return digest
+
+    def resize_hud(self, change_scene=False, load_after=True):
+        # 接着上一局，只把提示字号从 20 调到 26。两局应当使用同一个场景。
+        before = self.request["session"]
+        self.loaded(before, self.scene)
+        old = self.loaded(before, self.hud)
+        change = asset_changes.propose(self.project, "放大提示", [
+            dict(asset=self.hud, field=["Value"], before=20, after=26),
+        ])
+        asset_changes.apply(self.project, change["id"])
+        if change_scene:
+            (self.project / self.scene).write_text("Speed: 3\n", encoding="utf8")
+
+        after = self.record_run(True)
+        self.loaded(after, self.scene)
+        new = self.loaded(after, self.hud) if load_after else None
+        self.request.update(change=change["id"], baseline=before, session=after)
+        return old, new
+
+    def test_hud_only(self):
+        old, new = self.resize_hud()
+        self.loaded(self.request["session"], self.hud)  # 同一版本再次加载
+        with self.assertRaises(ValueError):
+            self.publish(session=self.request["baseline"], baseline=self.request["session"])
+
+        self.publish()
+        record = creation_reviews.read(self.project, "walk")
+        self.assertIn("加载", record["systems"][0]["change"])
+        self.assertIn("操作员（4）", record["steps"][0]["expect"])
+        folder = creation_reviews.directory(self.project, "walk")
+        for key, expected in (("baseline", old), ("session", new)):
+            receipt = json.loads((folder / f"{key}.json").read_bytes())
+            self.assertEqual(receipt["loaded_assets"][self.hud], expected)
+
+    def test_hud_not_loaded_after_change(self):
+        self.resize_hud(load_after=False)
+        with self.assertRaises(ValueError):
+            self.publish()
+
+    def test_hud_with_different_scene_versions(self):
+        self.resize_hud(change_scene=True)
+        with self.assertRaises(ValueError):
+            self.publish()
+
+    def test_scene_replaced_during_startup(self):
+        self.resize_hud()
+        after = run_folder(self.project, self.request["session"])
+        metadata = json.loads((after / "session.json").read_bytes())
+        metadata["scene_sha256"] = "0" * 64
+        write_json(after / "session.json", metadata)
+        with self.assertRaisesRegex(ValueError, "启动前"):
+            self.publish()
+
+    def test_hud_reloaded_with_different_contents(self):
+        self.resize_hud()
+        self.loaded(self.request["baseline"], self.hud)
+        asset_changes.apply(self.project, self.request["change"], undo=True)
+        self.loaded(self.request["baseline"], self.hud)
+        asset_changes.apply(self.project, self.request["change"])
+        with self.assertRaises(ValueError):
+            self.publish()
+
+    def test_scene_matches_but_hud_does_not(self):
+        # 两局都读到了修改后的界面。场景快照匹配也不能证明界面改动生效。
+        asset_changes.apply(self.project, self.request["change"], undo=True)
+        self.loaded(self.request["baseline"], self.scene)
+        asset_changes.apply(self.project, self.request["change"])
+        self.loaded(self.request["session"], self.scene)
+        for key in ("baseline", "session"):
+            self.loaded(self.request[key], self.hud)
+        with self.assertRaises(ValueError):
+            self.publish()
+
+    def test_wrong_scene_or_missing_last_frame(self):
+        run = run_folder(self.project, self.request["session"])
+        for status in ({"scene": "assets/scenes/Other.redflag"}, {"seq": 2}):
+            with self.subTest(status=status):
+                write_json(run / "status.json", {"state": "stopped", **status})
+                with self.assertRaises(ValueError):
+                    self.publish()
+        self.assertEqual(creation_reviews.cases(self.project), [])
 
     def test_publish_and_undo(self):
         first = self.publish()

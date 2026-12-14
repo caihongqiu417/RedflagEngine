@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "title": "复查维修站的同伴移动速度",
+  "intent": "Watt-Station · 两局按 station.json 复测。",
+  "systems": [
+    {
+      "name": "assets/ai/watt.npc.yaml",
+      "change": "Speed  2.8 → 2.9（两局加载的版本已核对）"
+    }
+  ],
+  "steps": [
+    {
+      "action": "修改前 · 20261213T230915Z-7af22bb8d7",
+      "expect": "玩家（1101）第一次移动了 3.23 米。满足本次配置中的检查条件。"
+    },
+    {
+      "action": "修改后 · 20261213T230927Z-e1663f4ba8",
+      "expect": "玩家（1101）第一次移动了 3.20 米。满足本次配置中的检查条件。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修改前 · 试玩评测",
+      "file": "baseline.json",
+      "sha256": "791b4db104134cacc2fe48170191786c4a3efb7212c6bfe65085e9205e1edcf0"
+    },
+    {
+      "label": "修改前 · 第 169 至 169 帧",
+      "file": "baseline.jpg",
+      "sha256": "18215986f17d153b717756dc40ab23421d8844f3fbd6f4815dd3363a7f6356c6"
+    },
+    {
+      "label": "修改后 · 试玩评测",
+      "file": "session.json",
+      "sha256": "026164a839e45fd8e2b1c80c6014fdbd9a895180d53bffa558d0608ce46a9ae7"
+    },
+    {
+      "label": "修改后 · 第 170 至 170 帧",
+      "file": "session.jpg",
+      "sha256": "f56f539870de24c477097bcaf2bd5415803e70c9fa8917a9d79b8086000405d1"
+    }
+  ]
+}

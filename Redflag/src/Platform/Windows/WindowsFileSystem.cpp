@@ -1,11 +1,30 @@
 #include "rfpch.h"
 #include "Redflag/Utils/FileSystem.h"
 #include <Windows.h>
+#include <wincrypt.h>
 #include <atomic>
 #include <fstream>
+#include <iomanip>
+#include <sstream>
+
+#pragma comment(lib, "crypt32.lib")
 
 namespace Redflag::FileSystem
 {
+	std::string Sha256(const void* data, size_t size)
+	{
+		BYTE hash[32];
+		DWORD length = sizeof(hash);
+		if (size > MAXDWORD || !CryptHashCertificate2(L"SHA256", 0, nullptr,
+			static_cast<const BYTE*>(data), static_cast<DWORD>(size), hash, &length))
+			throw std::runtime_error("无法计算文件的 SHA-256");
+
+		std::ostringstream text;
+		for (BYTE value : hash)
+			text << std::hex << std::setw(2) << std::setfill('0') << int(value);
+		return text.str();
+	}
+
 	static std::filesystem::path CreateTemporaryFile(const std::filesystem::path& directory)
 	{
 		static std::atomic_uint64_t sequence{ 0 };

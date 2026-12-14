@@ -129,6 +129,7 @@ def direct_movements(inputs, keys, decisions):
 def assess(folder, profile):
     rules = profile.get("checks", {})
     actor = str(profile["actor"])
+    actor_name = ""
     timings, events, inputs, issues = [], [], [], []
     first = last = prev_time = previous = None
     decisions = list(rows(folder / "decisions.jsonl"))
@@ -164,6 +165,8 @@ def assess(folder, profile):
             positions[before] = previous
 
         target = next((a for a in frame["actors"] if str(a["id"]) == actor), None)
+        if target and not actor_name:
+            actor_name = target.get("name", "")
         pos = target["position"] if target else None
         if pos is not None and not all(math.isfinite(v) for v in pos):
             finding("invalid_position", seq, seq, actor=actor)
@@ -266,7 +269,7 @@ def assess(folder, profile):
         ack = read_json(receipt)
         if not ack["ok"]:
             rejected.append(ack)
-    return {"session":folder.name,"actor":actor,"from":first,"to":last,"status":status.get("state"),
+    return {"session":folder.name,"actor":actor,"actor_name":actor_name,"from":first,"to":last,"status":status.get("state"),
             "verdict":"findings" if issues else ("observed" if not rules else "met_checks"),
             "channels":channels,"events":dict(Counter(e["kind"] for e in events)), "frame_ms":metrics,
             "audio_events":dict(Counter(r["event"] for r in speech)),

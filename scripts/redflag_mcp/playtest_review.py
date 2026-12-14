@@ -1,4 +1,4 @@
-"""核对两次开局用的场景，把实际试玩结果写进 Forge 的创作审查。"""
+"""把两局游戏实际加载的资产、操作和结果放在 Forge 里对照。"""
 import hashlib
 import json
 from pathlib import Path
@@ -9,14 +9,43 @@ from playtest import read_json, run_folder, writer_lock
 from playtest_metrics import assess, load_profile
 
 
+def loaded_assets(folder):
+    path = folder / "loaded-assets.jsonl"
+    if not path.is_file():
+        return {}  # 早期版本只在启动前记录场景。
+
+    versions = {}
+    with path.open(encoding="utf8") as stream:
+        for line in stream:
+            row = json.loads(line)
+            name, digest = row.get("asset"), row.get("sha256")
+            if not name or not digest:
+                raise ValueError(f"试玩 {folder.name} 缺少资产名称或版本。")
+            if name in versions and versions[name] != digest:
+                raise ValueError(f"试玩 {folder.name} 加载过多个版本的 {name}，请固定版本再试一次。")
+            versions[name] = digest
+    return versions
+
+
 def checked_run(project, name):
     folder = run_folder(project, name)
     session = read_json(folder / "session.json")
-    if session.get("session") != name or not session.get("scene"):
+    scene = session.get("scene")
+    if session.get("session") != name or not scene or not session.get("scene_sha256"):
         raise ValueError(f"试玩 {name} 的编号或场景记录不完整。")
     status = read_json(folder / "status.json")
     if status.get("state") not in ("stopped", "ended", "exited"):
         raise ValueError(f"试玩 {name} 仍在记录，请结束后再发布。")
+    if status.get("scene") and (project / status["scene"]).resolve() != (project / scene).resolve():
+        raise ValueError(f"试玩 {name} 运行的场景与开局记录不符。")
+    # 异常退出时，录屏工具只知道最后一次截图的帧号。
+    if status["state"] == "stopped":
+        session["last_frame"] = status.get("seq")
+
+    loaded = loaded_assets(folder)
+    if loaded and loaded.get(scene) != session["scene_sha256"]:
+        raise ValueError(f"试玩 {name} 实际加载的场景与启动前的文件不符。")
+    session["loaded_assets"] = loaded
     return folder, session
 
 
@@ -53,29 +82,51 @@ def add_evidence(record, stage, run, key, label, receipt):
     record["evidence"].append(dict(label=f"{label} · 第 {shot['seq']} 至 {shot['seq_end']} 帧", file=picture.name))
 
 
-def checked_change(project, change_id, scene, runs):
+def checked_version(run, session, name, snapshot):
+    actual = session["scene_sha256"] if name == session["scene"] else session["loaded_assets"].get(name)
+    if not actual:
+        raise ValueError(f"试玩 {run.name} 没有 {name} 的加载记录，请在游戏里使用这份资产后复测。")
+    with snapshot.open("rb") as file:
+        expected = hashlib.file_digest(file, "sha256").hexdigest()
+    if actual != expected:
+        raise ValueError(f"试玩 {run.name} 的 {name} 与修改记录不符，请核对两局的先后顺序。")
+    return actual
+
+
+def checked_change(project, change_id, runs):
+    before, after = (session for _, session in runs)
+    scene = before["scene"]
+    if after["scene"] != scene:
+        raise ValueError("请选择同一个场景的两次试玩。")
+
     # 应用、撤销和读取快照共用同一把锁。解析整局帧记录时，让作者继续编辑。
     folder = change_folder(project, change_id)
     with writer_lock(folder.parent):
         change = read_json(folder / "change.json")
-        if change["state"] != "applied" or (folder.parent / "pending.json").exists():
+        if change["id"] != change_id or change["state"] != "applied" or (folder.parent / "pending.json").exists():
             raise ValueError("请先完成资产修改并确认已应用。")
-        # 快照按资产在提案中首次出现的顺序编号。同一文件的多个字段共用一份。
-        assets = list(dict.fromkeys(Path(op["asset"]).as_posix() for op in change["operations"]))
-        if scene not in assets:
-            raise ValueError("这次修改没有包含试玩场景，无法核对场景版本。")
-        index = assets.index(scene)
-        for (run, session), suffix in zip(runs, ("before", "after")):
-            with (folder / f"{index}.{suffix}").open("rb") as file:
-                digest = hashlib.file_digest(file, "sha256").hexdigest()
-            if session["scene"] != scene or session.get("scene_sha256") != digest:
-                raise ValueError(f"试玩 {run.name} 的场景版本与修改记录不符，请核对两局的先后顺序。")
-        if runs[0][1]["scene_sha256"] == runs[1][1]["scene_sha256"]:
-            raise ValueError("两份场景内容相同，无法区分修改前后。")
+
+        # base 按快照编号保存已经合并的文件路径。多个字段可共用同一份快照。
+        assets = change["base"]
+        if scene not in assets and before["scene_sha256"] != after["scene_sha256"]:
+            raise ValueError("这次没有修改场景，但两局使用了不同的场景版本。")
+
+        legacy = not before["loaded_assets"] and not after["loaded_assets"]
+        different = False
+        for index, name in enumerate(assets):
+            if legacy and scene in assets and name != scene:
+                continue  # 旧局的其他字段只展示提案，面板上标出尚未核对。
+
+            old = checked_version(*runs[0], name, folder / f"{index}.before")
+            new = checked_version(*runs[1], name, folder / f"{index}.after")
+            if old != new:
+                different = True
+        if not different:
+            raise ValueError("两次试玩的资产内容相同，无法区分修改前后。")
     return change
 
 
-def describe_edit(op, scene, profile):
+def describe_edit(op, scene, loaded, profile):
     field = op["field"]
     unit = next((spec.get("unit", "") for spec in profile.get("editable", {}).values()
                  if spec["asset"] == op["asset"] and spec["field"] == field), "")
@@ -84,8 +135,15 @@ def describe_edit(op, scene, profile):
     if not (len(field) > 1 and field[-1] == "Value" and isinstance(field[-2], dict) and "Name" in field[-2]):
         parts.append(field[-1])
     name = " / ".join(parts)
-    source = "场景版本已核对" if Path(op["asset"]).as_posix() == scene else "随提案修改，需另查运行效果"
-    return dict(name=op["asset"], change=f"{name}  {op['before']} → {op['after']} {unit}（{source}）")
+    asset = Path(op["asset"]).as_posix()
+    if asset in loaded:
+        source = "两局加载的版本已核对"
+    elif asset == scene:
+        source = "已核对开局前的文件"
+    else:
+        source = "旧记录未核对此项"
+    value = f"{op['after']} {unit}".rstrip()
+    return dict(name=op["asset"], change=f"{name}  {op['before']} → {value}（{source}）")
 
 
 def collect(project, stage, request):
@@ -97,22 +155,28 @@ def collect(project, stage, request):
 
     runs = [checked_run(project, request[key]) for key in ("baseline", "session")]
     scene = runs[0][1]["scene"]
-    change = checked_change(project, request["change"], scene, runs)
+    change = checked_change(project, request["change"], runs)
+    loaded = runs[0][1]["loaded_assets"].keys() & runs[1][1]["loaded_assets"].keys()
     profile = load_profile(project, request["profile"])
     record = dict(title=change["intent"], intent=f"{Path(scene).stem} · 两局按 {request['profile']} 复测。",
-                  systems=[describe_edit(op, scene, profile) for op in change["operations"]], steps=[], evidence=[])
+                  systems=[describe_edit(op, scene, loaded, profile) for op in change["operations"]], steps=[], evidence=[])
 
     for (run, session), key, label in zip(runs, ("baseline", "session"), ("修改前", "修改后")):
         result = assess(run, profile)
         if result["from"] is None:
             raise ValueError(f"试玩 {run.name} 缺少逐帧记录。")
+        if session.get("last_frame") is not None and result["to"] != session["last_frame"]:
+            raise ValueError(f"试玩 {run.name} 最后一帧与结束记录不符，请检查逐帧文件是否完整。")
+        # 提案可能改了同伴，但试玩配置测的是玩家。直接写出实际观测的角色。
+        actor = result["actor_name"] or "实体"
+        subject = f"{actor}（{result['actor']}）"
         moves = result["measured_moves_m"]
-        movement = f"第一次移动操作的位移为 {moves[0]:.2f} 米。" if moves else ""
+        movement = f"{subject}第一次移动了 {moves[0]:.2f} 米。" if moves else f"本局观察{subject}。"
         events = "".join(f"{name} 发生 {result['events'].get(name, 0)} 次。" for name in profile.get("finish_events", []))
         record["steps"].append(dict(action=f"{label} · {run.name}", expect=movement + events + outcome(result)))
 
         receipt = dict(change=change["id"], operations=change["operations"], scene=scene, scene_sha256=session["scene_sha256"],
-                       profile=request["profile"], rules=profile, assessment=result)
+                       loaded_assets=session["loaded_assets"], profile=request["profile"], rules=profile, assessment=result)
         process = run / "process.json"
         if process.exists():
             receipt["exe_sha256"] = read_json(process).get("exe_sha256")

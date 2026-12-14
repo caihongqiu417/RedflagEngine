@@ -192,6 +192,10 @@ project "Redflag"
     filter "files:**/vendor/ImGuizmo/**.cpp"
         flags { "NoPCH" }
 
+    -- Debug 下场景读写用到的组件模板较多，MSVC 需要更大的目标文件格式（C1128）。
+    filter { "system:windows", "files:**/Scene/SceneSerializer.cpp" }
+        buildoptions { "/bigobj" }
+
     filter { "configurations:Release or Dist", "files:**/PhysicsWorld.cpp or **/Ragdoll.cpp" }
         defines { "NDEBUG" }
 

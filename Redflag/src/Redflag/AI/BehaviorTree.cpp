@@ -1,5 +1,6 @@
 #include "rfpch.h"
 #include "BehaviorTree.h"
+#include "Redflag/Debug/PlaytestAsset.h"
 #include "Redflag/Utils/FileSystem.h"
 #include <yaml-cpp/yaml.h>
 #include <unordered_set>
@@ -298,10 +299,12 @@ namespace Redflag
     {
         try
         {
-            std::ifstream input(path);
+            std::ifstream input(path, std::ios::binary);
             if (!input)
                 throw std::runtime_error("打不开行为树：" + path.u8string());
-            YAML::Node tree = YAML::Load(input);
+
+            const std::string source{std::istreambuf_iterator<char>(input), {}};
+            YAML::Node tree = YAML::Load(source);
             BehaviorTree loaded;
             loaded.m_Root = tree["Root"].as<uint32_t>();
             for (const YAML::Node& data : tree["Nodes"])
@@ -345,6 +348,7 @@ namespace Redflag
             if (!loaded.Validate(error))
                 return false;
             *this = std::move(loaded);
+            RecordPlaytestAsset(path, source);
             return true;
         }
         catch (const std::exception& exception)

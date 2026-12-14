@@ -1,0 +1,41 @@
+\clearpage
+\section{试玩中的资产版本}
+
+在维修间里，操作员按 W 走到阀门前，按 E 后，画面左上角出现“阀门已打开”。把字号从 12 调到 26，再走一次，两次开阀都成功了，场景文件也完全相同。原来的审查工具只比对场景，因此找不到这次修改。真正改变的是界面文件 \code{panel.yaml}。
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{.48\linewidth}
+    \centering
+    \includegraphics[viewport=22 654 128 696,clip,width=\linewidth]{../../../output/validation/ai-hud-loaded/baseline.jpg}\\[3pt]
+    {\small 原局 · 字号 12 · 第 644 至 651 帧}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{.48\linewidth}
+    \centering
+    \includegraphics[viewport=22 654 128 696,clip,width=\linewidth]{../../../output/validation/ai-hud-loaded/session.jpg}\\[3pt]
+    {\small 复测 · 字号 26 · 第 602 至 612 帧}
+  \end{minipage}
+  \caption{维修间实机画面，截取同一块区域等比例放大。帧号标出截图开始到结束的范围。}
+\end{figure}
+
+两局都用 Windows Release 版，Vulkan 内部画幅为 $896\times504$，游戏窗口为 $1920\times1080$。界面在窗口上绘制，保存的图片缩小到 $1280\times720$。在左上角 $320\times120$ 的范围内，取红、绿、蓝三个值都至少为 100 的像素，数一数从第一行到最后一行有多高。左图量到 6 像素，右图 13 像素。这里用 100 区分白字和深灰背景，换了底色就需要重新取样。
+
+\subsection{游戏实际读取的文件}
+
+加载器解析完布局，再去磁盘打开同一路径，拿到的可能是作者刚刚保存的下一版。现在保留读入的那份原文，等布局和所需图片都加载成功后，再为原文计算一串标识内容的数字，称为文件指纹。比较两份指纹，就能检查这局读到的内容与修改时保存的快照是否一致。
+
+\noindent{\small\color{muted}\path{RedflagForge/src/UI/GameHudView.cpp} · \code{GameHudView::Load} 节选}
+\begin{Code}
+const std::string source{std::istreambuf_iterator<char>(input), {}};
+const YAML::Node doc = YAML::Load(source);
+// 中间省略读取控件和图片的代码。加载成功后仍用上面的原文。
+RecordPlaytestAsset(path, source);
+\end{Code}
+
+在 Forge 的“创作审查”里选“放大阀门的操作提示”，展开“文字回执”。两局的场景指纹都以 \code{0698fa96} 开头，界面指纹却从 \code{515dc3c5} 变成了 \code{d70dc7ac}。这里为方便查找只列前八位，发布时会比较完整的 SHA-256。只要有一局缺少界面记录，就不能用它证明字号修改生效。
+
+\subsection{复测时观察的角色}
+
+在维修站副本中，把瓦力的移动速度从每秒 2.8 米调到 2.9 米。游戏读到了新配置，但回执里走了 3.23 米和 3.20 米的都是玩家。现在结果旁会写出“玩家（1101）”。要量瓦力的速度，应当记录瓦力（1102）经过相同起点和终点的时间。这两局只验证了加载版本和玩家起步。
+
+\note{构建记录。MSVC 编译 Debug 版的 SceneSerializer.cpp 时报告 C1128。该文件生成的节数超过默认上限，在工程文件和 Premake 中为它单独启用 /bigobj，重新编译通过。}

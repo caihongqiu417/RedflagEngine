@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "title": "放大阀门的操作提示",
+  "intent": "Valve · 两局按 valve.json 复测。",
+  "systems": [
+    {
+      "name": "assets/ui/panel.yaml",
+      "change": "prompt / Font  12 → 26 px（两局加载的版本已核对）"
+    }
+  ],
+  "steps": [
+    {
+      "action": "修改前 · 20261213T230726Z-f957909d76",
+      "expect": "操作员（102）第一次移动了 1.25 米。valve_open 发生 1 次。满足本次配置中的检查条件。"
+    },
+    {
+      "action": "修改后 · 20261213T230731Z-25a9bfac47",
+      "expect": "操作员（102）第一次移动了 1.25 米。valve_open 发生 1 次。满足本次配置中的检查条件。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修改前 · 试玩评测",
+      "file": "baseline.json",
+      "sha256": "6b9281f55a171de796312fec4023034448c93980ae2de733c5a6f72370eda889"
+    },
+    {
+      "label": "修改前 · 第 644 至 651 帧",
+      "file": "baseline.jpg",
+      "sha256": "5b6904b48d77448fe37fbb7073ceb79e40e33b16c350bf474b5e366e9a62dea5"
+    },
+    {
+      "label": "修改后 · 试玩评测",
+      "file": "session.json",
+      "sha256": "8697798f764944f5f06d7b9755305f6f63b8033f74abb7cb681664629014ff5e"
+    },
+    {
+      "label": "修改后 · 第 602 至 612 帧",
+      "file": "session.jpg",
+      "sha256": "860c3c76ae6c0c46d868a5f24504c85cec43198ba34ebd60f7d5585f06d58f2e"
+    }
+  ]
+}

@@ -249,6 +249,7 @@ IF EXIST ..\RedflagForge\mono\ (xcopy /Q /E /Y /I ..\RedflagForge\mono ..\bin\Di
     <ClInclude Include="src\Redflag\Core\UUID.h" />
     <ClInclude Include="src\Redflag\Core\Window.h" />
     <ClInclude Include="src\Redflag\Debug\Instrumentor.h" />
+    <ClInclude Include="src\Redflag\Debug\PlaytestAsset.h" />
     <ClInclude Include="src\Redflag\Debug\PlaytestAudio.h" />
     <ClInclude Include="src\Redflag\Debug\PlaytestInput.h" />
     <ClInclude Include="src\Redflag\Debug\PlaytestSession.h" />
@@ -828,6 +829,7 @@ IF EXIST ..\RedflagForge\mono\ (xcopy /Q /E /Y /I ..\RedflagForge\mono ..\bin\Di
     <ClCompile Include="src\Redflag\Core\Log.cpp" />
     <ClCompile Include="src\Redflag\Core\UUID.cpp" />
     <ClCompile Include="src\Redflag\Core\JobSystem.cpp" />
+    <ClCompile Include="src\Redflag\Debug\PlaytestAsset.cpp" />
     <ClCompile Include="src\Redflag\Debug\PlaytestAudio.cpp" />
     <ClCompile Include="src\Redflag\Debug\PlaytestInput.cpp" />
     <ClCompile Include="src\Redflag\Debug\PlaytestSession.cpp" />
@@ -889,7 +891,9 @@ IF EXIST ..\RedflagForge\mono\ (xcopy /Q /E /Y /I ..\RedflagForge\mono ..\bin\Di
     <ClCompile Include="src\Redflag\Scene\SceneAnimation.cpp" />
     <ClCompile Include="src\Redflag\Scene\SceneCamera.cpp" />
     <ClCompile Include="src\Redflag\Scene\ComponentReflection.cpp" />
-    <ClCompile Include="src\Redflag\Scene\SceneSerializer.cpp" />
+    <ClCompile Include="src\Redflag\Scene\SceneSerializer.cpp">
+      <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="src\Redflag\Scripting\AnimatorBindings.cpp" />
     <ClCompile Include="src\Redflag\Scripting\MontageBindings.cpp" />
     <ClCompile Include="src\Redflag\Scripting\CoroutineBindings.cpp" />

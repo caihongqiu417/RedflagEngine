@@ -177,8 +177,14 @@ int main()
         std::string error;
         Check(tree.Load(source, error), error);
         BehaviorBlackboard watt, other;
-        for (const std::string& key : {"gather", "share", "revive", "repair", "follow", "mark", "reserve", "report", "investigate", "look"})
+        for (const std::string& key : {"gather", "share", "revive", "repair", "mark", "reserve", "report", "investigate", "look"})
             Check(tree.Tick(watt, key).Action == key, "Missing route " + key);
+
+        // follow 是连线上的选项。节点 10 可以执行同名动作，也可以调用游戏配置的脚本。
+        const BehaviorTrace follow = tree.Tick(watt, "follow");
+        Check(follow.Nodes == std::vector<uint32_t>({1, 10}) && !follow.Action.empty() &&
+                  follow.Action == tree.Find(10)->Action, "Missing route follow");
+
         BehaviorTrace initial = tree.Tick(watt, "gather");
         Check(initial.Nodes == std::vector<uint32_t>({1, 2, 3, 4}) && initial.Edges.size() == 3, "Subtree trace");
         BehaviorTrace live;
@@ -191,7 +197,7 @@ int main()
         tree.Tick(watt,"gather");
         other.Values["target"] = "crate";
         tree.Tick(other, "follow");
-        Check(watt.LastAction == "gather" && watt.Values.empty() && other.LastAction == "follow",
+        Check(watt.LastAction == "gather" && watt.Values.empty() && other.LastAction == follow.Action,
               "Blackboards mixed");
         Check(tree.Tick(watt, "typo").Action.empty() && watt.LastAction == "gather", "Unknown candidate");
         Check(!tree.Connect(3, "gather", 1, error) && tree.Tick(watt, "gather").Action == "gather",
@@ -212,9 +218,9 @@ int main()
         Check(reopened.Connect(1, "reserve", 5, error) && reopened.Save(file, error) && reopened.Load(file, error),
               error);
         Check(reopened.Tick(watt, "reserve").Action == "share" &&
-                  reopened.Tick(other, "follow").Action == "follow",
+                  reopened.Tick(other, "follow").Action == follow.Action,
               "Independent route");
-        Check(reopened.Connect(1, "*", 10, error) && reopened.Tick(watt, "unknown").Action == "follow",
+        Check(reopened.Connect(1, "*", 10, error) && reopened.Tick(watt, "unknown").Action == follow.Action,
               "Default route");
         Check(reopened.Tick(watt, "gather").Action == "repair", "Default replaced the exact candidate");
         fs::path invalid = dir / "bad.tree.yaml";

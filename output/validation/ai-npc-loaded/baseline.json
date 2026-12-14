@@ -1,0 +1,233 @@
+{
+  "change": "cb342fb09aa748d7aa02a37ad6a57839",
+  "operations": [
+    {
+      "asset": "assets/ai/watt.npc.yaml",
+      "field": [
+        "Speed"
+      ],
+      "before": 2.8,
+      "after": 2.9
+    }
+  ],
+  "scene": "assets/scenes/Watt-Station.redflag",
+  "scene_sha256": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+  "loaded_assets": {
+    "assets/scenes/Watt-Station.redflag": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+    "assets/ai/sentinel-patrol.tree.yaml": "6fff33ad3b7966b689aa0a7dece05c7716f7e98f54f23d37cb825ec1cffc7811",
+    "assets/ai/watt.tree.yaml": "8f9a56284067e256ae5dddbe8a708d979b163ef2dd66b09064cf0eb4abc2e773",
+    "assets/ai/watt.npc.yaml": "898515332c36a620a5dfe68a790bf4888d6fd770ffcdbc9508d7beb79c79f598",
+    "assets/ui/station/hud.yaml": "fb0afc12b6b73fae9be48c9d168242f75253f7b7af0e90acc669b9b1af4bccd4"
+  },
+  "profile": "station.json",
+  "rules": {
+    "actor": "1101",
+    "actions": {
+      "forward": {
+        "key": "W",
+        "seconds": 0.6,
+        "description": "沿镜头前方走，靠近前面的设施"
+      },
+      "back": {
+        "key": "S",
+        "seconds": 0.6,
+        "description": "向后退，拉开与前方物体的距离"
+      },
+      "left": {
+        "key": "A",
+        "seconds": 0.45,
+        "description": "向左侧移动，可以绕开障碍"
+      },
+      "right": {
+        "key": "D",
+        "seconds": 0.45,
+        "description": "向右侧移动，可以绕开障碍"
+      },
+      "jump": {
+        "key": "Space",
+        "seconds": 0.15,
+        "description": "跳跃一次，观察落地和动作是否连续"
+      },
+      "fire": {
+        "key": "MouseLeft",
+        "seconds": 1.2,
+        "description": "按住蓄力，松开后臂炮从右手发射点射出激光"
+      },
+      "reload": {
+        "key": "X",
+        "seconds": 0.2,
+        "description": "拿着步枪时换弹，弹匣装上的时刻子弹从背包转进弹匣"
+      },
+      "rifle": {
+        "key": "3",
+        "seconds": 0.2,
+        "description": "切到步枪。1 是臂炮，2 是扫描器"
+      },
+      "view": {
+        "key": "V",
+        "seconds": 0.2,
+        "description": "在越肩视角和第一人称之间切换"
+      },
+      "interact": {
+        "key": "E",
+        "seconds": 1.5,
+        "description": "靠近设备或补给时，持续交互"
+      },
+      "help": {
+        "key": "F1",
+        "seconds": 0.5,
+        "description": "按住查看游戏操作，再松开"
+      }
+    },
+    "checks": {
+      "required_channels": [
+        "state",
+        "image",
+        "input",
+        "performance"
+      ],
+      "movement": {
+        "forward": 0.15
+      }
+    }
+  },
+  "assessment": {
+    "session": "20261213T230915Z-7af22bb8d7",
+    "actor": "1101",
+    "actor_name": "玩家",
+    "from": 1,
+    "to": 169,
+    "status": "stopped",
+    "verdict": "met_checks",
+    "channels": {
+      "state": 169,
+      "input": 2,
+      "event": 22,
+      "image": 12,
+      "audio": 0,
+      "performance": 169
+    },
+    "events": {
+      "play": 1,
+      "sentinel": 1,
+      "动作": 2,
+      "队伍约定": 1,
+      "选择": 1,
+      "companion": 3,
+      "watt_tactic": 1,
+      "upgrades": 1,
+      "teammate_status": 1,
+      "companion_stance": 1,
+      "watt_callout": 1,
+      "说": 1,
+      "frame_cost": 2,
+      "footstep": 4,
+      "watt_arrive": 1
+    },
+    "frame_ms": {
+      "p50": 24.633800610899925,
+      "p95": 32.16550126671791,
+      "p99": 905.835211277008
+    },
+    "audio_events": {
+      "requested": 1,
+      "failed": 1
+    },
+    "screens": [
+      {
+        "seq": 1,
+        "seq_end": 2,
+        "file": "images/000000001.jpg",
+        "mean_luma": 1.0,
+        "change": null
+      },
+      {
+        "seq": 8,
+        "seq_end": 10,
+        "file": "images/000000008.jpg",
+        "mean_luma": 0.3815,
+        "change": 0.6185
+      },
+      {
+        "seq": 11,
+        "seq_end": 12,
+        "file": "images/000000011.jpg",
+        "mean_luma": 0.381,
+        "change": 0.0033
+      },
+      {
+        "seq": 21,
+        "seq_end": 22,
+        "file": "images/000000021.jpg",
+        "mean_luma": 0.382,
+        "change": 0.008
+      },
+      {
+        "seq": 38,
+        "seq_end": 40,
+        "file": "images/000000038.jpg",
+        "mean_luma": 0.3811,
+        "change": 0.0052
+      },
+      {
+        "seq": 58,
+        "seq_end": 60,
+        "file": "images/000000058.jpg",
+        "mean_luma": 0.3821,
+        "change": 0.0052
+      },
+      {
+        "seq": 73,
+        "seq_end": 75,
+        "file": "images/000000073.jpg",
+        "mean_luma": 0.3874,
+        "change": 0.0721
+      },
+      {
+        "seq": 94,
+        "seq_end": 96,
+        "file": "images/000000094.jpg",
+        "mean_luma": 0.3633,
+        "change": 0.0961
+      },
+      {
+        "seq": 116,
+        "seq_end": 117,
+        "file": "images/000000116.jpg",
+        "mean_luma": 0.3441,
+        "change": 0.0727
+      },
+      {
+        "seq": 137,
+        "seq_end": 139,
+        "file": "images/000000137.jpg",
+        "mean_luma": 0.344,
+        "change": 0.0125
+      },
+      {
+        "seq": 158,
+        "seq_end": 159,
+        "file": "images/000000158.jpg",
+        "mean_luma": 0.3454,
+        "change": 0.0047
+      },
+      {
+        "seq": 169,
+        "seq_end": 169,
+        "file": "images/000000169.jpg",
+        "mean_luma": 0.3452,
+        "change": 0.0017
+      }
+    ],
+    "speech": [],
+    "travel_m": 3.4719782737999996,
+    "measured_moves_m": [
+      3.2278840599999996
+    ],
+    "rejected_inputs": [],
+    "redundant_inputs": [],
+    "feedback": [],
+    "findings": []
+  },
+  "exe_sha256": "d26b2945d8b3f7c28e76490c83c6e24a0de9835730230c33cb021db97519b28f"
+}

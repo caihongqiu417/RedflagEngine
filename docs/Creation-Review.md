@@ -60,11 +60,27 @@
 }
 ```
 
-　　发布时，工具逐一核对两次开局时的场景文件和应用时保存的前后版本，再用同一份试玩配置重新评测。填反编号、场景无关、只改了界面或录制仍在进行时，工具会指出缺少的条件。字号等独立资产随提案列出，仍需看实际画面确认。已有案例的内容有变化时，请给这次复测换一个名字。撤销资产后，已经发布的对照仍可打开。
+　　发布时，工具把游戏读到的文件与应用修改时保留的两份原文逐一核对，再用同一份试玩配置重新评测。录制还没结束、两局填反或场景不符时，先检查编号。已有案例的内容有变化时，请给这次复测换一个名字。撤销资产后，已经发布的对照仍可打开。
 
 　　第二次验证在维修站副本中进行。把玩家胶囊半径从 0.35 米改为 0.36 米，等开场加载结束再按 W。两局分别走了 3.17 米和 3.14 米，都通过了起步检查。这次只验证能否起步，门洞宽度和贴墙动作需要另外复测。撤销后，维修间和维修站本次修改过的三个文件都与各自原件逐字节一致。
 
 　　如果玩家中途接管，评测仍计算整局路程，跨过接管时刻的那一步会显示「移动期间有人接管」。检查单步距离至少需要连续两帧的角色位置，检查最低亮度需要读到画面。缺少这些记录时，Forge 会列出问题。[试玩评测](../scripts/redflag_mcp/playtest_metrics.py) · [接管与缺少观测的回归](../tests/check_playtest_evidence.py)
+
+## 单独修改一份资产
+
+　　在「创作记录」选「放大阀门的操作提示」。场景没改，两次按 W 都走了 1.25 米，按 E 都打开了阀门。点「图片」放大左上角的“阀门已打开”，可以看到第二局的字变大了。这次只改了界面布局的字号，从 12 改到 26。字号按 1920 × 1080 的设计尺寸填写，缩小的截图中文字所占的像素数会更少。[同一位置的放大对照与排错过程](../output/pdf/Redflag-Playtest-Assets.pdf) · [Forge 图片页](../output/validation/ai-hud-loaded/images.png)
+
+![Forge 显示界面文件、字号以及两局实际观察到的操作员](../output/validation/ai-hud-loaded/steps.png)
+
+　　「两局加载的版本已核对」表示游戏成功读到了提案中的两份文件。比如 [GameHudView::Load](../RedflagForge/src/UI/GameHudView.cpp) 把解析布局时用的原文交给 [RecordPlaytestAsset](../Redflag/src/Redflag/Debug/PlaytestAsset.cpp)。即使作者马上又保存了一次，记录里仍是游戏刚才解析的内容。程序只保存项目内的路径和内容指纹。在「文字回执」里对照两局的 `loaded_assets`，能看到场景相同，布局不同。[原局](../output/validation/ai-hud-loaded/baseline.json) · [复测局](../output/validation/ai-hud-loaded/session.json)
+
+　　再看「复查维修站的同伴移动速度」。这次在副本中把瓦力的 `Speed` 从每秒 2.8 米调到 2.9 米。两局加载的角色配置确实变了，行为树没变。结果栏写着“玩家（1101）”，因为这份试玩配置测的是玩家向前走的距离。瓦力是 1102，要判断他是否走得更快，还需让他沿同一条路移动，量他走过这段路的时间。两份测试改动都已撤销，文件与各自的原件逐字节一致。[维修站原局](../output/validation/ai-npc-loaded/baseline.json) · [维修站复测局](../output/validation/ai-npc-loaded/session.json)
+
+　　目前场景、游戏界面布局、NPC 定义和行为树在加载成功后写入 `captures/playtests/<局编号>/loaded-assets.jsonl`。每个文件只要成功加载一次就能核对。记录中缺少提案里的文件、同一局先后读到它的不同版本，或游戏正常结束时少了最后一帧，都要先查清原因。旧版只记开局前的场景，仍可对照场景修改，其他文件会注明尚未核对。[检查过程](../scripts/redflag_mcp/playtest_review.py) · [回归测试](../tests/check_playtest_review.py)
+
+　　实现中沿用了 Forge 校验审查文件时的 SHA-256 算法。C++ 端按 [Windows 的字节数组与长度约定](https://learn.microsoft.com/en-us/windows/win32/api/wincrypt/nf-wincrypt-crypthashcertificate2) 计算，Python 端用 [hashlib.file_digest](https://docs.python.org/3/library/hashlib.html#hashlib.file_digest) 读取二进制快照。两端保留原来的换行，避免把同一份 Windows 文件算成两个版本。
+
+　　在仓库根目录运行 `scripts\redflag_mcp\build_npc_tool.cmd`，再运行 `python tests/check_loaded_assets.py`。测试用中文文件名和 Windows 换行写一份角色与行为树，核对这两份原件的指纹，并检查解析失败的文件没有被登记为成功加载。[原生加载测试](../tests/check_loaded_assets.py) · [MSVC C1128 的处理](https://learn.microsoft.com/en-us/cpp/error-messages/compiler-errors-1/fatal-error-c1128?view=msvc-170)
 
 ## 把自己的工具输出交给 Forge
 

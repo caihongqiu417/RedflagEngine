@@ -2,11 +2,7 @@
 #include "CreationReviewPanel.h"
 #include "Platform/Vulkan/VulkanContext.h"
 #include "Platform/Vulkan/VulkanDraw.h"
-#include <windows.h>
-#include <wincrypt.h>
-#include <iomanip>
-
-#pragma comment(lib, "crypt32.lib")
+#include "Redflag/Utils/FileSystem.h"
 
 namespace Redflag
 {
@@ -26,18 +22,6 @@ namespace Redflag
         std::ifstream input(file);
         if (!input) throw std::runtime_error("无法打开审查记录");
         return YAML::Load(input);
-    }
-
-    static std::string Digest(const std::vector<uint8_t>& bytes)
-    {
-        BYTE hash[32];
-        DWORD size = sizeof(hash);
-        if (bytes.size() > MAXDWORD ||
-            !CryptHashCertificate2(L"SHA256", 0, nullptr, bytes.data(), (DWORD)bytes.size(), hash, &size))
-            throw std::runtime_error("无法计算文件的 SHA-256");
-        std::ostringstream text;
-        for (BYTE value : hash) text << std::hex << std::setw(2) << std::setfill('0') << int(value);
-        return text.str();
     }
 
     // ---- 发现记录与核对原文件 ----
@@ -116,7 +100,7 @@ namespace Redflag
                     std::ifstream input(file, std::ios::binary);
                     if (!input) throw std::runtime_error("找不到证据文件");
                     const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(input), {}};
-                    if (Digest(bytes) != row["sha256"].as<std::string>())
+                    if (FileSystem::Sha256(bytes.data(), bytes.size()) != row["sha256"].as<std::string>())
                         throw std::runtime_error("文件已变动，请核对并重新发布记录");
                     if (data.Image)
                         data.Picture.Load(device, bytes);

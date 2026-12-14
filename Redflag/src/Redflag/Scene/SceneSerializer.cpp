@@ -7,6 +7,7 @@
 #include"Components.h"
 #include "ComponentReflection.h"
 #include "Redflag/Assets/AssetManager.h"
+#include "Redflag/Debug/PlaytestAsset.h"
 #include "Redflag/Renderer/Model.h"
 #include "Redflag/Utils/FileSystem.h"
 
@@ -852,11 +853,12 @@ namespace Redflag {
 
 	bool SceneSerializer::Deserialize(const std::string& filepath) try
 	{
-        std::ifstream stream(filepath);
+        std::ifstream stream(filepath, std::ios::binary);
         std::stringstream strStream;
         strStream << stream.rdbuf();
 
-        YAML::Node data = YAML::Load(strStream.str());
+        const std::string source = strStream.str();
+        YAML::Node data = YAML::Load(source);
         if (!data["Scene"])
             return false;
 
@@ -1302,6 +1304,7 @@ namespace Redflag {
                 }
             }
         }
+        RecordPlaytestAsset(filepath, source);
         return true;
 	}
 

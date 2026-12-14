@@ -2,6 +2,7 @@
 #include "GameHudView.h"
 #include "Platform/Vulkan/VulkanDraw.h"
 #include "Redflag/Assets/AssetManager.h"
+#include "Redflag/Debug/PlaytestAsset.h"
 #include "Redflag/Scene/Scene.h"
 #include <yaml-cpp/yaml.h>
 
@@ -16,8 +17,11 @@ namespace Redflag
 
 	GameHudView::Layout GameHudView::Load(VulkanDraw& device, const std::filesystem::path& path)
 	{
-		std::ifstream input(path);
-		const YAML::Node doc = YAML::Load(input);
+		std::ifstream input(path, std::ios::binary);
+		if (!input) throw std::runtime_error("打不开游戏界面布局");
+
+		const std::string source{std::istreambuf_iterator<char>(input), {}};
+		const YAML::Node doc = YAML::Load(source);
 		std::map<std::string, Sprite> images;
 		for (const auto& entry : doc["Sprites"]) {
 			const auto file = path.parent_path() / entry.second.as<std::string>();
@@ -70,6 +74,7 @@ namespace Redflag
 			layout.Chat.ReadingRate = chat["ReadingRate"].as<float>(layout.Chat.ReadingRate);
 		}
 
+		RecordPlaytestAsset(path, source);
 		return layout;
 	}
 

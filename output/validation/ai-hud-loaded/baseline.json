@@ -1,0 +1,189 @@
+{
+  "change": "21bb2f67886048d692271b7418c20a4e",
+  "operations": [
+    {
+      "asset": "assets/ui/panel.yaml",
+      "field": [
+        "Elements",
+        {
+          "Text": "prompt"
+        },
+        "Font"
+      ],
+      "before": 12,
+      "after": 26
+    }
+  ],
+  "scene": "assets/scenes/Valve.redflag",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "loaded_assets": {
+    "assets/scenes/Valve.redflag": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "assets/ui/panel.yaml": "515dc3c5292867bb992116364af9f4934ac3c863f324a7d355c2d9bd9a7186c3"
+  },
+  "profile": "valve.json",
+  "rules": {
+    "actor": "102",
+    "actions": {
+      "walk": {
+        "key": "W",
+        "seconds": 1.0,
+        "description": "向阀门走。操作员的 X 小于 0.75 时需要先走过去。"
+      },
+      "open": {
+        "key": "E",
+        "seconds": 0.18,
+        "description": "打开阀门。操作员 X 达到 0.75 米时能够到阀门。"
+      },
+      "retreat": {
+        "key": "S",
+        "seconds": 0.5,
+        "description": "离开阀门，向入口退回。"
+      }
+    },
+    "finish_events": [
+      "valve_open"
+    ],
+    "checks": {
+      "movement": {
+        "walk": {
+          "min_m": 0.15,
+          "until_event": "at_panel"
+        }
+      },
+      "transitions": [
+        {
+          "from": "at_panel",
+          "to": "valve_open",
+          "entity": "102",
+          "within_s": 30
+        }
+      ],
+      "required_channels": [
+        "state",
+        "image",
+        "input",
+        "performance"
+      ]
+    },
+    "editable": {
+      "walk_speed": {
+        "asset": "assets/scenes/Valve.redflag",
+        "field": [
+          "Entities",
+          {
+            "Entity": "102"
+          },
+          "ScriptComponent",
+          "ScriptFields",
+          {
+            "Name": "WalkSpeed"
+          },
+          "Value"
+        ],
+        "unit": "m/s",
+        "range": [
+          0,
+          4
+        ]
+      },
+      "prompt_font": {
+        "asset": "assets/ui/panel.yaml",
+        "field": [
+          "Elements",
+          {
+            "Text": "prompt"
+          },
+          "Font"
+        ],
+        "unit": "px",
+        "range": [
+          10,
+          48
+        ]
+      }
+    }
+  },
+  "assessment": {
+    "session": "20261213T230726Z-f957909d76",
+    "actor": "102",
+    "actor_name": "操作员",
+    "from": 1,
+    "to": 685,
+    "status": "stopped",
+    "verdict": "met_checks",
+    "channels": {
+      "state": 685,
+      "input": 3,
+      "event": 14,
+      "image": 6,
+      "audio": 0,
+      "performance": 685
+    },
+    "events": {
+      "play": 1,
+      "frame_cost": 11,
+      "at_panel": 1,
+      "valve_open": 1
+    },
+    "frame_ms": {
+      "p50": 4.148600157350302,
+      "p95": 6.130299996584654,
+      "p99": 9.626599960029125
+    },
+    "audio_events": {},
+    "screens": [
+      {
+        "seq": 38,
+        "seq_end": 48,
+        "file": "images/000000038.jpg",
+        "mean_luma": 0.1841,
+        "change": null
+      },
+      {
+        "seq": 160,
+        "seq_end": 166,
+        "file": "images/000000160.jpg",
+        "mean_luma": 0.1818,
+        "change": 0.0083
+      },
+      {
+        "seq": 277,
+        "seq_end": 286,
+        "file": "images/000000277.jpg",
+        "mean_luma": 0.1801,
+        "change": 0.0033
+      },
+      {
+        "seq": 398,
+        "seq_end": 407,
+        "file": "images/000000398.jpg",
+        "mean_luma": 0.1801,
+        "change": 0.0
+      },
+      {
+        "seq": 520,
+        "seq_end": 529,
+        "file": "images/000000520.jpg",
+        "mean_luma": 0.1801,
+        "change": 0.0
+      },
+      {
+        "seq": 644,
+        "seq_end": 651,
+        "file": "images/000000644.jpg",
+        "mean_luma": 0.1801,
+        "change": 0.0
+      }
+    ],
+    "speech": [],
+    "travel_m": 1.25,
+    "measured_moves_m": [
+      1.25
+    ],
+    "rejected_inputs": [],
+    "redundant_inputs": [],
+    "feedback": [],
+    "findings": []
+  },
+  "exe_sha256": "d26b2945d8b3f7c28e76490c83c6e24a0de9835730230c33cb021db97519b28f"
+}

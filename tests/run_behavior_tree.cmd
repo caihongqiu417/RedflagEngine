@@ -10,7 +10,7 @@ cl /nologo /std:c++17 /EHsc /MDd /utf-8 /wd4828 /wd4005 /DRF_PLATFORM_WINDOWS /D
  /I Redflag\src /I Redflag\src\Redflag /I RedflagForge\src /I Redflag\vendor\glm /I Redflag\vendor\imgui ^
  /I Redflag\vendor\yaml-cpp\include /I Redflag\vendor\fmt\include /I Redflag\vendor\spdlog\include ^
  tests\BehaviorTreeTests.cpp Redflag\src\Redflag\AI\BehaviorTree.cpp Redflag\src\Redflag\AI\BehaviorTasks.cpp RedflagForge\src\BehaviorTreePanel.cpp ^
- Redflag\src\Platform\Windows\WindowsFileSystem.cpp /Fo:bin-int\Tests\Behavior\ /Fe:bin-int\Tests\Behavior\BehaviorTreeTests.exe ^
+ Redflag\src\Redflag\Debug\PlaytestAsset.cpp Redflag\src\Platform\Windows\WindowsFileSystem.cpp /Fo:bin-int\Tests\Behavior\ /Fe:bin-int\Tests\Behavior\BehaviorTreeTests.exe ^
  /link bin\Debug-windows-x86_64\Redflag\Redflag.lib Redflag\vendor\yaml-cpp\bin\Debug-windows-x86_64\yaml-cpp\yaml-cpp.lib ^
  Redflag\vendor\imgui\bin\Debug-windows-x86_64\ImGui\ImGui.lib user32.lib gdi32.lib imm32.lib ^
  /NODEFAULTLIB:LIBCMTD /NODEFAULTLIB:LIBCPMTD
@@ -31,7 +31,7 @@ cl /nologo /std:c++17 /EHsc /MDd /utf-8 /wd4828 /wd4005 /DRF_PLATFORM_WINDOWS /D
  RedflagForge\src\NpcAuthoringPanel.cpp RedflagForge\src\NpcAuthoringFiles.cpp RedflagForge\src\AnimationPoseView.cpp ^
  Redflag\src\Redflag\AI\NpcDefinition.cpp Redflag\src\Redflag\AI\DecisionClient.cpp Redflag\src\Redflag\AI\LocalService.cpp ^
  Redflag\src\Redflag\Animation\AnimationController.cpp Redflag\src\Redflag\Animation\Montage.cpp ^
- bin-int\Tests\Behavior\BehaviorTree.obj bin-int\Tests\Behavior\BehaviorTasks.obj bin-int\Tests\Behavior\BehaviorTreePanel.obj bin-int\Tests\Behavior\WindowsFileSystem.obj ^
+ bin-int\Tests\Behavior\BehaviorTree.obj bin-int\Tests\Behavior\BehaviorTasks.obj bin-int\Tests\Behavior\BehaviorTreePanel.obj bin-int\Tests\Behavior\WindowsFileSystem.obj bin-int\Tests\Behavior\PlaytestAsset.obj ^
  /Fo:bin-int\Tests\Behavior\ /Fe:bin-int\Tests\Behavior\NpcAuthoringPanelTests.exe ^
  /link bin\Debug-windows-x86_64\Redflag\Redflag.lib Redflag\vendor\yaml-cpp\bin\Debug-windows-x86_64\yaml-cpp\yaml-cpp.lib ^
  Redflag\vendor\imgui\bin\Debug-windows-x86_64\ImGui\ImGui.lib user32.lib gdi32.lib imm32.lib ^
