@@ -24,6 +24,40 @@
 
 在这张图里，蓝绿色物体是操作员，橙色物体是阀门。左图采于修改前第 2677 至 2682 帧，按 W 后操作员仍留在原地。右图采于修改后第 2520 至 2526 帧，操作员已走到阀门前，左上方提示阀门已打开。两局各自的帧号和经过时间都能在图上找到。原始会话包含按键回执、每帧的位置和从游戏窗口取得的图片。[两局原始记录](../output/validation/harness-valve)
 
+## 单局操作回看
+
+　　在「窗口 → 创作审查」选 “Valve · 操作回看”。操作员已经站在阀门前，模型又按了两次 W。两次按键期间，角色都留在原地。接着模型改按 E，操作员仍然没动，但游戏发出了 `valve_open`。如果只比较按键前后的位置，这三个动作看上去完全一样。[开阀记录与实拍](../output/validation/ai-probe-valve)
+
+　　模型决定下一步以前，`explore_playtest` 会读游戏已经接收的按键。每次按住一个键，工具就从按键前一帧开始，一直看到松开的那一帧。即使角色最后退回了起点，途中走出去的距离也会留下来。捡到物品时背包数量有变化，或者游戏报告本人的交互事件，这些都能说明操作期间发生了什么。
+
+　　如果同一人连续两次用同一种方式按同一个键，位置、记录的其他属性都没有变化，也没有相关事件，下一次就让模型从配置里的其他按键中挑一个。如果没有其他键，这轮到此结束。换过一次就能再试原键。两次是给试玩选下一步用的经验值。只凭这段记录还不能断定游戏出了错，例如打开帮助页时，人物也可能完全不动。
+
+　　不必预先写 `checks`。其他 Agent 通过 `control_playtest` 发出的按键同样能触发这个判断。主动选下一步由 `explore_playtest` 负责，`evaluate_playtest` 只读记录。找到的片段放在 `current.probes` 中。每组的 `attempts` 保存两次操作，`alternative` 是紧接着的换键结果。读 `from` 时要往后数一帧才是实际按下的时刻，`peak_m` 表示期间离起点最远有多少米。遇到人工接管、同时按多个键、角色消失、记录断帧或期间已有反应，就停止把这些操作放在一起比较。
+
+　　结束一局后，调用 `publish_creation_review`。把下面的局号和文件名换成你的记录，`case` 取一个新名字。即使还没提出任何资产修改，也能把这一局交给开发者复查。
+
+```json
+{
+  "case": "valve-input-review",
+  "description": {
+    "playtest": {
+      "session": "20261214T052446Z-096191eb97",
+      "profile": "probe.json"
+    }
+  }
+}
+```
+
+　　「改动与复测」列出最早的三段。「图片」给出第一段附近的实拍，标签注明拍摄时游戏实际经过的帧。截图与按键未必落在同一帧。「文字回执」保留全部片段，`model_choices` 中的输入编号可以和 `probes` 里的 `input` 对上。原始逐帧记录、游戏事件和模型看到的内容仍在项目的 `captures/playtests/<局号>/` 里。请用本局的配置文件发布，重命名按键后重新评测会按新配置解释输入。
+
+![Forge 显示模型在连续两次交互后尝试前进，角色走出了 1.28 米](../output/validation/ai-probe-station/steps.png)
+
+　　这次在维修站做了两局对照。测试客户端先两次按住 E，每次约 1.5 秒。模型看到第二次松键后的实拍，在前进、左移和右移中选了前进。第一局 W 已经送到游戏，角色却一步没走。第 11 帧的 `script_asset_error` 显示，输入目录通过链接指到了项目外。脚本不能从那里读取 `input/station.input.json`。把同一份文件放进副本自己的资源目录后，第二局按 W 期间角色最远走出 1.28 米，游戏还记录了脚步。两局的场景、程序和输入文件内容相同。[输入文件未能读取](../output/validation/ai-probe-input) · [正确载入后的对照](../output/validation/ai-probe-station)
+
+　　看到 `asset_errors` 时先查对应帧和文件。脚本可能允许某项配置缺省，所以评测保留原本的验收结果。自动调参会暂停，等开发者核对完文件再复测。这项记录覆盖 C# 协程已经接收的文本读取错误，尚未覆盖模型、贴图和音频的全部加载途径。
+
+　　实现见 [按键期间的观察](../scripts/redflag_mcp/playtest_exploration.py)、[模型选择](../scripts/redflag_mcp/playtest_agent.py) 和 [Forge 回看](../scripts/redflag_mcp/playtest_review.py)。选下一步时参考了 [Go-Explore 论文摘要](https://arxiv.org/abs/1901.10995) 和 [作者的 StochasticArchive](https://github.com/uber-research/go-explore/blob/master/policy_based/goexplore_py/archives.py) 中区分尝试次数与目标达成情况的做法。Redflag 只记当前操作和前一次尝试，不保存可恢复的游戏快照，也没有训练强化学习模型。
+
 ## 检查资产修改
 
 要查维修站玩家的碰撞尺寸，在 Forge 的层级选「玩家」，展开属性中的「3D 胶囊碰撞体」。将鼠标停在半径上可看它的单位、用途和允许范围。展开「取值记录」可看当初定为 0.35 米的依据。若改过半径，输入框显示新的尺寸，记录仍保留当时的决定。AI 可用 `inspect_scene_fields` 按实体编号 1101 查询同一份说明，拿到磁盘里保存的值，再为本次提案另写理由。预览不会写文件。[属性面板实拍与重开数据](../output/validation/forge-reflection/README.md)

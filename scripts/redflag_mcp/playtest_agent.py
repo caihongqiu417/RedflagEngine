@@ -8,6 +8,7 @@ from urllib.request import Request, urlopen
 from urllib.error import URLError
 
 from playtest import append_event, await_receipt, current, frames, issue, read_json, writer_lock
+from playtest_exploration import Exploration
 from playtest_metrics import load_profile
 
 
@@ -65,6 +66,22 @@ def explore(project: Path, folder: Path, profile: str, rounds: int, endpoint="ht
         return play_rounds(project, folder, profile, rounds, endpoint, see, generation)
 
 
+def input_frame(folder, command, active):
+    # 游戏在帧开始时确认按键，更新完角色才写这一帧。回执中的帧号可能还没出现在记录里。
+    receipt = await_receipt(folder, command["id"])
+    if not receipt["ok"]:
+        raise RuntimeError(receipt["reason"])
+
+    deadline = time.monotonic() + 12
+    while True:
+        frame = current(folder)["frame"]
+        if frame["seq"] >= receipt["seq"] or not active():
+            return frame
+        if time.monotonic() > deadline:
+            raise TimeoutError(f"已收到按键回执，但还没有第 {receipt['seq']} 帧。")
+        time.sleep(.01)
+
+
 def available_actions(controls, recent, events):
     offered = dict(controls["actions"])
     if not recent or len(offered) < 2:
@@ -80,8 +97,7 @@ def available_actions(controls, recent, events):
     until = rule.get("until_event") if isinstance(rule, dict) else None
     arrived = until and any(e["kind"] == until and str(e["entity"]) == str(controls["actor"])
                             and last["from"] < e["seq"] <= last["to"] for e in events)
-    stuck = len(recent) >= 2 and all(s["choice"] == move and s["distance_m"] == 0 for s in recent[-2:])
-    if arrived or stuck:
+    if arrived:
         del offered[move]
     return offered
 
@@ -107,6 +123,7 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
                 (not status.exists() or read_json(status)["state"] not in ("exited","ended","stopped","crashed")))
 
     steps = []
+    exploration = Exploration(controls)
     offset = 0
     history = []
     last_action = last_rows(folder/"decisions.jsonl",1)
@@ -120,6 +137,9 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
             batch = frames(folder,offset,600)
             offset = batch["offset"]
             for item in batch["frames"]:
+                if actions:
+                    target = next((a for a in item["actors"] if str(a["id"]) == actor), None)
+                    exploration.observe(item, target)
                 # 每 60 帧写一次的耗时会挤掉“已经到达”等提示。评测仍读取完整帧记录。
                 history.extend(dict(event, seq=item["seq"]) for event in item["events"]
                                if event["kind"] != "frame_cost")
@@ -144,10 +164,22 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         nearby = sorted((a for a in frame["actors"] if a.get("position") and str(a["id"]) != actor),
                         key=lambda a: math.dist(a["position"],character["position"]))[:12] if character.get("position") else []
         nearby = [dict(a,distance_m=round(math.dist(a["position"],character["position"]),2)) for a in nearby]
-        recent = last_rows(folder/"decisions.jsonl",4)
+        recent = [step for step in last_rows(folder/"decisions.jsonl",4)
+                  if step.get("generation") == generation and step.get("actor") == actor]
         facts = {"角色":character, "周围":nearby, "最近事件":history,
                  "最近操作":recent,"开发者意见":last_rows(folder/"feedback.jsonl",3)}
         offered = available_actions(controls, recent, history)
+        # 只换一次操作。换键后即使角色仍在原地，也允许模型重新选择原来的键。
+        probe = exploration.pending
+        if probe:
+            # 前两次按键也可能来自外部客户端，decisions.jsonl 里没有它们的结束帧。
+            after_seq = max(after_seq, probe["attempts"][-1]["to"])
+            key = probe["attempts"][0]["key"]
+            alternatives = {name: a for name, a in offered.items() if a["key"] != key}
+            if not alternatives:
+                break
+            offered = alternatives
+            facts["换个操作"] = f"连续两次按 {key}，角色位置和记录的属性都没变，也没有收到相关事件。请结合当前目标换个键试一次。"
         play_request = folder/"play-goal.json"
         goal = read_json(play_request)["text"] if play_request.exists() else start["session"]["intent"]
         latest = history[-1]["text"].rstrip("。") if history else "尚无事件"
@@ -176,6 +208,9 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         # 等模型回答的几秒内，角色可能已经做完了这件事。
         if not choice or not active() or reached_goal():
             break
+        if probe is not exploration.pending:
+            # 模型思考期间如果已经有了反应，按新情况重新选。
+            continue
         if choice not in offered:
             raise ValueError(f"这一步没有提供操作 {choice}。")
         append_event(folder/"model-inputs.jsonl",{"seq":frame["seq"],"prompt":ask["prompt"],"observations":ask["observations"],
@@ -184,11 +219,8 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         start_frame = current(folder)["frame"]
         pressed = issue(folder,generation,"hold",key=action["key"],lease_ms=int(1000 * action["seconds"]) + 2000)
         try:
-            accepted = await_receipt(folder,pressed["id"])
-            if not accepted["ok"]:
-                raise RuntimeError(accepted["reason"])
             # 按游戏时钟推进。同样的 W 在低帧率下可能只经过两帧，实际距离由角色状态给出。
-            clock = current(folder)["frame"]["seconds"]
+            clock = input_frame(folder, pressed, active)["seconds"]
             deadline = time.monotonic() + action["seconds"] + 12.
             while active() and current(folder)["frame"]["seconds"] - clock < action["seconds"]:
                 if time.monotonic() > deadline:
@@ -197,12 +229,15 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         finally:
             if active():
                 released = issue(folder,generation,"release",key=action["key"])
-                await_receipt(folder,released["id"])
-        after = current(folder)["frame"]
+                after = input_frame(folder, released, active)
+            else:
+                after = current(folder)["frame"]
         a,b = position(start_frame,actor), position(after,actor)
         step = {"choice":choice, "from":start_frame["seq"], "to":after["seq"], "image_seq":photo, "actor":actor,
+                "generation":generation,
                 "before":a, "after":b, "distance_m":math.dist(a,b) if a and b else None, "input":pressed["id"]}
         append_event(folder/"decisions.jsonl",step)
         steps.append(step)
         after_seq = after["seq"]
-    return {"steps":steps, "control":read_json(folder/"handoff.json")}
+    reached_goal()
+    return {"steps":steps, "control":read_json(folder/"handoff.json"), "probes":exploration.probes}

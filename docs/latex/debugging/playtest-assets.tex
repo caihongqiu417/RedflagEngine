@@ -106,3 +106,28 @@ RecordPlaytestAsset(path, source);
 独立维修间还要一起恢复场景和界面。测试副本原来把速度设成了零，提示字号是 12。恢复后按前进键，操作员确实没有移动。重新调到每秒 2 米和 26 像素后，操作员走到阀门前并打开了它。两份副本最后都撤销了测试修改，文件内容与测试前加上那行备注的原文逐字节相同。
 
 \note{保存与确认见 \path{scripts/redflag_mcp/asset_changes.py} 的 \code{apply} 和 \code{confirm\_trial}。进程中断测试为 \path{tests/check_iteration_interrupt.py}，两份实机记录在 \path{output/validation/ai-trial-recovery/}。测试覆盖进程退出，未模拟机器断电。}
+
+\clearpage
+\section{重复按键与角色反应}
+
+操作员走到了阀门前。再按两次 W，他仍在原地。改按 E，他也没走动，画面左上角却出现了“阀门已打开”。在这三次操作中，只有最后一次产生了开阀事件。假如评测只看松开按键时的坐标，就会把开阀也算成一次失败。
+
+现在从按键前一帧开始，逐帧看角色离起点最远有多远。即使角色走出去又退回来，中间那段路也留在记录里。工具还会检查背包、生命值等属性和游戏发来的事件。连续两次按同一个键都看不到变化时，模型从其他按键里另选一个试一次。这里的两次是试玩策略，开发者仍可结合画面判断当时是否应该有反应。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[trim=71bp 293bp 319bp 65bp,clip,width=.85\linewidth]{../../../output/validation/ai-probe-station/steps.png}
+  \caption{Forge 实拍。测试客户端连续两次按住 E，模型接着选了 W。画面中的 1.28 米是玩家这次按 W 期间离起点最远的距离。}
+\end{figure}
+
+\subsection{没有读到的输入配置}
+
+第一次试维修站时，模型也选了 W，角色却没有移动。第 11 帧的记录说明，脚本读取输入配置失败。那份文件在资源管理器里明明能打开，原来副本中的输入文件夹是个目录链接，最终指向了项目之外。引擎只允许脚本从本项目的资源目录读取文件。把同样的文件复制进去，保持行走速度不变，才有了上图的结果。
+
+文件读取失败时，脚本可能继续使用默认值。此时先暂停自动调参，让开发者能从报告中的帧号和文件名找到原来的错误。这里记录的是脚本通过协程取到的文本读取结果。脚本若在等待中被销毁，这次读取就不会记为它用过的资产。
+
+\subsection{松键回执与帧记录}
+
+复测时还有一局看起来像是漏记了按键。游戏已经在第 443 帧确认松开 W，逐帧文件却只写到第 442 帧。游戏在一帧开始时处理输入，等场景更新完才把角色的位置写到文件里。原来工具收到回执便立即读位置，恰好读到了上一帧。现在先看回执上的帧号，等文件写到这一帧再读取。人工接管后就停止等待。
+
+\note{脚本读取见 \path{Redflag/src/Redflag/Scripting/CoroutineBindings.cpp} 的 \code{ReadFile} 和 \code{Poll}。按键与帧号的核对见 \path{scripts/redflag_mcp/playtest_agent.py} 的 \code{input\_frame}。三局 Release 记录见 \path{output/validation/ai-probe-*/}。这些试玩均未设验收阈值。}

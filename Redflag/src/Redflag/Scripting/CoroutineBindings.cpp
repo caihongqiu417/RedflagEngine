@@ -4,6 +4,7 @@
 #include "Redflag/Assets/AssetUpdate.h"
 #include "Redflag/Core/Application.h"
 #include "Redflag/Debug/PlaytestAsset.h"
+#include "Redflag/Debug/PlaytestSession.h"
 #include <filesystem>
 #include <fstream>
 #include <mono/metadata/appdomain.h>
@@ -34,7 +35,9 @@ namespace Redflag
             std::error_code error;
             const fs::path path = fs::weakly_canonical(assets / fs::u8path(name), error);
             const fs::path relative = path.lexically_relative(assets);
-            if (error || relative.empty() || *relative.begin() == ".." || !fs::is_regular_file(path, error))
+            if (!error && !relative.empty() && *relative.begin() == "..")
+                return {{}, "Asset resolves outside assets: " + name};
+            if (error || relative.empty() || !fs::is_regular_file(path, error))
                 return {{}, "Asset file not found in assets: " + name};
             std::ifstream input(path, std::ios::binary);
             if (!input) return {{}, "Cannot open asset: " + name};
@@ -66,7 +69,10 @@ namespace Redflag
             *text = *error ? nullptr : mono_string_new_len(domain, result->Text.data(), static_cast<unsigned>(result->Text.size()));
 
             // 脚本可能在等待时被销毁。只记录协程真正取到的原文，解析由脚本负责。
-            if (*text) RecordPlaytestAsset(result->Path, result->Text);
+            if (*text)
+                RecordPlaytestAsset(result->Path, result->Text);
+            else if (PlaytestSession* session = PlaytestSession::Active())
+                session->Event(0, "script_asset_error", result->Error);
             return true;
         }
 

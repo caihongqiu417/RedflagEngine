@@ -1,4 +1,4 @@
-"""把两局游戏实际加载的资产、操作和结果放在 Forge 里对照。"""
+"""在 Forge 回看一局中的重复操作，或对照一次资产修改前后的两局。"""
 import csv
 import hashlib
 import json
@@ -51,6 +51,8 @@ def checked_run(project, name):
 
 
 def outcome(result):
+    if result.get("asset_errors"):
+        return f"第 {result['asset_errors'][0]['seq']} 帧有脚本没能读取资产。请先核对项目文件，再调参复测。"
     if result["findings"]:
         first = result["findings"][0]
         if first["kind"] == "route_speed" and len(result["findings"]) == 1:
@@ -98,11 +100,23 @@ def save_route(run, path, route):
             table.writerow([frame["seq"], frame["seconds"], frame["game_seconds"], actor["id"], *actor["position"]])
 
 
-def add_evidence(record, stage, run, key, label, receipt):
+def save_receipt(record, stage, key, label, receipt):
     file = stage / f"{key}.json"
     file.write_text(json.dumps(receipt, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf8")
     record["evidence"].append(dict(label=f"{label} · 试玩评测", file=file.name))
 
+
+def save_picture(record, stage, run, key, label, shot):
+    source = (run / shot["file"]).resolve()
+    if not source.is_relative_to(run) or source.suffix.lower() not in (".jpg", ".jpeg", ".png"):
+        raise ValueError("请检查这局试玩的画面路径和格式。")
+    picture = stage / f"{key}{source.suffix}"
+    shutil.copyfile(source, picture)
+    record["evidence"].append(dict(label=f"{label} · 第 {shot['seq']} 至 {shot['seq_end']} 帧", file=picture.name))
+
+
+def add_evidence(record, stage, run, key, label, receipt):
+    save_receipt(record, stage, key, label, receipt)
     pictures = receipt["assessment"]["screens"]
     route = receipt["assessment"].get("route")
     if route:
@@ -115,12 +129,7 @@ def add_evidence(record, stage, run, key, label, receipt):
     if not pictures:
         return
     shot = min(pictures, key=lambda p: abs((p["seq"] + p["seq_end"]) / 2 - center)) if route else pictures[-1]
-    source = (run / shot["file"]).resolve()
-    if not source.is_relative_to(run) or source.suffix.lower() not in (".jpg", ".jpeg", ".png"):
-        raise ValueError("请检查这局试玩的画面路径和格式。")
-    picture = stage / f"{key}{source.suffix}"
-    shutil.copyfile(source, picture)
-    record["evidence"].append(dict(label=f"{label} · 第 {shot['seq']} 至 {shot['seq_end']} 帧", file=picture.name))
+    save_picture(record, stage, run, key, label, shot)
 
 
 def checked_version(run, session, name, snapshot):
@@ -225,10 +234,109 @@ def comparison_issue(before, after, edited):
             return "asset_changed"
 
 
+def checked_assessment(run, session, profile, previous=None):
+    result = assess(run, profile, previous)
+    if result["from"] is None:
+        raise ValueError(f"试玩 {run.name} 缺少逐帧记录。")
+    if session.get("last_frame") is not None and result["to"] != session["last_frame"]:
+        raise ValueError(f"试玩 {run.name} 最后一帧与结束记录不符，请检查逐帧文件是否完整。")
+    return result
+
+
+#========== 单局操作回看 ==========
+
+def describe_probe(probe, choices):
+    first, second = probe["attempts"]
+    verb = "按住" if first["op"] == "hold" else "点按"
+    source = "模型" if all(s["input"] in choices for s in probe["attempts"]) else ""
+    action = f"第 {first['from'] + 1} 至 {second['to']} 帧，{source}连续两次{verb} {first['key']}"
+    text = "角色的位置和其他已记录的属性都没变，也没收到相关事件。"
+    alternative = probe["alternative"]
+    if not alternative:
+        return dict(action=action, expect=text + "这段记录里没有换键后的对照。")
+
+    changes = []
+    if alternative["peak_m"]:
+        changes.append(f"角色最远离开起点 {alternative['peak_m']:.3g} 米")
+    if alternative["state_changed"]:
+        changes.append("角色属性有变化")
+    if alternative["events"]:
+        changes.append("游戏记录了 " + "、".join(alternative["events"]))
+    source = "模型" if alternative["input"] in choices else ""
+    text += f"第 {alternative['from'] + 1} 至 {alternative['to']} 帧，{source}改按 {alternative['key']}，"
+    return dict(action=action, expect=text + ("，".join(changes) if changes else "仍未观察到变化") + "。")
+
+
+def collect_probes(project, stage, request):
+    run, session = checked_run(project, request["session"])
+    profile = load_profile(project, request["profile"])
+    result = checked_assessment(run, session, profile)
+    if any(issue["kind"] == "timeline_break" for issue in result["findings"]):
+        raise ValueError(f"试玩 {run.name} 的帧号或时间不连续，无法核对连续操作。")
+
+    probes = result["probes"]
+    scene = Path(session["scene"])
+    subject = f"{result['actor_name'] or '实体'}（{result['actor']}）"
+    summary = f"有 {len(probes)} 段重复操作可回看。请结合画面判断角色当时能否行动。"
+    title = f"{scene.stem} · 操作回看"
+    if result.get("asset_errors"):
+        title = f"{scene.stem} · 脚本读取资产失败"
+        summary += outcome(result)
+    record = dict(title=title, intent=f"试玩 {run.name}，观察{subject}。",
+                  systems=[dict(name="角色和输入", change=summary)], steps=[], evidence=[])
+    # 外部工具和本机模型都是 agent。只有能对应到模型选择的按键，才在窗口标明由模型发起。
+    choices = {s["input"]: {"input": s["input"], "choice": s["choice"], "image_seq": s.get("image_seq")}
+               for s in rows(run / "decisions.jsonl") if s.get("input") and str(s.get("actor")) == result["actor"]}
+    record["steps"] = [describe_probe(probe, choices) for probe in probes[:3]]
+    if not probes:
+        record["steps"].append(dict(action="核对连续操作", expect="没有找到连续两次操作都未观察到变化的片段。"))
+
+    # 留下原局编号以便追查。开发者批注、语音内容和启动参数只随原始试玩保存。
+    assessment = {key: result[key] for key in ("session", "actor", "actor_name", "from", "to", "status", "verdict",
+                                               "channels", "frame_ms", "events", "probes")}
+    assessment["findings"] = [{k: v for k, v in issue.items() if k != "file"} for issue in result["findings"]]
+    pictures = result["screens"]
+    assessment["screens"] = [dict(p, file=(run / p["file"]).resolve().relative_to(run).as_posix()) for p in pictures]
+    receipt = dict(scene=(project / scene).resolve().relative_to(project.resolve()).as_posix(),
+                   scene_sha256=session["scene_sha256"], profile=Path(request["profile"]).name,
+                   model_choices=list(choices.values()), assessment=assessment)
+    process = run / "process.json"
+    if process.exists():
+        receipt["exe_sha256"] = read_json(process).get("exe_sha256")
+    save_receipt(record, stage, "session", "本局", receipt)
+
+    if not pictures:
+        record["systems"][0]["change"] += "本局没有可用的实拍画面。"
+        return record
+    if not probes:
+        save_picture(record, stage, run, "session", "本局最后一张实拍", pictures[-1])
+        return record
+
+    # 操作的起始帧记录按键前的状态。截图可能跨几帧，同一张图只展示一次。
+    probe = probes[0]
+    first, second = probe["attempts"]
+    end = (probe["alternative"] or second)["to"]
+    shown = set()
+    for key, target in (("start", first["from"] + 1), ("end", end)):
+        shot = min(pictures, key=lambda p: (max(0, p["seq"] - target, target - p["seq_end"]),
+                                            abs(p["seq"] + p["seq_end"] - 2 * target)))
+        if shot["file"] not in shown:
+            save_picture(record, stage, run, key, f"离第 {target} 帧最近的实拍", shot)
+            shown.add(shot["file"])
+    return record
+
+
+#========== 回看发布与两局对照 ==========
+
 def collect(project, stage, request):
-    keys = ("change", "baseline", "session", "profile")
+    keys = {"session", "profile"}
     if not isinstance(request, dict) or any(not isinstance(request.get(k), str) or not request[k] for k in keys):
-        raise ValueError("请提供 change、baseline、session 和 profile。")
+        raise ValueError("请提供 session 和 profile。")
+    if set(request) == keys:
+        return collect_probes(project, stage, request)
+    if set(request) - keys - {"change", "baseline", "attempt"} or any(
+            not isinstance(request.get(k), str) or not request[k] for k in ("change", "baseline")):
+        raise ValueError("两局对照请同时提供 change、baseline、session 和 profile。")
     if request["baseline"] == request["session"]:
         raise ValueError("请选择两次不同的试玩。")
 
@@ -247,12 +355,8 @@ def collect(project, stage, request):
     previous = None
     original = None
     for (run, session), key, label in zip(runs, ("baseline", "session"), ("修改前", "修改后")):
-        result = assess(run, profile, previous)
+        result = checked_assessment(run, session, profile, previous)
         previous = result
-        if result["from"] is None:
-            raise ValueError(f"试玩 {run.name} 缺少逐帧记录。")
-        if session.get("last_frame") is not None and result["to"] != session["last_frame"]:
-            raise ValueError(f"试玩 {run.name} 最后一帧与结束记录不符，请检查逐帧文件是否完整。")
         record["steps"].append(dict(action=f"{label} · {run.name}", expect=describe_result(result, profile)))
 
         receipt = dict(change=change["id"], operations=change["operations"], scene=scene, scene_sha256=session["scene_sha256"],
@@ -268,6 +372,8 @@ def collect(project, stage, request):
 
     if "attempt" in request:
         result_text = "通过检查" if result["verdict"] == "met_checks" else "未通过检查"
+        if result.get("asset_errors"):
+            result_text = "脚本读取资产失败，需补测"
         if receipt["comparison_issue"]:
             result_text = "其他文件有变化，需补测"
         record["title"] = f"{Path(scene).stem} · 第 {request['attempt']} 次 · {result_text}"

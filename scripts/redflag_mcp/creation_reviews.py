@@ -78,7 +78,7 @@ def publish(project, case, record):
     if isinstance(record, dict) and set(record) == {"playtest"}:
         from playtest_review import collect
 
-        # 两局的回执和画面一起就绪后，Forge 才能发现这个案例。
+        # 回执和画面一起就绪后，Forge 才能发现这个案例。
         folder.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=folder.parent) as work:
             stage = Path(work) / "review"

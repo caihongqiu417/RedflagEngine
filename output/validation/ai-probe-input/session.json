@@ -1,0 +1,251 @@
+{
+  "scene": "assets/scenes/Watt-Station.redflag",
+  "scene_sha256": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+  "profile": "probe.json",
+  "model_choices": [
+    {
+      "input": 5,
+      "choice": "forward",
+      "image_seq": 96
+    }
+  ],
+  "assessment": {
+    "session": "20261214T052905Z-0081f9d285",
+    "actor": "1101",
+    "actor_name": "玩家",
+    "from": 1,
+    "to": 470,
+    "status": "stopped",
+    "verdict": "observed",
+    "channels": {
+      "state": 470,
+      "input": 6,
+      "event": 22,
+      "image": 18,
+      "audio": 0,
+      "performance": 470
+    },
+    "frame_ms": {
+      "p50": 55.4375983774662,
+      "p95": 65.60780107975006,
+      "p99": 80.81500232219696
+    },
+    "events": {
+      "play": 1,
+      "sentinel": 1,
+      "动作": 2,
+      "队伍约定": 1,
+      "选择": 1,
+      "companion": 3,
+      "watt_tactic": 1,
+      "companion_stance": 1,
+      "script_asset_error": 1,
+      "watt_callout": 1,
+      "说": 1,
+      "watt_arrive": 1,
+      "frame_cost": 7
+    },
+    "probes": [
+      {
+        "attempts": [
+          {
+            "key": "E",
+            "choice": "interact",
+            "op": "hold",
+            "input": 1,
+            "from": 18,
+            "generation": 1,
+            "before": [
+              -6.9000001,
+              -0.0250000004,
+              1.39999998
+            ],
+            "peak_m": 0.0,
+            "state_changed": false,
+            "events": [],
+            "to": 47,
+            "after": [
+              -6.9000001,
+              -0.0250000004,
+              1.39999998
+            ]
+          },
+          {
+            "key": "E",
+            "choice": "interact",
+            "op": "hold",
+            "input": 3,
+            "from": 51,
+            "generation": 1,
+            "before": [
+              -6.9000001,
+              -0.0250000004,
+              1.39999998
+            ],
+            "peak_m": 0.0,
+            "state_changed": false,
+            "events": [],
+            "to": 81,
+            "after": [
+              -6.9000001,
+              -0.0250000004,
+              1.39999998
+            ]
+          }
+        ],
+        "alternative": {
+          "key": "W",
+          "choice": "forward",
+          "op": "hold",
+          "input": 5,
+          "from": 439,
+          "generation": 1,
+          "before": [
+            -6.9000001,
+            -0.0250000004,
+            1.39999998
+          ],
+          "peak_m": 0.0,
+          "state_changed": false,
+          "events": [],
+          "to": 453,
+          "after": [
+            -6.9000001,
+            -0.0250000004,
+            1.39999998
+          ]
+        }
+      }
+    ],
+    "findings": [],
+    "screens": [
+      {
+        "seq": 1,
+        "seq_end": 2,
+        "file": "images/000000001.jpg",
+        "mean_luma": 1.0,
+        "change": null
+      },
+      {
+        "seq": 6,
+        "seq_end": 8,
+        "file": "images/000000006.jpg",
+        "mean_luma": 0.3798,
+        "change": 0.6202
+      },
+      {
+        "seq": 36,
+        "seq_end": 38,
+        "file": "images/000000036.jpg",
+        "mean_luma": 0.3793,
+        "change": 0.0082
+      },
+      {
+        "seq": 67,
+        "seq_end": 68,
+        "file": "images/000000067.jpg",
+        "mean_luma": 0.3794,
+        "change": 0.0049
+      },
+      {
+        "seq": 96,
+        "seq_end": 98,
+        "file": "images/000000096.jpg",
+        "mean_luma": 0.3792,
+        "change": 0.0042
+      },
+      {
+        "seq": 125,
+        "seq_end": 126,
+        "file": "images/000000125.jpg",
+        "mean_luma": 0.3794,
+        "change": 0.0057
+      },
+      {
+        "seq": 152,
+        "seq_end": 154,
+        "file": "images/000000152.jpg",
+        "mean_luma": 0.3786,
+        "change": 0.0039
+      },
+      {
+        "seq": 180,
+        "seq_end": 182,
+        "file": "images/000000180.jpg",
+        "mean_luma": 0.3791,
+        "change": 0.0075
+      },
+      {
+        "seq": 209,
+        "seq_end": 210,
+        "file": "images/000000209.jpg",
+        "mean_luma": 0.3776,
+        "change": 0.008
+      },
+      {
+        "seq": 238,
+        "seq_end": 239,
+        "file": "images/000000238.jpg",
+        "mean_luma": 0.3787,
+        "change": 0.009
+      },
+      {
+        "seq": 267,
+        "seq_end": 268,
+        "file": "images/000000267.jpg",
+        "mean_luma": 0.3796,
+        "change": 0.0038
+      },
+      {
+        "seq": 296,
+        "seq_end": 297,
+        "file": "images/000000296.jpg",
+        "mean_luma": 0.379,
+        "change": 0.0042
+      },
+      {
+        "seq": 325,
+        "seq_end": 326,
+        "file": "images/000000325.jpg",
+        "mean_luma": 0.3797,
+        "change": 0.005
+      },
+      {
+        "seq": 354,
+        "seq_end": 356,
+        "file": "images/000000354.jpg",
+        "mean_luma": 0.3788,
+        "change": 0.0041
+      },
+      {
+        "seq": 379,
+        "seq_end": 380,
+        "file": "images/000000379.jpg",
+        "mean_luma": 0.3789,
+        "change": 0.0042
+      },
+      {
+        "seq": 405,
+        "seq_end": 406,
+        "file": "images/000000405.jpg",
+        "mean_luma": 0.3784,
+        "change": 0.0085
+      },
+      {
+        "seq": 431,
+        "seq_end": 432,
+        "file": "images/000000431.jpg",
+        "mean_luma": 0.3783,
+        "change": 0.008
+      },
+      {
+        "seq": 460,
+        "seq_end": 461,
+        "file": "images/000000460.jpg",
+        "mean_luma": 0.3799,
+        "change": 0.0082
+      }
+    ]
+  },
+  "exe_sha256": "4f8b902c0d83db0b56e85b1d9c6e6a75bae8d46af6bf232fdf30c7f95ab516dc"
+}

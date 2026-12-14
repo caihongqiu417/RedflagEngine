@@ -6,6 +6,7 @@ import math
 from PIL import Image, ImageChops, ImageStat
 
 from playtest import read_json
+from playtest_exploration import Exploration
 from playtest_route import Route, coordinates
 from playtest_speech import check_speech, record_audio, speech_actor
 
@@ -96,15 +97,6 @@ def assess_transition(measured, value):
     return {"verdict": "findings" if issues else "met_checks", "findings": issues}
 
 
-def movement_keys(profile):
-    # 外部客户端只传按键。同一个键对应几个动作时，只有规划器自己的动作记录能分辨它选了哪一个。
-    choices = {}
-    for name, action in profile.get("actions", {}).items():
-        key = action["key"]
-        choices[key] = name if key not in choices else None
-    return {key: name for key, name in choices.items() if name in profile.get("checks", {}).get("movement", {})}
-
-
 def direct_movements(inputs, keys, decisions):
     planned = {step.get("input") for step in decisions}
     held = {}
@@ -133,7 +125,8 @@ def assess(folder, profile, baseline=None):
     timings, events, inputs, issues = [], [], [], []
     first = last = prev_time = previous = None
     decisions = list(rows(folder / "decisions.jsonl"))
-    keys = movement_keys(profile)
+    exploration = Exploration(profile)
+    keys = {key: name for key, name in exploration.keys.items() if name in rules.get("movement", {})}
     endpoints = {step[key] for step in decisions for key in ("from","to")}
     positions = {}
     observed = 0
@@ -167,6 +160,7 @@ def assess(folder, profile, baseline=None):
             positions[before] = previous
 
         target = next((a for a in frame["actors"] if str(a["id"]) == actor), None)
+        exploration.observe(frame, target)
         if target and not actor_name:
             actor_name = target.get("name", "")
         pos = target.get("position") if target else None
@@ -288,8 +282,12 @@ def assess(folder, profile, baseline=None):
             "audio_events":dict(Counter(r["event"] for r in speech)),
             "screens":pictures,"speech":list(clips.values()),
             "travel_m":travelled,"measured_moves_m":measured,"rejected_inputs":rejected,
-            "redundant_inputs":redundant,
+            "redundant_inputs":redundant, "probes":exploration.probes,
             "feedback":list(rows(folder/"feedback.jsonl")),"findings":issues}
+    # 可选文件缺失时游戏仍可运行。保留脚本收到的错误，调参前先核对测试项目。
+    if result["events"].get("script_asset_error"):
+        result["asset_errors"] = [{"seq": e["seq"], "message": e["text"]}
+                                  for e in events if e["kind"] == "script_asset_error"]
     if "speech" in rules:
         result["speech_lines"] = lines
     if route:

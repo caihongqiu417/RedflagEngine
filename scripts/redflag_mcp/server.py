@@ -148,7 +148,7 @@ def comment_playtest(session: str, seq: int, text: str, entity: str = "") -> dic
 
 @app.tool()
 def explore_playtest(session: str, profile: str, rounds: int = 4, use_images: bool = True) -> dict[str, object]:
-    """用本机模型试玩几步。每步都观察新画面、角色状态和上次位移，交给人操作后立即结束。"""
+    """用本机模型试玩。连续两次按同一键都没观察到角色变化时，换个键试一次。probes 保留当时的轨迹摘要和事件。"""
     return playtest_agent.explore(FORGE,playtest.run_folder(FORGE,session),profile,rounds,see=use_images)
 
 
@@ -163,7 +163,8 @@ def read_job_timeline(session: str, seq: int, baseline: str = "", baseline_seq: 
 
 @app.tool(annotations=READ_ONLY)
 def evaluate_playtest(session: str, profile: str, baseline: str = "") -> dict[str, object]:
-    """核对位移、事件和帧耗时。checks.route 按轨迹测速，传 baseline 可看速度变化。checks.speech 核对指定角色的录音与播放进度。"""
+    """核对位移、事件和帧耗时。checks.route 按轨迹测速，传 baseline 可看速度变化。checks.speech 核对指定角色的录音与播放进度。
+    probes 标出重复按键与换键后的反应，供人复查。遇到 asset_errors 先查脚本读取的文件，再做自动调参。"""
     checks = playtest_metrics.load_profile(FORGE,profile)
     result = {}
     if baseline:
@@ -175,7 +176,11 @@ def evaluate_playtest(session: str, profile: str, baseline: str = "") -> dict[st
 @app.tool()
 def revise_playtest(session: str, profile: str, intent: str) -> dict[str, object]:
     """把试玩结果和作者意见交给模型，返回可以在 Forge 审查的资产修改。"""
-    return playtest_workflow.propose_revision(FORGE,playtest.run_folder(FORGE,session),profile,intent,"http://127.0.0.1:8716")
+    try:
+        folder = playtest.run_folder(FORGE, session)
+        return playtest_workflow.propose_revision(FORGE, folder, profile, intent, "http://127.0.0.1:8716")
+    except ValueError as error:
+        raise ToolError(str(error)) from error
 
 
 @app.tool()
@@ -415,7 +420,8 @@ def get_creation_review(case: str) -> dict[str, object]:
 
 @app.tool()
 def publish_creation_review(case: str, description: dict[str, object]) -> dict[str, object]:
-    """将文件整理成 Forge 创作审查记录。比较场景、游戏界面、角色配置或行为树的修改时，description 传
+    """发布到 Forge。单局回看重复按键与换键结果时，description 传 {"playtest":{"session":"局号","profile":"配置文件名"}}。
+    比较场景、游戏界面、角色配置或行为树的修改时，description 传
     {"playtest":{"change":"修改编号","baseline":"原局","session":"复测局","profile":"配置文件名"}}。
     也可以在案例目录准备好证据并传入 title、intent、systems、steps 和 evidence。"""
     try:

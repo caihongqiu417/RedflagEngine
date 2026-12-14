@@ -21,6 +21,8 @@ def still_in_control(folder):
 
 
 def stop_reason(result):
+    if result.get("asset_errors"):
+        return "script_asset_error"
     if "route" in result and not result["route"]:
         return "route_not_measured"
     if result["rejected_inputs"]:
@@ -49,6 +51,9 @@ def propose_revision(project, folder, profile_name, instruction, endpoint, *, tr
     profile = load_profile(project,profile_name)
     evidence = assess(folder,profile)
     reason = stop_reason(evidence)
+    if reason == "script_asset_error":
+        error = evidence["asset_errors"][0]
+        raise ValueError(f"第 {error['seq']} 帧读取资产失败（script_asset_error）。请检查文件后复测。{error['message']}")
     if reason:
         raise ValueError(f"请先核对试玩记录并补测（{reason}）。")
     fields = editable_fields(project,profile)

@@ -1,0 +1,357 @@
+{
+  "scene": "assets/scenes/Valve.redflag",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "profile": "probe.json",
+  "model_choices": [
+    {
+      "input": 1,
+      "choice": "walk",
+      "image_seq": 36
+    },
+    {
+      "input": 3,
+      "choice": "walk",
+      "image_seq": 3018
+    },
+    {
+      "input": 5,
+      "choice": "walk",
+      "image_seq": 5944
+    },
+    {
+      "input": 7,
+      "choice": "open",
+      "image_seq": 8918
+    }
+  ],
+  "assessment": {
+    "session": "20261214T052446Z-096191eb97",
+    "actor": "102",
+    "actor_name": "操作员",
+    "from": 1,
+    "to": 11580,
+    "status": "stopped",
+    "verdict": "observed",
+    "channels": {
+      "state": 11580,
+      "input": 8,
+      "event": 196,
+      "image": 32,
+      "audio": 0,
+      "performance": 11580
+    },
+    "frame_ms": {
+      "p50": 4.1740997694432735,
+      "p95": 6.608299911022186,
+      "p99": 10.161000303924084
+    },
+    "events": {
+      "play": 1,
+      "frame_cost": 193,
+      "at_panel": 1,
+      "valve_open": 1
+    },
+    "probes": [
+      {
+        "attempts": [
+          {
+            "key": "W",
+            "choice": "walk",
+            "op": "hold",
+            "input": 3,
+            "from": 5314,
+            "generation": 1,
+            "before": [
+              1.25,
+              0.449999988,
+              0
+            ],
+            "peak_m": 0.0,
+            "state_changed": false,
+            "events": [],
+            "to": 5569,
+            "after": [
+              1.25,
+              0.449999988,
+              0
+            ]
+          },
+          {
+            "key": "W",
+            "choice": "walk",
+            "op": "hold",
+            "input": 5,
+            "from": 8291,
+            "generation": 1,
+            "before": [
+              1.25,
+              0.449999988,
+              0
+            ],
+            "peak_m": 0.0,
+            "state_changed": false,
+            "events": [],
+            "to": 8545,
+            "after": [
+              1.25,
+              0.449999988,
+              0
+            ]
+          }
+        ],
+        "alternative": {
+          "key": "E",
+          "choice": "open",
+          "op": "hold",
+          "input": 7,
+          "from": 11309,
+          "generation": 1,
+          "before": [
+            1.25,
+            0.449999988,
+            0
+          ],
+          "peak_m": 0.0,
+          "state_changed": false,
+          "events": [
+            "valve_open"
+          ],
+          "to": 11367,
+          "after": [
+            1.25,
+            0.449999988,
+            0
+          ]
+        }
+      }
+    ],
+    "findings": [],
+    "screens": [
+      {
+        "seq": 36,
+        "seq_end": 43,
+        "file": "images/000000036.jpg",
+        "mean_luma": 0.1844,
+        "change": null
+      },
+      {
+        "seq": 410,
+        "seq_end": 418,
+        "file": "images/000000410.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 774,
+        "seq_end": 781,
+        "file": "images/000000774.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 1154,
+        "seq_end": 1160,
+        "file": "images/000001154.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 1525,
+        "seq_end": 1534,
+        "file": "images/000001525.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 1904,
+        "seq_end": 1911,
+        "file": "images/000001904.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 2265,
+        "seq_end": 2274,
+        "file": "images/000002265.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 2644,
+        "seq_end": 2651,
+        "file": "images/000002644.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0069
+      },
+      {
+        "seq": 3018,
+        "seq_end": 3025,
+        "file": "images/000003018.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0001
+      },
+      {
+        "seq": 3383,
+        "seq_end": 3390,
+        "file": "images/000003383.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 3734,
+        "seq_end": 3742,
+        "file": "images/000003734.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 4090,
+        "seq_end": 4097,
+        "file": "images/000004090.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 4462,
+        "seq_end": 4470,
+        "file": "images/000004462.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 4821,
+        "seq_end": 4828,
+        "file": "images/000004821.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 5189,
+        "seq_end": 5198,
+        "file": "images/000005189.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 5566,
+        "seq_end": 5574,
+        "file": "images/000005566.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 5944,
+        "seq_end": 5950,
+        "file": "images/000005944.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 6309,
+        "seq_end": 6317,
+        "file": "images/000006309.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 6684,
+        "seq_end": 6693,
+        "file": "images/000006684.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 7063,
+        "seq_end": 7072,
+        "file": "images/000007063.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 7440,
+        "seq_end": 7450,
+        "file": "images/000007440.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 7803,
+        "seq_end": 7809,
+        "file": "images/000007803.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 8169,
+        "seq_end": 8179,
+        "file": "images/000008169.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 8547,
+        "seq_end": 8556,
+        "file": "images/000008547.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 8918,
+        "seq_end": 8926,
+        "file": "images/000008918.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 9295,
+        "seq_end": 9302,
+        "file": "images/000009295.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 9661,
+        "seq_end": 9670,
+        "file": "images/000009661.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 10022,
+        "seq_end": 10028,
+        "file": "images/000010022.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 10393,
+        "seq_end": 10401,
+        "file": "images/000010393.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 10771,
+        "seq_end": 10779,
+        "file": "images/000010771.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 11140,
+        "seq_end": 11149,
+        "file": "images/000011140.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 11513,
+        "seq_end": 11521,
+        "file": "images/000011513.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0001
+      }
+    ]
+  },
+  "exe_sha256": "4f8b902c0d83db0b56e85b1d9c6e6a75bae8d46af6bf232fdf30c7f95ab516dc"
+}
