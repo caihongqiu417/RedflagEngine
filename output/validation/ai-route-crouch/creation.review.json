@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "title": "把瓦力的蹲行速度调到每秒 1 米",
+  "intent": "Watt-Station · 两局按 route.json 复测。目标速度为每秒 1 米，允许相差 0.05 米/秒。",
+  "systems": [
+    {
+      "name": "assets/ai/watt.tactics.json",
+      "change": "CrouchSpeed  1.5 → 1.0 m/s（两局加载的版本已核对）"
+    }
+  ],
+  "steps": [
+    {
+      "action": "修改前 · 20261214T013453Z-8b7fbc3954",
+      "expect": "瓦力（1102）第 15 至 48 帧，走了 1.68 米，游戏用时 1.123 秒，平均每秒 1.50 米。速度高于目标范围。另有 1 次语音请求失败。"
+    },
+    {
+      "action": "修改后 · 20261214T013532Z-0a8c1e2d9c",
+      "expect": "瓦力（1102）第 23 至 77 帧，走了 1.69 米，游戏用时 1.688 秒，平均每秒 1.00 米。满足本次配置中的检查条件。另有 1 次语音请求失败。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修改前 · 试玩评测",
+      "file": "baseline.json",
+      "sha256": "e94ce79211ac086cc8c3b9ae5efdfe6498694c8cbc7f3e1910dff3cfecd17036"
+    },
+    {
+      "label": "修改前 · 瓦力的逐帧位置",
+      "file": "baseline.csv",
+      "sha256": "9b0c2652d18d861f01e60e37b24f65d7d455675c700810caf922633a97afee7c"
+    },
+    {
+      "label": "修改前 · 第 31 至 33 帧",
+      "file": "baseline.jpg",
+      "sha256": "23a4019db1511ca6ec12c9871932b3343962d4e4074b0ce852d0bd0d1ab17f6c"
+    },
+    {
+      "label": "修改后 · 试玩评测",
+      "file": "session.json",
+      "sha256": "f862025d3facfed37c68396e634820d08fd813ddc68509fbd99aa24fa216f0e1"
+    },
+    {
+      "label": "修改后 · 瓦力的逐帧位置",
+      "file": "session.csv",
+      "sha256": "0e30be8f513a418ed3075bd1dc4d7d0411bf4ad03d8ad5a80abfb54f2100e0bf"
+    },
+    {
+      "label": "修改后 · 第 55 至 57 帧",
+      "file": "session.jpg",
+      "sha256": "ecadec5cdd51bbdb8ab00769b10d8a4d3a4eb69615d8c863171faf28fed52da3"
+    }
+  ]
+}

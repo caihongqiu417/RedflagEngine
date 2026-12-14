@@ -7,6 +7,7 @@ import wave
 from PIL import Image, ImageChops, ImageStat
 
 from playtest import read_json
+from playtest_route import Route, coordinates
 
 
 def rows(path):
@@ -126,8 +127,9 @@ def direct_movements(inputs, keys, decisions):
                 yield {"choice": keys[key], "from": seq - 1, "to": seq}
 
 
-def assess(folder, profile):
+def assess(folder, profile, baseline=None):
     rules = profile.get("checks", {})
+    route = Route(rules["route"]) if "route" in rules else None
     actor = str(profile["actor"])
     actor_name = ""
     timings, events, inputs, issues = [], [], [], []
@@ -144,6 +146,8 @@ def assess(folder, profile):
         issues.append(dict(kind=kind, start=start, end=end, **values))
 
     for frame in rows(folder / "frames.jsonl"):
+        if route:
+            route.observe(frame)
         seq, now = frame["seq"], frame["seconds"]
         if first is None:
             first = seq
@@ -167,8 +171,8 @@ def assess(folder, profile):
         target = next((a for a in frame["actors"] if str(a["id"]) == actor), None)
         if target and not actor_name:
             actor_name = target.get("name", "")
-        pos = target["position"] if target else None
-        if pos is not None and not all(math.isfinite(v) for v in pos):
+        pos = target.get("position") if target else None
+        if target and not coordinates(pos, 3):
             finding("invalid_position", seq, seq, actor=actor)
             pos = None
         if pos is None:
@@ -190,6 +194,10 @@ def assess(folder, profile):
 
     if "max_step_m" in rules and not step_observed:
         finding("step_not_observed", first, last, actor=actor)
+
+    if route and first is not None and (route.problem or not route.result):
+        start = first if route.begin is None else route.begin
+        finding(route.problem or "route_not_observed", start, route.end, actor=route.actor)
 
     # 同一个按键可能既有游戏回执又有模型决策，只计算一次。
     measured, redundant = [], []
@@ -269,7 +277,7 @@ def assess(folder, profile):
         ack = read_json(receipt)
         if not ack["ok"]:
             rejected.append(ack)
-    return {"session":folder.name,"actor":actor,"actor_name":actor_name,"from":first,"to":last,"status":status.get("state"),
+    result = {"session":folder.name,"actor":actor,"actor_name":actor_name,"from":first,"to":last,"status":status.get("state"),
             "verdict":"findings" if issues else ("observed" if not rules else "met_checks"),
             "channels":channels,"events":dict(Counter(e["kind"] for e in events)), "frame_ms":metrics,
             "audio_events":dict(Counter(r["event"] for r in speech)),
@@ -277,3 +285,10 @@ def assess(folder, profile):
             "travel_m":travelled,"measured_moves_m":measured,"rejected_inputs":rejected,
             "redundant_inputs":redundant,
             "feedback":list(rows(folder/"feedback.jsonl")),"findings":issues}
+    if route:
+        result["route"] = route.result
+        if route.result and baseline and baseline.get("route"):
+            old = baseline["route"]
+            route.result["baseline_mps"] = old["speed_mps"]
+            route.result["delta_mps"] = route.result["speed_mps"] - old["speed_mps"]
+    return result

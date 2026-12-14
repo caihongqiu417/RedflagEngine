@@ -222,6 +222,7 @@ namespace Redflag {
 
     void Scene::OnRuntimeStart(uint16_t decisionPort, bool traceDecisions)
     {
+        m_GameSeconds = 0.0;
         ResetCharacterControls();
         OnPhysics2DStart();
         SyncPhysics3D();
@@ -345,6 +346,8 @@ namespace Redflag {
     // ---- 游戏脚本、动画与物理 ----
     void Scene::UpdateGame(Timestep ts, glm::vec2 movement)
     {
+        m_GameSeconds += ts.GetSeconds();
+
         // 脚本先给各自的角色设置方向，本帧骨骼和物理使用刚收到的输入。
         {
             auto view = m_Registry.view<ScriptComponent>();

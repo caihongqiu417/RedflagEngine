@@ -80,8 +80,8 @@ namespace Workshop
             ++frame;
             if (frame == 2) abandoned.Cancel();
             if (frame == 4 && fault.Error != null && !fault.IsCancelled) Write("isolated-failure");
-            if (frame == 6) door.Raise();
-            if (frame == 8) delivery.SetResult(17);
+            if (frame == 12) door.Raise();
+            if (frame == 14) delivery.SetResult(17);
         }
     }
 

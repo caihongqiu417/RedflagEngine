@@ -1,0 +1,252 @@
+{
+  "change": "1c0884d9fb5a4dc8ad973671488c3d6f",
+  "operations": [
+    {
+      "asset": "assets/ai/watt.npc.yaml",
+      "field": [
+        "Speed"
+      ],
+      "before": 2.8,
+      "after": 2.9
+    }
+  ],
+  "scene": "assets/scenes/Watt-Station.redflag",
+  "scene_sha256": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+  "loaded_assets": {
+    "assets/scenes/Watt-Station.redflag": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+    "assets/ai/sentinel-patrol.tree.yaml": "6fff33ad3b7966b689aa0a7dece05c7716f7e98f54f23d37cb825ec1cffc7811",
+    "assets/ai/watt.tree.yaml": "8f9a56284067e256ae5dddbe8a708d979b163ef2dd66b09064cf0eb4abc2e773",
+    "assets/ai/watt.npc.yaml": "898515332c36a620a5dfe68a790bf4888d6fd770ffcdbc9508d7beb79c79f598",
+    "assets/ui/station/hud.yaml": "fb0afc12b6b73fae9be48c9d168242f75253f7b7af0e90acc669b9b1af4bccd4",
+    "assets/camera/first-person.camera.json": "f10dd160391a79bd865dbf25bfaeabb63514af94709a8c16cef18f1fe094e803",
+    "assets/weapons/cannon.weapon.json": "e04dca741006a9480bc6bcf2a52e493f25b13238c095f1e9a550b633e800be56",
+    "assets/weapons/watt.weapon.json": "f7b3620c0d93493637b10eb1a4d8e1a2bdda02fffc6df7d784dcd4b4c5c6b604",
+    "assets/weapons/sentinel.weapon.json": "f4517053d564da6b513d32c95735ec7a353ee1c48c78a2bc92e9204772606316",
+    "assets/enemies/bomber.enemy.json": "f5d3ba78ec83d7ceb6b670e0403d9e02690f98772110d50f775978f0cdb8cd00",
+    "assets/enemies/raider.enemy.json": "8d263933e6770e2aab74330693bc616c24079b095ef65d63551c21086ef84561",
+    "assets/enemies/shield.enemy.json": "fb4121a7dc85397c7b3f7fad687a006f441ce087e73c40b24bf2e089ce0def5e",
+    "assets/missions/station.waves.json": "97bd95b6c8054897ed400c116c9e8f370a63470af7844bb176065cb75f3432c9",
+    "assets/weapons/rifle.weapon.json": "187d383518660d9d518935537c1ea76dcce3b5a025562684a41887704f02d95d",
+    "assets/ai/watt.tactics.json": "a93ce0130edecec0f6ee4160ea3ea0cdbfb9f7107cf6ff6144101a5b4e70ea70",
+    "assets/characters/operator.motion.json": "58537f4d658ead65795a803db9b69e58d116ce62d4520e78b2da22694be0bd7f",
+    "assets/characters/operator.hit.json": "91bd8eead12b57b972434b3b1553eb28ad27f1db7182087d635a3d274a68f0c6",
+    "assets/input/station.input.json": "f974453e570b0fb311e840dcd7ed09958fd21a52a07aff0dac09d565ac3f2b8f"
+  },
+  "profile": "route.json",
+  "rules": {
+    "actor": "1101",
+    "actions": {},
+    "finish_events": [
+      "watt_arrive"
+    ],
+    "checks": {
+      "required_channels": [
+        "state",
+        "image",
+        "event",
+        "performance"
+      ],
+      "route": {
+        "actor": "1102",
+        "start_xz": [
+          -5.15,
+          -1.3
+        ],
+        "end_xz": [
+          -4.66,
+          -2.9
+        ],
+        "half_width_m": 0.3,
+        "max_step_m": 0.25,
+        "speed_mps": 1.0,
+        "tolerance_mps": 0.05
+      }
+    },
+    "editable": {
+      "walk": {
+        "asset": "assets/ai/watt.npc.yaml",
+        "field": [
+          "Speed"
+        ],
+        "unit": "m/s"
+      },
+      "crouch": {
+        "asset": "assets/ai/watt.tactics.json",
+        "field": [
+          "CrouchSpeed"
+        ],
+        "unit": "m/s"
+      }
+    }
+  },
+  "assessment": {
+    "session": "20261214T013453Z-8b7fbc3954",
+    "actor": "1101",
+    "actor_name": "玩家",
+    "from": 1,
+    "to": 135,
+    "status": "stopped",
+    "verdict": "findings",
+    "channels": {
+      "state": 135,
+      "input": 0,
+      "event": 18,
+      "image": 14,
+      "audio": 0,
+      "performance": 135
+    },
+    "events": {
+      "play": 1,
+      "sentinel": 1,
+      "动作": 2,
+      "队伍约定": 1,
+      "选择": 1,
+      "companion": 3,
+      "watt_tactic": 1,
+      "companion_stance": 1,
+      "upgrades": 1,
+      "teammate_status": 1,
+      "watt_callout": 1,
+      "说": 1,
+      "frame_cost": 2,
+      "watt_arrive": 1
+    },
+    "frame_ms": {
+      "p50": 36.63770109415054,
+      "p95": 52.05199867486954,
+      "p99": 2076.4999389648438
+    },
+    "audio_events": {
+      "requested": 1,
+      "failed": 1
+    },
+    "screens": [
+      {
+        "seq": 1,
+        "seq_end": 2,
+        "file": "images/000000001.jpg",
+        "mean_luma": 1.0,
+        "change": null
+      },
+      {
+        "seq": 4,
+        "seq_end": 6,
+        "file": "images/000000004.jpg",
+        "mean_luma": 0.3808,
+        "change": 0.6192
+      },
+      {
+        "seq": 10,
+        "seq_end": 12,
+        "file": "images/000000010.jpg",
+        "mean_luma": 0.3813,
+        "change": 0.0069
+      },
+      {
+        "seq": 20,
+        "seq_end": 22,
+        "file": "images/000000020.jpg",
+        "mean_luma": 0.3817,
+        "change": 0.008
+      },
+      {
+        "seq": 31,
+        "seq_end": 33,
+        "file": "images/000000031.jpg",
+        "mean_luma": 0.3812,
+        "change": 0.0045
+      },
+      {
+        "seq": 43,
+        "seq_end": 45,
+        "file": "images/000000043.jpg",
+        "mean_luma": 0.3824,
+        "change": 0.005
+      },
+      {
+        "seq": 59,
+        "seq_end": 61,
+        "file": "images/000000059.jpg",
+        "mean_luma": 0.3831,
+        "change": 0.0048
+      },
+      {
+        "seq": 75,
+        "seq_end": 77,
+        "file": "images/000000075.jpg",
+        "mean_luma": 0.3823,
+        "change": 0.004
+      },
+      {
+        "seq": 86,
+        "seq_end": 88,
+        "file": "images/000000086.jpg",
+        "mean_luma": 0.3821,
+        "change": 0.0031
+      },
+      {
+        "seq": 101,
+        "seq_end": 103,
+        "file": "images/000000101.jpg",
+        "mean_luma": 0.3817,
+        "change": 0.0026
+      },
+      {
+        "seq": 115,
+        "seq_end": 117,
+        "file": "images/000000115.jpg",
+        "mean_luma": 0.3819,
+        "change": 0.003
+      },
+      {
+        "seq": 124,
+        "seq_end": 126,
+        "file": "images/000000124.jpg",
+        "mean_luma": 0.3819,
+        "change": 0.0032
+      },
+      {
+        "seq": 133,
+        "seq_end": 135,
+        "file": "images/000000133.jpg",
+        "mean_luma": 0.3817,
+        "change": 0.0026
+      },
+      {
+        "seq": 135,
+        "seq_end": 135,
+        "file": "images/000000135.jpg",
+        "mean_luma": 0.3816,
+        "change": 0.0011
+      }
+    ],
+    "speech": [],
+    "travel_m": 8.379999999821863e-08,
+    "measured_moves_m": [],
+    "rejected_inputs": [],
+    "redundant_inputs": [],
+    "feedback": [],
+    "findings": [
+      {
+        "kind": "route_speed",
+        "start": 15,
+        "end": 48,
+        "actor": "1102"
+      }
+    ],
+    "route": {
+      "actor": "1102",
+      "actor_name": "瓦力",
+      "from": 15,
+      "to": 48,
+      "distance_m": 1.6848581518559713,
+      "game_seconds": 1.1232388332921335,
+      "seconds": 1.1232388332921335,
+      "speed_mps": 1.4999999126790973,
+      "target_mps": 1.0,
+      "tolerance_mps": 0.05,
+      "within_target": false
+    }
+  },
+  "exe_sha256": "bbfa723e110e50b2044c812b2607e00f5df655f4b0f6440e51dbb82ad1e6280b"
+}

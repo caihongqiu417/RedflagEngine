@@ -82,6 +82,46 @@
 
 　　在仓库根目录运行 `scripts\redflag_mcp\build_npc_tool.cmd`，再运行 `python tests/check_loaded_assets.py`。测试用中文文件名和 Windows 换行写一份角色与行为树，核对这两份原件的指纹，并检查解析失败的文件没有被登记为成功加载。[原生加载测试](../tests/check_loaded_assets.py) · [MSVC C1128 的处理](https://learn.microsoft.com/en-us/cpp/error-messages/compiler-errors-1/fatal-error-c1128?view=msvc-170)
 
+## 同一路段的前后速度
+
+　　在「创作记录」选「调整角色定义后核对瓦力的蹲行速度」。玩家站着不动，镜头左边的瓦力正沿货箱往前走。修改角色文件里的 `Speed` 后，游戏确实读到了新值，瓦力经过这段路却仍用了约 1.12 秒。核对本次运行的维修站脚本，发现行为树的 `StationWattSupport.Tick` 会调用 `StationCompanion.Support`。角色蹲下时，脚本用 `CrouchSpeed` 计算这一步走多远。恢复 `Speed`，只改蹲行速度，才看到下面的变化。
+
+![Forge 实拍，同一路段两次过线的帧号、距离和用时](../output/validation/ai-route-crouch/steps.png)
+
+　　表中每行只改一个字段。维修站的两次试验共用原局，独立维修间另录两局。用 Windows Release 版通过 MCP 运行，Vulkan 内部画幅为 896 × 504。五局跑完后，两个副本中的改动都已撤销，三个文件与各自的原件逐字节相同。上传的案例保留了当时的运行证据，未包含本机工作区尚未发布的维修站玩法脚本。
+
+| 场景和角色 | 修改的值（米/秒） | 游戏里测到的速度（米/秒） | 结果 |
+| --- | --- | --- | --- |
+| 维修站 · 瓦力 | [Speed 从 2.8 改到 2.9](../output/validation/ai-route-walk/session.json) | 1.50 → 1.50 | 仍高于目标 |
+| 维修站 · 瓦力 | [CrouchSpeed 从 1.5 改到 1.0](../output/validation/ai-route-crouch/session.json) | 1.50 → 1.00 | 到达设备舱 |
+| 维修间 · 操作员 | [WalkSpeed 从 2.0 改到 1.5](../output/validation/ai-route-operator/session.json) | 2.00 → 1.50 | 两局都开阀一次 |
+
+　　换自己的场景时，在 `assets/playtests` 下选一份配置，保留原来的操作和检查项，在 `checks` 里加入下面的 `route`。顶层的 `actor` 仍是玩家，路段里的 `actor` 填要观察的角色。例子取自维修站，坐标用场景中的 X、Z，单位为米。完整配置保存在回执的 `rules` 中。[维修站](../output/validation/ai-route-crouch/baseline.json) · [独立维修间](../output/validation/ai-route-operator/baseline.json)
+
+```json
+{
+  "route": {
+    "actor": "1102",
+    "start_xz": [-5.15, -1.3],
+    "end_xz": [-4.66, -2.9],
+    "half_width_m": 0.3,
+    "max_step_m": 0.25,
+    "speed_mps": 1.0,
+    "tolerance_mps": 0.05
+  }
+}
+```
+
+　　起点和终点各有一条横穿道路的线。瓦力第一次往前越过起点时开始计时，过终点就结束。沿途把每一步在地面上的长度加起来，除以这段游戏时间，停下来等候也算在内。这里允许瓦力向两侧各偏 30 厘米，移动一帧超过 25 厘米就停下检查，避免把瞬间换位置当成走路。每秒 0.95 到 1.05 米算达到这次的目标。这三项是本例选的测试条件，换成跑步或另一条路时要按实际步幅、帧间隔和可用宽度重选。
+
+　　让 Agent 调用 `evaluate_playtest`，把两次试玩编号分别填到 `baseline` 和 `session`，指定同一份 `profile`。在 `current.route` 里看平均速度 `speed_mps` 和相对原局的变化 `delta_mps`。途中缺帧、离开路段、有人接管或缺少游戏时钟时，先补测。缺少完整路段时，自动修订会停下，不会根据猜测继续改参数。
+
+　　点「文字回执」可打开[原局坐标](../output/validation/ai-route-crouch/baseline.csv)和[复测坐标](../output/validation/ai-route-crouch/session.csv)。`game_seconds` 随场景更新，`seconds` 还包含等待画面的时间。[两帧之间的过线时刻](../output/pdf/Redflag-Playtest-Assets.pdf#page=2)给出了具体算法。在仓库根目录运行 `python tests/check_playtest_route.py`，可以从这三组坐标表重新计算结果。要复查谁接管过游戏、是否触发事件，仍需查看各局的完整记录。
+
+　　[图片页](../output/validation/ai-route-crouch/images.png)只展示采集时间与测速路段重合的画面。维修间原局恰好没有拍到这一段，因此只保留坐标表和评测。维修站三局各有一次语音请求失败，结果里单独列出。测速成功不能说明语音可用。
+
+　　脚本通过 `TextAssetRead` 异步读取文件时，[CoroutineBindings.cpp](../Redflag/src/Redflag/Scripting/CoroutineBindings.cpp) 等到协程取走文本才登记这份内容。打开失败、等待期间角色被删除，都不会产生成功记录。交给脚本后是否解析并采用某个值，仍要像这次一样检查实际行为。[协程测试](../tests/check_coroutines.py) · [运行回执](../output/validation/coroutines/check.json) · [路段算法](../scripts/redflag_mcp/playtest_route.py)
+
 ## 把自己的工具输出交给 Forge
 
 在外部游戏项目中，把图片、测试日志或 JSON 放进 `output/validation/案例名/`。Redflag 仓库自带的 Forge 项目沿用仓库根目录的 `output/validation/`。先跑自己的测试，留下原始文件，再写一份短说明。下面假设该目录里已有 `before.png`、`after.png` 和 `result.json`，其中的名称均可更换。

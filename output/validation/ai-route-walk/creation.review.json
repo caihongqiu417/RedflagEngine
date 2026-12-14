@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "title": "调整角色定义后核对瓦力的蹲行速度",
+  "intent": "Watt-Station · 两局按 route.json 复测。目标速度为每秒 1 米，允许相差 0.05 米/秒。",
+  "systems": [
+    {
+      "name": "assets/ai/watt.npc.yaml",
+      "change": "Speed  2.8 → 2.9 m/s（两局加载的版本已核对）"
+    }
+  ],
+  "steps": [
+    {
+      "action": "修改前 · 20261214T013453Z-8b7fbc3954",
+      "expect": "瓦力（1102）第 15 至 48 帧，走了 1.68 米，游戏用时 1.123 秒，平均每秒 1.50 米。速度高于目标范围。另有 1 次语音请求失败。"
+    },
+    {
+      "action": "修改后 · 20261214T013513Z-ff5655e36f",
+      "expect": "瓦力（1102）第 14 至 44 帧，走了 1.69 米，游戏用时 1.123 秒，平均每秒 1.50 米。速度高于目标范围。另有 1 次语音请求失败。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修改前 · 试玩评测",
+      "file": "baseline.json",
+      "sha256": "ef136a0972b7cd3009cc4901846f66ad3d4b0bae04d31d0d4f308cb346896087"
+    },
+    {
+      "label": "修改前 · 瓦力的逐帧位置",
+      "file": "baseline.csv",
+      "sha256": "9b0c2652d18d861f01e60e37b24f65d7d455675c700810caf922633a97afee7c"
+    },
+    {
+      "label": "修改前 · 第 31 至 33 帧",
+      "file": "baseline.jpg",
+      "sha256": "23a4019db1511ca6ec12c9871932b3343962d4e4074b0ce852d0bd0d1ab17f6c"
+    },
+    {
+      "label": "修改后 · 试玩评测",
+      "file": "session.json",
+      "sha256": "dc6c1304004de7f5b83e6eedd079f367366714927dcddf4af2cc38d93229ed99"
+    },
+    {
+      "label": "修改后 · 瓦力的逐帧位置",
+      "file": "session.csv",
+      "sha256": "5c1fcfa3e77ba1a18f890b62363a5d831cf8e9989f6cd6536b4a6888a6bce2f4"
+    },
+    {
+      "label": "修改后 · 第 28 至 30 帧",
+      "file": "session.jpg",
+      "sha256": "2beb2bfc7825ec992e67cbb96fdb4e45075c96c4fdb9a1395be4b1d8f93120df"
+    }
+  ]
+}

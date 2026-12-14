@@ -1,0 +1,224 @@
+{
+  "change": "4988084ad10a439ab2f3db8092d6714f",
+  "operations": [
+    {
+      "asset": "assets/scenes/Valve.redflag",
+      "field": [
+        "Entities",
+        {
+          "Entity": "102"
+        },
+        "ScriptComponent",
+        "ScriptFields",
+        {
+          "Name": "WalkSpeed"
+        },
+        "Value"
+      ],
+      "before": 2.0,
+      "after": 1.5,
+      "script": "Workshop.Operator",
+      "script_type": "Float"
+    }
+  ],
+  "scene": "assets/scenes/Valve.redflag",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "loaded_assets": {
+    "assets/scenes/Valve.redflag": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "assets/ui/panel.yaml": "515dc3c5292867bb992116364af9f4934ac3c863f324a7d355c2d9bd9a7186c3"
+  },
+  "profile": "route.json",
+  "rules": {
+    "actor": "102",
+    "actions": {
+      "walk": {
+        "key": "W",
+        "seconds": 1.0,
+        "description": "向阀门走。操作员的 X 小于 0.75 时需要先走过去。"
+      },
+      "open": {
+        "key": "E",
+        "seconds": 0.18,
+        "description": "打开阀门。操作员 X 达到 0.75 米时能够到阀门。"
+      },
+      "retreat": {
+        "key": "S",
+        "seconds": 0.5,
+        "description": "离开阀门，向入口退回。"
+      }
+    },
+    "finish_events": [
+      "valve_open"
+    ],
+    "checks": {
+      "movement": {
+        "walk": {
+          "min_m": 0.15,
+          "until_event": "at_panel"
+        }
+      },
+      "transitions": [
+        {
+          "from": "at_panel",
+          "to": "valve_open",
+          "entity": "102",
+          "within_s": 30
+        }
+      ],
+      "required_channels": [
+        "state",
+        "image",
+        "input",
+        "performance"
+      ],
+      "route": {
+        "actor": "102",
+        "start_xz": [
+          0.15,
+          0
+        ],
+        "end_xz": [
+          1.05,
+          0
+        ],
+        "half_width_m": 0.1,
+        "max_step_m": 0.25,
+        "speed_mps": 1.5,
+        "tolerance_mps": 0.05
+      }
+    },
+    "editable": {
+      "walk_speed": {
+        "asset": "assets/scenes/Valve.redflag",
+        "field": [
+          "Entities",
+          {
+            "Entity": "102"
+          },
+          "ScriptComponent",
+          "ScriptFields",
+          {
+            "Name": "WalkSpeed"
+          },
+          "Value"
+        ],
+        "unit": "m/s",
+        "range": [
+          0,
+          4
+        ]
+      },
+      "prompt_font": {
+        "asset": "assets/ui/panel.yaml",
+        "field": [
+          "Elements",
+          {
+            "Text": "prompt"
+          },
+          "Font"
+        ],
+        "unit": "px",
+        "range": [
+          10,
+          48
+        ]
+      }
+    }
+  },
+  "assessment": {
+    "session": "20261214T013556Z-4d9e510e22",
+    "actor": "102",
+    "actor_name": "操作员",
+    "from": 1,
+    "to": 483,
+    "status": "stopped",
+    "verdict": "findings",
+    "channels": {
+      "state": 483,
+      "input": 3,
+      "event": 11,
+      "image": 5,
+      "audio": 0,
+      "performance": 483
+    },
+    "events": {
+      "play": 1,
+      "frame_cost": 8,
+      "at_panel": 1,
+      "valve_open": 1
+    },
+    "frame_ms": {
+      "p50": 4.174499772489071,
+      "p95": 9.014399722218513,
+      "p99": 11.175899766385555
+    },
+    "audio_events": {},
+    "screens": [
+      {
+        "seq": 22,
+        "seq_end": 33,
+        "file": "images/000000022.jpg",
+        "mean_luma": 0.1841,
+        "change": null
+      },
+      {
+        "seq": 139,
+        "seq_end": 147,
+        "file": "images/000000139.jpg",
+        "mean_luma": 0.1816,
+        "change": 0.0082
+      },
+      {
+        "seq": 251,
+        "seq_end": 260,
+        "file": "images/000000251.jpg",
+        "mean_luma": 0.1801,
+        "change": 0.003
+      },
+      {
+        "seq": 364,
+        "seq_end": 371,
+        "file": "images/000000364.jpg",
+        "mean_luma": 0.1801,
+        "change": 0.0
+      },
+      {
+        "seq": 480,
+        "seq_end": 483,
+        "file": "images/000000480.jpg",
+        "mean_luma": 0.1801,
+        "change": 0.0
+      }
+    ],
+    "speech": [],
+    "travel_m": 1.25,
+    "measured_moves_m": [
+      1.25
+    ],
+    "rejected_inputs": [],
+    "redundant_inputs": [],
+    "feedback": [],
+    "findings": [
+      {
+        "kind": "route_speed",
+        "start": 37,
+        "end": 136,
+        "actor": "102"
+      }
+    ],
+    "route": {
+      "actor": "102",
+      "actor_name": "操作员",
+      "from": 37,
+      "to": 136,
+      "distance_m": 0.9,
+      "game_seconds": 0.4499999270090281,
+      "seconds": 0.4499999270090281,
+      "speed_mps": 2.0000003244043723,
+      "target_mps": 1.5,
+      "tolerance_mps": 0.05,
+      "within_target": false
+    }
+  },
+  "exe_sha256": "bbfa723e110e50b2044c812b2607e00f5df655f4b0f6440e51dbb82ad1e6280b"
+}

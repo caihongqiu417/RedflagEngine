@@ -400,6 +400,7 @@ namespace Redflag
         YAML::Emitter out;
         Json(out);
         out << YAML::BeginMap << "seq" << m_Info.Seq << "seconds" << m_Info.Seconds << "frame_ms" << m_Info.FrameMs
+            << "game_seconds" << scene.GetGameSeconds()
             << "owner" << m_Info.Owner << "generation" << m_Info.Generation << "actors" << YAML::BeginSeq;
         auto &registry = scene.GetRegistry();
         for (entt::entity handle : registry.view<IDComponent, TagComponent, TransformComponent>())

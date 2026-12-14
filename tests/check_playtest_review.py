@@ -1,4 +1,5 @@
 """用一个只有场景和界面的项目，复查两局能否对应到同一笔修改。"""
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -138,6 +139,33 @@ class PlaytestReview(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.publish()
         self.assertEqual(creation_reviews.cases(self.project), [])
+
+    def test_route_evidence(self):
+        route = dict(actor="8", start_xz=[.5, 0], end_xz=[1.5, 0], half_width_m=.2,
+                     max_step_m=1.1, speed_mps=1, tolerance_mps=.05)
+        write_json(self.project / "assets/playtests/check.json", {"actor": "4", "checks": {"route": route}})
+        for key in ("baseline", "session"):
+            folder = run_folder(self.project, self.request[key])
+            for seq in range(2, 7):
+                actor = dict(id="8", name="访客", position=[seq - 2, 0, 0])
+                append_event(folder / "frames.jsonl", dict(seq=seq, seconds=seq, game_seconds=seq, frame_ms=16,
+                                                           actors=[actor], events=[], inputs=[]))
+        # 只有修改后的第 3 帧拍到这段路。第 1 帧和第 6 帧都不能代替它。
+        for seq in (3, 6):
+            name = f"{seq}.png"
+            Image.new("L", (8, 8), seq).save(folder / name)
+            append_event(folder / "media.jsonl", dict(seq=seq, image=name))
+        append_event(folder / "media.jsonl", dict(seq=5, kind="audio", event="failed"))
+        self.publish()
+        record = creation_reviews.read(self.project, "walk")
+        self.assertIn("访客（8）", record["steps"][1]["expect"])
+        self.assertIn("语音请求失败", record["steps"][1]["expect"])
+        saved = creation_reviews.directory(self.project, "walk")
+        self.assertFalse((saved / "baseline.png").exists())
+        self.assertEqual((saved / "session.png").read_bytes(), (folder / "3.png").read_bytes())
+        with (saved / "session.csv").open(encoding="utf8") as file:
+            self.assertEqual([(row["seq"], row["id"]) for row in csv.DictReader(file)],
+                             [("2", "8"), ("3", "8"), ("4", "8")])
 
     def test_publish_and_undo(self):
         first = self.publish()

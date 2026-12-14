@@ -9,3 +9,5 @@ output/scenes/** -text whitespace=cr-at-eol
 output/validation/ai-valve-review/*.json -text whitespace=cr-at-eol
 output/validation/ai-hud-loaded/*.json -text whitespace=cr-at-eol
 output/validation/ai-npc-loaded/*.json -text whitespace=cr-at-eol
+output/validation/ai-route-*/*.json -text whitespace=cr-at-eol
+output/validation/ai-route-*/*.csv -text whitespace=cr-at-eol

@@ -25,8 +25,10 @@ int main(int argc, char** argv)
     scene.OnRuntimeStart();
 
     // 暂不执行工作线程提交的主线程回调，在读文件的实体删除之后才交付。
-    scene.UpdateGame(.25f);
-    scene.UpdateGame(.25f);
+    // 每帧推进 1/16 秒，脚本等待半秒正好经过 8 帧。
+    constexpr float step = 1.0f / 16.0f;
+    scene.UpdateGame(step);
+    scene.UpdateGame(step);
     scene.DestroyEntity(transient);
     const auto bytes = std::filesystem::file_size("routine-events.txt");
     std::this_thread::sleep_for(std::chrono::milliseconds(80));
@@ -34,9 +36,10 @@ int main(int argc, char** argv)
     for (int frame = 0; frame < 70; ++frame)
     {
         jobs.Pump();
-        scene.UpdateGame(.25f);
+        scene.UpdateGame(step);
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
+    if (scene.GetGameSeconds() != 72 * step) return 4;
     if (author.GetComponent<TransformComponent>().Translation != glm::vec3(2,3,5)) return 3;
     scene.OnRuntimeStop();
     jobs.Drain();

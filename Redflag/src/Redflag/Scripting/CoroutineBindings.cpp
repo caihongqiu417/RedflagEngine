@@ -3,6 +3,7 @@
 #include "ScriptEngine.h"
 #include "Redflag/Assets/AssetUpdate.h"
 #include "Redflag/Core/Application.h"
+#include "Redflag/Debug/PlaytestAsset.h"
 #include <filesystem>
 #include <fstream>
 #include <mono/metadata/appdomain.h>
@@ -15,6 +16,7 @@ namespace Redflag
         struct TextResult
         {
             std::string Text, Error;
+            std::filesystem::path Path;
         };
 
         uint64_t s_NextRead = 0;
@@ -39,7 +41,7 @@ namespace Redflag
             std::ostringstream text;
             text << input.rdbuf();
             if (input.bad()) return {{}, "Cannot read asset: " + name};
-            return {text.str(), {}};
+            return {text.str(), {}, path};
         }
 
         uint64_t Begin(MonoString* filename)
@@ -62,6 +64,9 @@ namespace Redflag
             MonoDomain* domain = mono_domain_get();
             *error = result->Error.empty() ? nullptr : mono_string_new(domain, result->Error.c_str());
             *text = *error ? nullptr : mono_string_new_len(domain, result->Text.data(), static_cast<unsigned>(result->Text.size()));
+
+            // 脚本可能在等待时被销毁。只记录协程真正取到的原文，解析由脚本负责。
+            if (*text) RecordPlaytestAsset(result->Path, result->Text);
             return true;
         }
 

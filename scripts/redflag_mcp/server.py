@@ -163,11 +163,12 @@ def read_job_timeline(session: str, seq: int, baseline: str = "", baseline_seq: 
 
 @app.tool(annotations=READ_ONLY)
 def evaluate_playtest(session: str, profile: str, baseline: str = "") -> dict[str, object]:
-    """核对位移、事件先后、帧耗时和各类证据。给出有问题的帧，也可以按同一组规则读取旧局。"""
+    """核对位移、事件和帧耗时。配置含 checks.route 时，按指定角色的实际轨迹测速，传 baseline 可看速度变化。"""
     checks = playtest_metrics.load_profile(FORGE,profile)
-    result = {"current":playtest_metrics.assess(playtest.run_folder(FORGE,session),checks)}
+    result = {}
     if baseline:
         result["baseline"] = playtest_metrics.assess(playtest.run_folder(FORGE,baseline),checks)
+    result["current"] = playtest_metrics.assess(playtest.run_folder(FORGE,session),checks,result.get("baseline"))
     return result
 
 

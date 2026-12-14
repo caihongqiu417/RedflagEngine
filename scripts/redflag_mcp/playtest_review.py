@@ -1,4 +1,5 @@
 """把两局游戏实际加载的资产、操作和结果放在 Forge 里对照。"""
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -6,7 +7,7 @@ import shutil
 
 from asset_changes import change_folder
 from playtest import read_json, run_folder, writer_lock
-from playtest_metrics import assess, load_profile
+from playtest_metrics import assess, load_profile, rows
 
 
 def loaded_assets(folder):
@@ -52,11 +53,21 @@ def checked_run(project, name):
 def outcome(result):
     if result["findings"]:
         first = result["findings"][0]
+        if first["kind"] == "route_speed" and len(result["findings"]) == 1:
+            route = result["route"]
+            return "速度高于目标范围。" if route["speed_mps"] > route["target_mps"] else "速度低于目标范围。"
         reason = {
             "no_progress": "移动距离不足",
             "movement_interrupted": "移动期间有人接管",
             "transition_not_observed": "未观察到预期事件",
             "missing_channel": "缺少必要的记录",
+            "missing_actor": "角色的位置记录不完整",
+            "position_jump": "相邻两帧的移动距离过大",
+            "timeline_break": "时间或帧号不连续",
+            "route_left": "角色离开了指定路段",
+            "route_clock": "缺少连续的游戏时间，请重新录制",
+            "route_not_observed": "没有走完整段路",
+            "route_speed": "速度超出目标范围",
         }.get(first["kind"], first["kind"])
         return f"发现 {len(result['findings'])} 项问题，首项为{reason}（第 {first['start']} 至 {first['end']} 帧）。"
     if result["verdict"] == "observed":
@@ -64,16 +75,37 @@ def outcome(result):
     return "满足本次配置中的检查条件。"
 
 
+def save_route(run, path, route):
+    # 包含越线前后各一帧，方便复算角色经过起点和终点的时刻。
+    with path.open("w", encoding="utf8", newline="") as file:
+        table = csv.writer(file)
+        table.writerow(["seq", "seconds", "game_seconds", "id", "x", "y", "z"])
+        for frame in rows(run / "frames.jsonl"):
+            if frame["seq"] < route["from"]:
+                continue
+            if frame["seq"] > route["to"]:
+                break
+            actor = next(a for a in frame["actors"] if str(a["id"]) == route["actor"])
+            table.writerow([frame["seq"], frame["seconds"], frame["game_seconds"], actor["id"], *actor["position"]])
+
+
 def add_evidence(record, stage, run, key, label, receipt):
     file = stage / f"{key}.json"
     file.write_text(json.dumps(receipt, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf8")
     record["evidence"].append(dict(label=f"{label} · 试玩评测", file=file.name))
 
-    # 画面只作回放索引，保留采集跨度，避免把一张图当成某一帧的精确结果。
     pictures = receipt["assessment"]["screens"]
+    route = receipt["assessment"].get("route")
+    if route:
+        trace = stage / f"{key}.csv"
+        save_route(run, trace, route)
+        record["evidence"].append(dict(label=f"{label} · {route['actor_name']}的逐帧位置", file=trace.name))
+        # 优先显示走到路段中间时的画面。没有拍到时保留位置记录。
+        center = (route["from"] + route["to"]) / 2
+        pictures = [p for p in pictures if p["seq"] <= route["to"] and p["seq_end"] >= route["from"]]
     if not pictures:
         return
-    shot = pictures[-1]
+    shot = min(pictures, key=lambda p: abs((p["seq"] + p["seq_end"]) / 2 - center)) if route else pictures[-1]
     source = (run / shot["file"]).resolve()
     if not source.is_relative_to(run) or source.suffix.lower() not in (".jpg", ".jpeg", ".png"):
         raise ValueError("请检查这局试玩的画面路径和格式。")
@@ -146,6 +178,25 @@ def describe_edit(op, scene, loaded, profile):
     return dict(name=op["asset"], change=f"{name}  {op['before']} → {value}（{source}）")
 
 
+def describe_result(result, profile):
+    route = result.get("route")
+    if route:
+        failures = result["audio_events"].get("failed", 0)
+        audio = f"另有 {failures} 次语音请求失败。" if failures else ""
+        return (f"{route['actor_name'] or '实体'}（{route['actor']}）第 {route['from']} 至 {route['to']} 帧，"
+                f"走了 {route['distance_m']:.2f} 米，游戏用时 {route['game_seconds']:.3f} 秒，"
+                f"平均每秒 {route['speed_mps']:.2f} 米。" + outcome(result) + audio)
+    if "route" in result:
+        return f"观察实体 {profile['checks']['route']['actor']}。" + outcome(result)
+
+    # 提案可能改了同伴，但试玩配置测的是玩家。直接写出实际观测的角色。
+    subject = f"{result['actor_name'] or '实体'}（{result['actor']}）"
+    moves = result["measured_moves_m"]
+    movement = f"{subject}第一次移动了 {moves[0]:.2f} 米。" if moves else f"本局观察{subject}。"
+    events = "".join(f"{name} 发生 {result['events'].get(name, 0)} 次。" for name in profile.get("finish_events", []))
+    return movement + events + outcome(result)
+
+
 def collect(project, stage, request):
     keys = ("change", "baseline", "session", "profile")
     if not isinstance(request, dict) or any(not isinstance(request.get(k), str) or not request[k] for k in keys):
@@ -161,19 +212,19 @@ def collect(project, stage, request):
     record = dict(title=change["intent"], intent=f"{Path(scene).stem} · 两局按 {request['profile']} 复测。",
                   systems=[describe_edit(op, scene, loaded, profile) for op in change["operations"]], steps=[], evidence=[])
 
+    route = profile.get("checks", {}).get("route")
+    if route:
+        record["intent"] += f"目标速度为每秒 {route['speed_mps']:g} 米，允许相差 {route['tolerance_mps']:g} 米/秒。"
+
+    previous = None
     for (run, session), key, label in zip(runs, ("baseline", "session"), ("修改前", "修改后")):
-        result = assess(run, profile)
+        result = assess(run, profile, previous)
+        previous = result
         if result["from"] is None:
             raise ValueError(f"试玩 {run.name} 缺少逐帧记录。")
         if session.get("last_frame") is not None and result["to"] != session["last_frame"]:
             raise ValueError(f"试玩 {run.name} 最后一帧与结束记录不符，请检查逐帧文件是否完整。")
-        # 提案可能改了同伴，但试玩配置测的是玩家。直接写出实际观测的角色。
-        actor = result["actor_name"] or "实体"
-        subject = f"{actor}（{result['actor']}）"
-        moves = result["measured_moves_m"]
-        movement = f"{subject}第一次移动了 {moves[0]:.2f} 米。" if moves else f"本局观察{subject}。"
-        events = "".join(f"{name} 发生 {result['events'].get(name, 0)} 次。" for name in profile.get("finish_events", []))
-        record["steps"].append(dict(action=f"{label} · {run.name}", expect=movement + events + outcome(result)))
+        record["steps"].append(dict(action=f"{label} · {run.name}", expect=describe_result(result, profile)))
 
         receipt = dict(change=change["id"], operations=change["operations"], scene=scene, scene_sha256=session["scene_sha256"],
                        loaded_assets=session["loaded_assets"], profile=request["profile"], rules=profile, assessment=result)

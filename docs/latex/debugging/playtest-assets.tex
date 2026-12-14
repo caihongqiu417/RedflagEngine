@@ -39,3 +39,43 @@ RecordPlaytestAsset(path, source);
 在维修站副本中，把瓦力的移动速度从每秒 2.8 米调到 2.9 米。游戏读到了新配置，但回执里走了 3.23 米和 3.20 米的都是玩家。现在结果旁会写出“玩家（1101）”。要量瓦力的速度，应当记录瓦力（1102）经过相同起点和终点的时间。这两局只验证了加载版本和玩家起步。
 
 \note{构建记录。MSVC 编译 Debug 版的 SceneSerializer.cpp 时报告 C1128。该文件生成的节数超过默认上限，在工程文件和 Premake 中为它单独启用 /bigobj，重新编译通过。}
+
+\clearpage
+\section{瓦力的蹲行速度}
+
+这次让玩家留在原地。镜头左边的瓦力会蹲下，沿着货箱走向设备舱。给这条路选好起点和终点，每次都从同一场景开局。先让瓦力照常走一遍，再只改角色定义里的 \code{Speed}。两次他都用了约 1.12 秒，平均每秒走 1.50 米。
+
+在本次维修站的脚本里，行为树调用 \code{StationWattSupport.Tick}，接着由 \code{StationCompanion} 根据姿势选速度。蹲下时它读的是 \code{watt.tactics.json} 里的 \code{CrouchSpeed}。恢复原来的 \code{Speed}，只把蹲行速度调到每秒 1 米，再走一次，经过这段路就花了将近 1.69 秒。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[viewport=76 198 913 561,clip,width=.93\linewidth]{../../../output/validation/ai-route-crouch/steps.png}
+  \caption{Forge 的“改动与复测”实拍。两次都测瓦力（1102）。语音请求失败另列，这里只核对移动。}
+\end{figure}
+
+\subsection{两帧之间的过线时刻}
+
+用维修间的直路来算一次。操作员沿 $X$ 轴走，起点在 0.15 米处。第 42 帧他在 0.14191 米处，第 43 帧到了 0.15066 米处。这一步一共走了 0.00875 米，其中 0.00809 米在起点之前。假定这一步内速度不变，到达起点时已经过了这一步的 $0.00809/0.00875\approx 92.5\%$。计时只要算后面约 $7.5\%$ 的时间。
+
+\begin{center}
+  \begin{tikzpicture}[font=\small,x=1cm,y=1cm]
+    \draw[rounded corners=3pt,draw=line,fill=pale] (-1.1,-.74) rectangle (14,.8);
+    \draw[muted,line width=1.2pt] (0,0) -- (11.1,0);
+    \draw[blue,line width=2.6pt] (11.1,0) -- (12,0);
+    \fill[ink] (0,0) circle (2pt) (12,0) circle (2pt);
+    \draw[blue,line width=.8pt] (11.1,-.18) -- (11.1,.18);
+    \node[above right,ink] at (-.3,.08) {第 42 帧};
+    \node[below right,muted] at (-.3,-.08) {0.14191 米};
+    \node[muted] at (5.5,.35) {尚未到达起点};
+    \node[above left,blue] at (11.25,.12) {起点 0.15 米};
+    \node[below left,blue] at (11.2,-.1) {蓝色部分计入路程};
+    \node[above right,ink] at (11.7,.08) {第 43 帧};
+    \node[below right,muted] at (11.7,-.08) {0.15066 米};
+  \end{tikzpicture}
+\end{center}
+
+在 1.05 米处用同样的办法确定结束时刻。两次过线相隔 0.600 秒，平均速度就是 $(1.05-0.15)/0.600=1.50$ 米/秒。瓦力走的路稍有弯曲，因此沿地面把每一步的长度加起来。中途站着等也要计时。这里量的是整段的平均速度，不能据此断定每一步都一样快。
+
+在“文字回执”里选“逐帧位置”。\code{seconds} 记录从开局到现在过了多久，\code{game\_seconds} 累加场景实际更新的时间。加载期间人已经等了几秒，角色却还没迈步。算角色速度用后者，检查玩家等了多久用前者。
+
+\note{记录来自 Windows Release 版的五局试玩。复算入口为 \path{tests/check_playtest_route.py}，路段计算见 \path{scripts/redflag_mcp/playtest_route.py} 的 \code{Route.observe}。在仓库根目录运行 \code{python tests/check\_playtest\_route.py}，可用随附的三组坐标表核对结果。}

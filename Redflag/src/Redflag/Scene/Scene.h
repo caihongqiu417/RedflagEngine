@@ -60,6 +60,10 @@ namespace Redflag {
 		void OnUpdateEditor(Timestep ts,EditorCamera& camera);
 		void OnUpdateRuntime(Timestep ts, glm::vec2 movement = glm::vec2(0));
 		void UpdateGame(Timestep ts, glm::vec2 movement = glm::vec2(0));
+
+		// 从开局起，脚本实际推进的秒数。等待首帧或暂停时不计时。
+		double GetGameSeconds() const { return m_GameSeconds; }
+
 		bool SetCharacterMovement(UUID id, glm::vec2 direction);
 		bool FaceCharacter(UUID id, glm::vec2 direction);
 		void OnUpdateSimulation(Timestep ts, EditorCamera& camera, glm::vec2 movement = glm::vec2(0));
@@ -103,6 +107,7 @@ namespace Redflag {
 		std::filesystem::path m_Environment;
 		bool m_SkyVisible = true;
 
+		double m_GameSeconds = 0.0;
 		uint32_t m_ViewportWidth = 0, m_ViewportHeight = 0;
 
 		struct Body2D

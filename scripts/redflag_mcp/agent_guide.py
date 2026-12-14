@@ -30,6 +30,7 @@ WORKFLOWS = {
     "playtest": ("用当前 Agent 自己的模型试玩",
                  "先读项目的试玩配置，取得动作按键和要观察的事件。开局后读状态和实机图，根据观察输入，"
                  "核对每个命令的回执与下一段位移、事件。由人接管后停止操作。结束后按相同规则评测，可传上一局作比较。"
+                 "测速时看 checks.route 指定的角色、路段和目标。没有走完这段路就先补测。"
                  "另有 explore_playtest、revise_playtest 和 iterate_playtest，可委托已配置的本地模型服务。",
                  "inspect_playtest_profile begin_playtest read_playtest read_playtest_image control_playtest evaluate_playtest "
                  "comment_playtest read_job_timeline explore_playtest revise_playtest iterate_playtest", ["redflag-async-performance"]),

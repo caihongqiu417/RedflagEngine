@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "title": "把操作员的步速调到每秒 1.5 米",
+  "intent": "Valve · 两局按 route.json 复测。目标速度为每秒 1.5 米，允许相差 0.05 米/秒。",
+  "systems": [
+    {
+      "name": "assets/scenes/Valve.redflag",
+      "change": "102 / WalkSpeed  2.0 → 1.5 m/s（两局加载的版本已核对）"
+    }
+  ],
+  "steps": [
+    {
+      "action": "修改前 · 20261214T013556Z-4d9e510e22",
+      "expect": "操作员（102）第 37 至 136 帧，走了 0.90 米，游戏用时 0.450 秒，平均每秒 2.00 米。速度高于目标范围。"
+    },
+    {
+      "action": "修改后 · 20261214T013600Z-ff07c94f94",
+      "expect": "操作员（102）第 42 至 187 帧，走了 0.90 米，游戏用时 0.600 秒，平均每秒 1.50 米。满足本次配置中的检查条件。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修改前 · 试玩评测",
+      "file": "baseline.json",
+      "sha256": "f119200c1e9d6fe8953d737fa788c3ed7c226d04215479b3a59582e1d67f5c11"
+    },
+    {
+      "label": "修改前 · 操作员的逐帧位置",
+      "file": "baseline.csv",
+      "sha256": "40df0f24bc1a160a3f984c20942101d7238e09e0dc8b6e48f77db7b841bb74b8"
+    },
+    {
+      "label": "修改后 · 试玩评测",
+      "file": "session.json",
+      "sha256": "ed7782e07105803d3e3a64e6160e60a1ec62bbb9c87326853df04d54c767c62e"
+    },
+    {
+      "label": "修改后 · 操作员的逐帧位置",
+      "file": "session.csv",
+      "sha256": "7be1ee196af88fd6cfb89812cfd79cda336871801d6f87f9a78174d3af87f025"
+    },
+    {
+      "label": "修改后 · 第 145 至 153 帧",
+      "file": "session.jpg",
+      "sha256": "908cde5f160c498a8b1f9a3493f1e19e82ce50a8814b05d3b9bb6db32f556b08"
+    }
+  ]
+}

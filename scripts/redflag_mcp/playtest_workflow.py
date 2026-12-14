@@ -25,10 +25,13 @@ def editable_fields(project, profile):
 def propose_revision(project, folder, profile_name, instruction, endpoint):
     profile = load_profile(project,profile_name)
     evidence = assess(folder,profile)
+    if "route" in evidence and not evidence["route"]:
+        raise ValueError("这局没有测到路段速度，请先核对角色和轨迹，再重新试玩。")
     fields = editable_fields(project,profile)
     if not fields:
         raise ValueError("项目尚未为这个操作表指定可修改的字段。")
     evidence_text = json.dumps({"findings":evidence["findings"][:12],"metres":evidence["measured_moves_m"],
+                                "route":evidence.get("route"),
                                 "feedback":evidence["feedback"][-6:]},ensure_ascii=False)
     schema = {key:{k:v for k,v in spec.items() if k in ("current","range","choices","unit")}
               for key,spec in fields.items()}
@@ -129,6 +132,9 @@ def iterate(project,scene,intent,profile,rounds=4,revisions=1,endpoint="http://1
         write_json(folder/"iteration.json",report)
         if current(folder)["control"] != {"owner":"agent","generation":1}:
             report["stopped"]="handoff"
+            break
+        if "route" in assessment and not assessment["route"]:
+            report["stopped"] = "route_not_measured"
             break
         if not assessment["findings"] or index == revisions:
             break
