@@ -1,6 +1,7 @@
 """在含中文和空格的 Git 目录中，按仓库的四份配置启动 MCP。用本项目的 MCP 虚拟环境运行。"""
 import asyncio
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -11,6 +12,25 @@ from mcp import ClientSession, StdioServerParameters, stdio_client
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def check_repair(root):
+    # 模拟工程还原后只丢了配置。修复时沿用已安装的包，断网也能复测。
+    env = root / "bin-int/redflag-mcp"
+    (env / "pyvenv.cfg").unlink()
+    marker = env / "keep.txt"
+    marker.write_bytes(b"keep")
+
+    launch = ["python", "-X", "utf8", "scripts/redflag_mcp/launch.py"]
+    options = dict(cwd=root, input="", capture_output=True, encoding="utf8",
+                   env=dict(os.environ, REDFLAG_PROJECT="", PIP_NO_INDEX="1", PYTHONUTF8="1"))
+    missing = subprocess.run(launch, timeout=10, **options)
+    assert missing.returncode and "--setup" in missing.stderr, missing.stderr
+
+    setup = subprocess.run([*launch, "--setup"], timeout=90, **options)
+    assert setup.returncode == 0 and "Valve.redflag" in setup.stdout, (setup.stdout, setup.stderr)
+    assert marker.read_bytes() == b"keep"
+    print("PASS offline repair  Valve.redflag")
 
 
 async def check(root, config, name):
@@ -36,6 +56,7 @@ async def main(root):
     fields = Path("Redflag/src/Redflag/Scene/ComponentFields.json")
     (root / fields).parent.mkdir(parents=True)
     shutil.copyfile(ROOT / fields, root / fields)
+    check_repair(root)
 
     for name, key in ((".mcp.json", "mcpServers"), (".cursor/mcp.json", "mcpServers"),
                       (".vscode/mcp.json", "servers"), (".codex/config.toml", "mcp_servers")):

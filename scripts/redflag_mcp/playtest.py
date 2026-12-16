@@ -13,7 +13,7 @@ from tempfile import NamedTemporaryFile
 import time
 from uuid import uuid4
 
-from project import PROJECT, PYTHON, check_playtest_files, editor_path
+from project import PROJECT, PYTHON, check_playtest_files, editor_path, environment_exists
 
 
 DEFAULT_BUILD = "Debug"
@@ -287,7 +287,7 @@ def main():
     args = cli.parse_args()
     if args.action == "begin":
         # 从系统 Python 启动时，沿用 MCP 安装的场景解析和截图依赖。
-        if not args.prepare and PYTHON.is_file() and Path(sys.executable) != PYTHON:
+        if not args.prepare and environment_exists() and Path(sys.executable) != PYTHON:
             sys.exit(subprocess.call([PYTHON, "-X", "utf8", __file__, *sys.argv[1:]]))
         result = begin(args.project,args.scene,args.intent,not args.prepare)
     else:

@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from project import ENGINE, PROJECT, PYTHON
+from project import ENGINE, PROJECT, PYTHON, environment_exists
 
 
 SERVER = Path(__file__).resolve().with_name("server.py")
@@ -64,8 +64,8 @@ def main():
     project = args.project.resolve()
     if not (project / "assets").is_dir():
         sys.exit(f"游戏根目录应包含 assets 文件夹：{project}")
-    if not PYTHON.is_file():
-        sys.exit(f"缺少 MCP 虚拟环境 {PYTHON}。请按 scripts/redflag_mcp/README.md 安装依赖。")
+    if not environment_exists():
+        sys.exit("MCP 的 Python 环境不完整。请在仓库根目录运行 python scripts/redflag_mcp/launch.py --setup。")
     if Path(sys.executable) != PYTHON:
         return subprocess.call([str(PYTHON), "-X", "utf8", str(Path(__file__).resolve()), *sys.argv[1:]])
 

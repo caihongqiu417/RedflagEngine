@@ -12,6 +12,8 @@
 python scripts/redflag_mcp/launch.py --setup
 ```
 
+还原工程后，如果启动时提示 `failed to locate pyvenv.cfg`，用系统的 Python 再运行一次上面的命令。即使目录里还有 `python.exe`，它也需要这份配置才能找到对应的 Python。安装程序会在原目录补齐配置、安装所需依赖，再读取一个场景确认连接。缺包时仍需联网或提供本地安装包。[Python 虚拟环境说明](https://docs.python.org/3/library/venv.html) · [断网恢复与四个入口的测试](../../tests/check_mcp_launchers.py)
+
 **Claude Code** 从仓库根目录运行 `claude`。首次提示时允许项目的 `redflag`，在 `/mcp` 中查看连接。终端里的 `claude mcp get redflag` 可以区分“已经找到项目配置，等待同意”和“已经连接”。开启后，让它实际调用 `get_capabilities`，核对返回的游戏目录。[Claude Code 项目配置](../../.mcp.json) · [Claude Code 官方说明](https://code.claude.com/docs/en/mcp)
 
 **Cursor、VS Code 和 Codex** 用仓库根目录打开项目，启用项目自带的 Redflag MCP。**Claude Desktop 或其他支持本地 stdio MCP 的客户端**可以运行 `python scripts/redflag_mcp/connect.py`，把打印出的配置交给客户端。它使用当前克隆的完整路径，也适合从其他目录启动。为 Claude Desktop 自动合并配置可用 `python scripts/redflag_mcp/connect.py --install claude-desktop`，然后重启应用。若要编辑另一款游戏，生成配置时加 `--project "含有 assets 的游戏目录"`。[Cursor 配置](../../.cursor/mcp.json) · [VS Code 配置](../../.vscode/mcp.json) · [Codex 配置](../../.codex/config.toml) · [本地 MCP 客户端](https://modelcontextprotocol.io/docs/develop/connect-local-servers)

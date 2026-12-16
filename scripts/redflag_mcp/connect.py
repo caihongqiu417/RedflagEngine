@@ -7,8 +7,9 @@ from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
 
+from project import ENGINE, PYTHON, environment_exists
 
-ENGINE = Path(__file__).resolve().parents[2]
+
 CLIENTS = ("generic", "claude-desktop", "claude-code", "cursor", "vscode", "codex")
 
 
@@ -16,8 +17,7 @@ def server_config(project):
     project = project.expanduser().resolve()
     if not (project / "assets").is_dir():
         raise ValueError(f"游戏根目录应包含 assets 文件夹：{project}")
-    python = ENGINE / "bin-int/redflag-mcp" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    return {"command": str(python), "args": [str(ENGINE / "scripts/redflag_mcp/server.py")],
+    return {"command": str(PYTHON), "args": [str(ENGINE / "scripts/redflag_mcp/server.py")],
             "env": {"REDFLAG_PROJECT": str(project)}}
 
 
@@ -106,8 +106,8 @@ def main():
     try:
         server = server_config(args.project)
         if args.install:
-            if not Path(server["command"]).is_file():
-                raise ValueError("请先在仓库里创建 bin-int/redflag-mcp 虚拟环境并安装 requirements.txt。")
+            if not environment_exists():
+                raise ValueError("请先在仓库根目录运行 python scripts/redflag_mcp/launch.py --setup。")
             print(install_desktop(args.config or desktop_path(), server))
         else:
             print(client_config(args.client or "generic", server))

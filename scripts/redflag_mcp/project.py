@@ -15,6 +15,11 @@ def has_data(path):
     return path.is_file() and path.stat().st_size > 0
 
 
+def environment_exists():
+    # 还原工程后可能只剩 python.exe。缺了这份配置，解释器连 pip 也启动不了。
+    return has_data(PYTHON) and has_data(PYTHON.parents[1] / "pyvenv.cfg")
+
+
 def runtime_files(project, build, executable=None):
     """检查磁盘上的文件。游戏是否加载了正确的脚本，还得看开局后的事件。"""
     editor = Path(executable).resolve() if executable else editor_path(build)
