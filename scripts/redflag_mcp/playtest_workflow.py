@@ -38,6 +38,12 @@ def stop_reason(result):
                              "speech_recording", "speech_sequence", "speech_unconfirmed", "speech_incomplete"):
             return issue["kind"]
 
+    # 若只是还没等到事件，先继续试玩。已经测出走不动、字号过小等问题时仍可修订复测。
+    kinds = {issue["kind"] for issue in result["findings"]}
+    waiting = {"finish_not_observed", "transition_not_observed", "unfinished_transition"}
+    if "finish_not_observed" in kinds and kinds <= waiting:
+        return "finish_not_observed"
+
 
 def editable_fields(project, profile):
     fields = {}

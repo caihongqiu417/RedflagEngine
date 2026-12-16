@@ -199,7 +199,8 @@ def comment_playtest(session: str, seq: int, text: str, entity: str = "") -> dic
 
 @app.tool()
 def explore_playtest(session: str, profile: str, rounds: int = 4, use_images: bool = True) -> dict[str, object]:
-    """用本机模型试玩。连续两次按同一键都没观察到角色变化时，换个键试一次。probes 保留当时的轨迹摘要和事件。"""
+    """让本机模型最多操作 rounds 步。配置了 finish_events 时，finish_event 记录首次命中的事件，空值表示尚未观察到。
+    连续两次按同一键都没观察到角色变化时，换个键试一次。probes 保留当时的轨迹摘要和事件。"""
     try:
         return playtest_agent.explore(FORGE,playtest.run_folder(FORGE,session),profile,rounds,see=use_images)
     except (OSError, ValueError) as error:
@@ -218,7 +219,7 @@ def read_job_timeline(session: str, seq: int, baseline: str = "", baseline_seq: 
 @app.tool(annotations=READ_ONLY)
 def evaluate_playtest(session: str, profile: str, baseline: str = "") -> dict[str, object]:
     """核对位移、事件和帧耗时。checks.route 按轨迹测速，传 baseline 可看速度变化。checks.speech 核对指定角色的录音与播放进度。
-    probes 标出重复按键与换键后的反应，供人复查。遇到 asset_errors 先查脚本读取的文件，再做自动调参。"""
+    finish_not_observed 表示还没记录到配置中的目标事件。probes 标出重复按键与换键后的反应。遇到 asset_errors 先查脚本读取的文件。"""
     checks = playtest_metrics.load_profile(FORGE,profile)
     result = {}
     if baseline:

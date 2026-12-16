@@ -24,6 +24,24 @@
 
 在这张图里，蓝绿色物体是操作员，橙色物体是阀门。左图采于修改前第 2677 至 2682 帧，按 W 后操作员仍留在原地。右图采于修改后第 2520 至 2526 帧，操作员已走到阀门前，左上方提示阀门已打开。两局各自的帧号和经过时间都能在图上找到。原始会话包含按键回执、每帧的位置和从游戏窗口取得的图片。[两局原始记录](../output/validation/harness-valve)
 
+## 试玩目标与完成时间
+
+　　在 Forge 的「窗口 → 创作审查」打开「Valve · 到达控制台与开阀」，选择输入编号 1。操作员按 W 走了 1.25 米，左上角提示「E 打开阀门」。换到编号 3，模型按了 E，操作员留在原地，提示已变成「阀门已打开」。编号 2 是松开 W 的回执。两次操作中，走路改变了位置，开阀改变了任务状态。[实机操作对照](../output/validation/ai-probe-finish) · [带放大图的排错记录](../output/pdf/Redflag-Playtest-Finish.pdf)
+
+　　如果你也要让 Agent 检查一扇门或一个开关，先找到游戏确认操作成功时发出的事件。维修间的 [Operator.OnUpdate](../examples/valve-room/ValveRoom.cs) 会先检查玩家能否够到阀门，打开后才发出 `valve_open`。[试玩配置](../examples/valve-room/assets/playtests/valve.json) 把它写在 `finish_events` 中。列出多个名字时，任意一个出现就结束试玩，队友也可以先完成。若目标有明确的执行人、顺序或时限，再用 `checks.transitions` 限定角色和前后事件。成功和失败应取不同的事件名，工具只按名字匹配。
+
+　　调用 `explore_playtest` 时，`rounds` 表示这次最多操作几步。先让模型走一步，再用 `evaluate_playtest` 读 `current`。如果 `finish_event` 为空，且只发现 `finish_not_observed`，可以在仍由 AI 操作的同一局里继续。已经结束的游戏要重新开局。有人接管时先让人操作。游戏发出目标事件后，两项工具会给出相同的事件名、实体编号和首次出现的帧号。再请求试玩也不会重复按键。
+
+　　评测还会核对原有的位移、耗时和其他要求。只观察队友时，缺少结束事件仍返回 `observation_incomplete`。没有填写 `finish_events` 的项目沿用原有检查。只给结束事件、没有设置其他检查时，看到事件后返回 `observed`，自动调参不会据此保留改动。
+
+　　2026 年 12 月 16 日复查时，在样例副本里只去掉了开阀的计时要求，保留位移检查和开阀目标。旧评测在第 1554 帧给出通过，第 1751 帧才开阀。修复后，Release 在第 515 帧提示继续，按 E 后查到第 646 帧开阀。交付分支的 MCP 配合本机 Debug 播放器另跑一局，记录在第 620 帧。两局都由本地 Qwen3-VL-2B 根据画面和状态选择操作，使用 144 个图像 token 的上限。这次只验证操作与事件，未测试模型识别小字的准确率。
+
+　　维修站则由测试脚本先按 F1 看帮助，再按 V。第一次核对只有按键记录，没有切换视角。第 88 帧，相机 1100 发出 `camera_mode`，这次的内容是 `FirstPerson`。该配置只在内存里使用，原有游戏配置保持不变。[三次试玩和维修站的分段记录](../output/validation/ai-probe-finish/checkpoints.json)
+
+　　自动修订时，只缺目标事件会先停止调参。如果同时测到按住 W 仍走不动，工具可以提出修订，复测通过才保留。这次把样例走速改成零、字号改成 12，模型按任务要求恢复到每秒 2 米和字号 26，重新开局后第 497 帧开阀。另一个测试让角色走完测速路段但没有抵达终点，工具撤销了那次试改。后者用临时帧记录复现，见 [check_iteration_recovery.py](../tests/check_iteration_recovery.py)。
+
+　　可在仓库根目录用 MCP 虚拟环境运行 `python tests/check_iteration_recovery.py`。要让本机模型实际进游戏，先构建播放器和脚本、启动决策服务，再按 [check_playtest_iteration.py](../tests/check_playtest_iteration.py) 的 `--exe` 与 `--endpoint` 选择播放器和服务。脚本只改临时项目，成功后会把记录写入 `output/validation/harness-valve`。排查时参考了 [Gymnasium 对游戏结束与外部时间限制的区分](https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/)。Redflag 依据自身的游戏事件评测，没有增加训练框架依赖。
+
 ## 单局操作回看
 
 　　在「窗口 → 创作审查」选 “Valve · 操作回看”。操作员已经站在阀门前，模型又按了两次 W。两次按键期间，角色都留在原地。接着模型改按 E，操作员仍然没动，但游戏发出了 `valve_open`。如果只比较按键前后的位置，这三个动作看上去完全一样。[开阀记录与实拍](../output/validation/ai-probe-valve)

@@ -1,0 +1,446 @@
+{
+  "before": {
+    "session": "20261216T021456Z-a1e48cfd9e",
+    "scene": "assets/scenes/Valve.redflag",
+    "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "capture_interval_s": 0.25,
+    "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+    "build": "Release",
+    "frames": 1973,
+    "observations": [
+      {
+        "from": 1,
+        "to": 1554,
+        "channels": {
+          "state": 1554,
+          "input": 2,
+          "event": 27,
+          "image": 24,
+          "audio": 0,
+          "performance": 1554
+        },
+        "verdict": "met_checks",
+        "findings": [],
+        "actions": [
+          "walk"
+        ],
+        "distance_m": [
+          1.25
+        ]
+      },
+      {
+        "from": 1,
+        "to": 1872,
+        "channels": {
+          "state": 1872,
+          "input": 4,
+          "event": 34,
+          "image": 29,
+          "audio": 0,
+          "performance": 1872
+        },
+        "verdict": "met_checks",
+        "findings": [],
+        "actions": [
+          "open"
+        ],
+        "distance_m": [
+          1.25
+        ]
+      },
+      {
+        "from": 1,
+        "to": 1937,
+        "channels": {
+          "state": 1937,
+          "input": 4,
+          "event": 35,
+          "image": 30,
+          "audio": 0,
+          "performance": 1937
+        },
+        "verdict": "met_checks",
+        "findings": [],
+        "actions": [],
+        "distance_m": [
+          1.25
+        ]
+      }
+    ],
+    "events": [
+      {
+        "entity": "102",
+        "kind": "at_panel",
+        "text": "操作员已到达阀门。阀门仍关闭，按 E 即可打开。",
+        "seq": 1304
+      },
+      {
+        "entity": "102",
+        "kind": "valve_open",
+        "text": "已打开阀门",
+        "seq": 1751
+      }
+    ]
+  },
+  "after": {
+    "session": "20261216T022208Z-9c0e4d163d",
+    "scene": "assets/scenes/Valve.redflag",
+    "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "capture_interval_s": 0.25,
+    "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+    "build": "Release",
+    "frames": 838,
+    "observations": [
+      {
+        "from": 1,
+        "to": 515,
+        "channels": {
+          "state": 515,
+          "input": 2,
+          "event": 10,
+          "image": 9,
+          "audio": 0,
+          "performance": 515
+        },
+        "verdict": "findings",
+        "findings": [
+          {
+            "kind": "finish_not_observed",
+            "start": 1,
+            "end": 515,
+            "expected": [
+              "valve_open"
+            ]
+          }
+        ],
+        "finish_event": null,
+        "actions": [
+          "walk"
+        ],
+        "distance_m": [
+          1.25
+        ]
+      },
+      {
+        "from": 1,
+        "to": 781,
+        "channels": {
+          "state": 781,
+          "input": 4,
+          "event": 16,
+          "image": 14,
+          "audio": 0,
+          "performance": 781
+        },
+        "verdict": "met_checks",
+        "findings": [],
+        "finish_event": {
+          "kind": "valve_open",
+          "entity": "102",
+          "seq": 646
+        },
+        "actions": [
+          "open"
+        ],
+        "distance_m": [
+          1.25
+        ]
+      },
+      {
+        "from": 1,
+        "to": 818,
+        "channels": {
+          "state": 818,
+          "input": 4,
+          "event": 16,
+          "image": 14,
+          "audio": 0,
+          "performance": 818
+        },
+        "verdict": "met_checks",
+        "findings": [],
+        "finish_event": {
+          "kind": "valve_open",
+          "entity": "102",
+          "seq": 646
+        },
+        "actions": [],
+        "distance_m": [
+          1.25
+        ]
+      }
+    ],
+    "events": [
+      {
+        "entity": "102",
+        "kind": "at_panel",
+        "text": "操作员已到达阀门。阀门仍关闭，按 E 即可打开。",
+        "seq": 256
+      },
+      {
+        "entity": "102",
+        "kind": "valve_open",
+        "text": "已打开阀门",
+        "seq": 646
+      }
+    ]
+  },
+  "debug": {
+    "session": "20261216T023033Z-c9d9da121b",
+    "scene": "assets/scenes/Valve.redflag",
+    "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+    "capture_interval_s": 0.25,
+    "exe_sha256": "8c3fcc03c6fa11e6a806fba1fd5acf6366f1588af628daa1c65b5bc45fe1ce26",
+    "build": "Debug",
+    "frames": 804,
+    "observations": [
+      {
+        "from": 1,
+        "to": 498,
+        "channels": {
+          "state": 498,
+          "input": 2,
+          "event": 10,
+          "image": 8,
+          "audio": 0,
+          "performance": 498
+        },
+        "verdict": "findings",
+        "findings": [
+          {
+            "kind": "finish_not_observed",
+            "start": 1,
+            "end": 498,
+            "expected": [
+              "valve_open"
+            ]
+          }
+        ],
+        "finish_event": null,
+        "actions": [
+          "walk"
+        ],
+        "distance_m": [
+          1.25
+        ]
+      },
+      {
+        "from": 1,
+        "to": 754,
+        "channels": {
+          "state": 754,
+          "input": 4,
+          "event": 15,
+          "image": 12,
+          "audio": 0,
+          "performance": 754
+        },
+        "verdict": "met_checks",
+        "findings": [],
+        "finish_event": {
+          "kind": "valve_open",
+          "entity": "102",
+          "seq": 620
+        },
+        "actions": [
+          "open"
+        ],
+        "distance_m": [
+          1.25
+        ]
+      },
+      {
+        "from": 1,
+        "to": 787,
+        "channels": {
+          "state": 787,
+          "input": 4,
+          "event": 16,
+          "image": 12,
+          "audio": 0,
+          "performance": 787
+        },
+        "verdict": "met_checks",
+        "findings": [],
+        "finish_event": {
+          "kind": "valve_open",
+          "entity": "102",
+          "seq": 620
+        },
+        "actions": [],
+        "distance_m": [
+          1.25
+        ]
+      }
+    ],
+    "events": [
+      {
+        "entity": "102",
+        "kind": "at_panel",
+        "text": "操作员已到达阀门。阀门仍关闭，按 E 即可打开。",
+        "seq": 278
+      },
+      {
+        "entity": "102",
+        "kind": "valve_open",
+        "text": "已打开阀门",
+        "seq": 620
+      }
+    ]
+  },
+  "station": {
+    "session": "20261216T022324Z-fe48a122b2",
+    "scene": "assets/scenes/Watt-Station.redflag",
+    "scene_sha256": "b740b5ce3f388ff2d1d95a729e74d56a7cd193c458746a37ab4029b509314f46",
+    "capture_interval_s": 0.25,
+    "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+    "build": "Release",
+    "frames": 136,
+    "observations": [
+      {
+        "from": 1,
+        "to": 82,
+        "channels": {
+          "state": 82,
+          "input": 2,
+          "event": 17,
+          "image": 16,
+          "audio": 0,
+          "performance": 82
+        },
+        "verdict": "findings",
+        "findings": [
+          {
+            "kind": "finish_not_observed",
+            "start": 1,
+            "end": 82,
+            "expected": [
+              "camera_mode"
+            ]
+          }
+        ],
+        "finish_event": null,
+        "actions": [
+          "F1"
+        ]
+      },
+      {
+        "from": 1,
+        "to": 131,
+        "channels": {
+          "state": 131,
+          "input": 4,
+          "event": 19,
+          "image": 23,
+          "audio": 0,
+          "performance": 131
+        },
+        "verdict": "met_checks",
+        "findings": [],
+        "finish_event": {
+          "kind": "camera_mode",
+          "entity": "1100",
+          "seq": 88
+        },
+        "actions": [
+          "V"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "entity": "1100",
+        "kind": "camera_mode",
+        "text": "FirstPerson",
+        "seq": 88
+      }
+    ],
+    "checks": {
+      "actor": "1101",
+      "finish_events": [
+        "camera_mode"
+      ],
+      "checks": {
+        "required_channels": [
+          "state",
+          "image",
+          "input",
+          "performance"
+        ]
+      }
+    }
+  },
+  "iteration": {
+    "sessions": [
+      "20261216T022923Z-ec5e016f96",
+      "20261216T022931Z-45f093f489"
+    ],
+    "findings": [
+      "no_progress",
+      "no_progress",
+      "no_progress",
+      "transition_not_observed",
+      "finish_not_observed"
+    ],
+    "retest": {
+      "kind": "valve_open",
+      "entity": "102",
+      "seq": 497
+    },
+    "kept": "924a965b7fc9485394522642cb624039",
+    "fields": [
+      {
+        "asset": "assets/scenes/Valve.redflag",
+        "before": 0.0,
+        "after": 2.0
+      },
+      {
+        "asset": "assets/ui/panel.yaml",
+        "before": 12,
+        "after": 26
+      }
+    ]
+  },
+  "profile": {
+    "actor": "102",
+    "actions": {
+      "walk": {
+        "key": "W",
+        "seconds": 1.0,
+        "description": "向阀门走。操作员的 X 小于 0.75 时需要先走过去。"
+      },
+      "open": {
+        "key": "E",
+        "seconds": 0.18,
+        "description": "打开阀门。操作员 X 达到 0.75 米时能够到阀门。"
+      },
+      "retreat": {
+        "key": "S",
+        "seconds": 0.5,
+        "description": "离开阀门，向入口退回。"
+      }
+    },
+    "finish_events": [
+      "valve_open"
+    ],
+    "checks": {
+      "movement": {
+        "walk": {
+          "min_m": 0.15,
+          "until_event": "at_panel"
+        }
+      },
+      "required_channels": [
+        "state",
+        "image",
+        "input",
+        "performance"
+      ]
+    }
+  },
+  "model": {
+    "name": "Qwen3-VL-2B-Instruct",
+    "weights": "Q4_K_M",
+    "image_max_tokens": 144
+  }
+}

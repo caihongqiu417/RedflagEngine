@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "title": "Valve · 到达控制台与开阀",
+  "intent": "在同一局里两次检查试玩目标，核对模型按下 W 和 E 后，游戏分别记录了什么。",
+  "systems": [
+    {
+      "name": "角色和输入",
+      "change": "操作员走了 1.25 米才够到阀门。按 E 时位置保持不变。"
+    },
+    {
+      "name": "试玩目标",
+      "change": "第 646 帧记录到 valve_open，来自实体 102。"
+    },
+    {
+      "name": "模型选择",
+      "change": "在“操作对照”逐步查看。输入编号为 1、3。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "选择第 1 次输入 W",
+      "expect": "第 256 帧到达控制台。看左上角，游戏还提示按 E。第 515 帧核对时还没开阀。"
+    },
+    {
+      "action": "选择第 3 次输入 E",
+      "expect": "第 646 帧游戏报告开阀，左上角变成“阀门已打开”。再让模型继续，本局没有新增按键。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "本局 · 试玩评测",
+      "file": "session.json",
+      "sha256": "827b7d99fb7e613715bf277b65fd264b692255ea0c5183f3cd1e8534a9270f9f"
+    },
+    {
+      "label": "模型收到的画面 · 第 6 至 15 帧",
+      "file": "seen-1.jpg",
+      "sha256": "34d98220e8d20f62c23c2fe4b21220490cb369a19d7d3231a707c9e5b9cc4425"
+    },
+    {
+      "label": "松键后的画面 · 第 479 至 487 帧",
+      "file": "result-1.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "模型收到的画面 · 第 479 至 487 帧",
+      "file": "seen-3.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "松键后的画面 · 第 754 至 761 帧",
+      "file": "result-3.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "模型选择与实际按键",
+      "file": "choices.json",
+      "sha256": "d0038de5049ecd24e0fc813bec4787896d55b744dd84dda6d7c4f8ed8763d4c6"
+    },
+    {
+      "label": "修复前后、维修站换视角与走速复测的记录",
+      "file": "checkpoints.json",
+      "sha256": "2cf76f8e15a6194420237781c3251b8cad929ff9b86abbcca8a57a66ff609329"
+    }
+  ]
+}

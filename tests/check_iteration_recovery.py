@@ -157,6 +157,44 @@ class IterationRecovery(unittest.TestCase):
         self.assertEqual(self.iterate()["stopped"], "observation_incomplete")
         self.assertEqual(len(self.runs), 1)
 
+    def test_revert_when_only_speed_passes(self):
+        # 速度确实偏快，允许调整一次。复测走完了测速路段，但游戏仍未报告抵达。
+        actions = dict(walk=dict(key="W", seconds=.5, description="走到门外"))
+        write_json(self.profile, dict(read_json(self.profile), actions=actions, finish_events=["arrive"]))
+        result = self.iterate('{"Crouch":1}')
+        self.assertEqual(self.runs, [(3, 2), (3, 1)])
+        self.assertEqual(result["stopped"], "finish_not_observed")
+        self.assertIsNone(result["kept_change"])
+        self.assertEqual(YAML(typ="safe").load(self.asset)["Crouch"], 2)
+
+        review = creation_reviews.read(self.project, result["reviews"][0])
+        self.assertIn("还没记录到 arrive", review["steps"][-1]["expect"])
+        self.assertIsNone(result["attempts"][-1]["finish_event"])
+
+    def test_short_play_does_not_trigger_an_edit(self):
+        actions = dict(walk=dict(key="W", seconds=.5, description="走到门外"))
+        checks = dict(required_channels=["state"])
+        write_json(self.profile, dict(read_json(self.profile), actions=actions, finish_events=["arrive"], checks=checks))
+        result = self.iterate()
+        self.assertEqual(result["stopped"], "finish_not_observed")
+        self.assertFalse(result["changes"])
+        self.assertEqual(result["attempts"][0]["verdict"], "findings")
+
+        request = dict(session=self.folder.name, profile=self.profile.name)
+        creation_reviews.publish(self.project, "short", {"playtest": request})
+        record = creation_reviews.read(self.project, "short")
+        self.assertIn("还没记录到 arrive", record["systems"][1]["change"])
+
+        checks["transitions"] = [{"from": "start", "to": "arrive", "within_s": 3}]
+        report = assess(self.folder, dict(read_json(self.profile), checks=checks))
+        self.assertEqual(workflow.stop_reason(report), "finish_not_observed")
+
+    def test_finish_requires_event_names(self):
+        for invalid in ("arrived", ["arrive "], [""], [None]):
+            write_json(self.profile, dict(actor="7", finish_events=invalid))
+            with self.assertRaisesRegex(ValueError, "finish_events"):
+                load_profile(self.project, self.profile.name)
+
     def test_service_failure_does_not_change_speed(self):
         profile = read_json(self.profile)
         profile["checks"]["required_channels"] = ["audio"]
@@ -172,25 +210,33 @@ class IterationRecovery(unittest.TestCase):
         with patch("playtest_agent.ask_model") as model:
             result = explore(self.project, folder, self.profile.name, 1)
             self.assertEqual(result["steps"], [])
+            self.assertEqual(result["finish_event"], dict(seq=1, entity="7", kind="arrive"))
             model.assert_not_called()
         self.assertFalse(any((folder / "commands").iterdir()))
 
     def test_goal_reached_while_waiting_for_model(self):
         actions = dict(walk=dict(key="W", seconds=.5, description="走到门外"))
-        write_json(self.profile, dict(actor="7", actions=actions, finish_events=["arrive"]))
+        write_json(self.profile, dict(actor="7", actions=actions, finish_events=["open", "arrive"]))
         session = begin(self.project, self.scene, "等同伴到门外", launch=False)
         folder = run_folder(self.project, session["session"])
         actors = [dict(id="7", position=[0, 0, 0])]
-        append_event(folder / "frames.jsonl", dict(seq=1, actors=actors, events=[]))
+        frame = dict(actors=actors, inputs=[], frame_ms=10)
+        append_event(folder / "frames.jsonl", dict(frame, seq=1, seconds=.01, events=[]))
 
         def wait_for_companion(*args):
             arrival = dict(kind="arrive", entity="8", text="同伴到达门外")
-            append_event(folder / "frames.jsonl", dict(seq=2, actors=actors, events=[arrival]))
+            # 让抵达事件离开模型能看到的最近 16 条提示，随后另一人又开了门。
+            events = [arrival] + [dict(kind="waiting", entity="7")] * 17 + [dict(kind="open", entity="7")]
+            append_event(folder / "frames.jsonl", dict(frame, seq=2, seconds=.02, events=events))
             return "walk"
 
         with patch("playtest_agent.ask_model", side_effect=wait_for_companion):
             result = explore(self.project, folder, self.profile.name, 1, see=False)
         self.assertEqual(result["steps"], [])
+        self.assertEqual(result["finish_event"], dict(seq=2, entity="8", kind="arrive"))
+        report = assess(folder, read_json(self.profile))
+        self.assertEqual(report["finish_event"], result["finish_event"])
+        self.assertEqual(report["verdict"], "observed")
         self.assertFalse(any((folder / "commands").iterdir()))
 
     def test_only_skip_a_completed_move_for_one_step(self):

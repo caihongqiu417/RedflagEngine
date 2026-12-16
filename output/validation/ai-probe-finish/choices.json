@@ -1,0 +1,101 @@
+{
+  "session": "20261216T022208Z-9c0e4d163d",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "choices": [
+    {
+      "input": 1,
+      "choice": "walk",
+      "key": "W",
+      "allowed": [
+        "walk",
+        "open",
+        "retreat"
+      ],
+      "state_seq": 39,
+      "press": 166,
+      "release": 420,
+      "peak_m": 1.25,
+      "events": [
+        "at_panel"
+      ],
+      "state_changed": false,
+      "wait_ms": 649,
+      "retries": 0,
+      "seen": {
+        "file": "seen-1.jpg",
+        "seq": 6,
+        "seq_end": 15,
+        "hud_seq": 1,
+        "hud_text": {
+          "prompt": [
+            26,
+            30,
+            160,
+            32
+          ]
+        }
+      },
+      "result": {
+        "file": "result-1.jpg",
+        "seq": 479,
+        "seq_end": 487,
+        "hud_seq": 256,
+        "hud_text": {
+          "prompt": [
+            27,
+            30,
+            78,
+            32
+          ]
+        }
+      }
+    },
+    {
+      "input": 3,
+      "choice": "open",
+      "key": "E",
+      "allowed": [
+        "open",
+        "retreat"
+      ],
+      "state_seq": 548,
+      "press": 646,
+      "release": 702,
+      "peak_m": 0.0,
+      "events": [
+        "valve_open"
+      ],
+      "state_changed": false,
+      "wait_ms": 564,
+      "retries": 0,
+      "seen": {
+        "file": "seen-3.jpg",
+        "seq": 479,
+        "seq_end": 487,
+        "hud_seq": 256,
+        "hud_text": {
+          "prompt": [
+            27,
+            30,
+            78,
+            32
+          ]
+        }
+      },
+      "result": {
+        "file": "result-3.jpg",
+        "seq": 754,
+        "seq_end": 761,
+        "hud_seq": 646,
+        "hud_text": {
+          "prompt": [
+            26,
+            30,
+            83,
+            32
+          ]
+        }
+      }
+    }
+  ]
+}

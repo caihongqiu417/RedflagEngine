@@ -10,7 +10,7 @@ from urllib.error import URLError
 
 from playtest import FeedbackChanged, append_event, await_receipt, current, feedback_notes, frames, issue, read_json, writer_lock
 from playtest_exploration import Exploration
-from playtest_metrics import load_profile
+from playtest_metrics import finish_event, load_profile
 
 
 def last_rows(path, count):
@@ -147,17 +147,21 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
     history = []
     decisions = last_rows(folder/"decisions.jsonl", 1)
     after_seq = decisions[0]["to"] if decisions else 0
-    if not actions and not controls.get("finish_events"):
+    finish = controls.get("finish_events")
+    completed = None
+    if not actions and not finish:
         raise ValueError("只观察角色时，请在 finish_events 指定观察到哪个事件结束。")
 
     def reached_goal():
         # 从上次读完的位置继续。角色状态、按键和到达事件都来自同一批完整帧。
-        nonlocal offset, after_seq, latest_frame, last_step
+        nonlocal offset, after_seq, latest_frame, last_step, completed
         while True:
             batch = frames(folder,offset,600)
             offset = batch["offset"]
             for item in batch["frames"]:
                 latest_frame = item
+                if finish and completed is None:
+                    completed = finish_event(item, finish)
                 if actions:
                     # 人接管过，或另一个客户端先按了键，上一张截图就不能代表这次操作后的状态。
                     if item.get("generation", 1) != generation or item.get("owner", "agent") != "agent":
@@ -173,9 +177,9 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
                                if event["kind"] != "frame_cost")
             if len(batch["frames"]) < 600:
                 break
-        finished = any(e["kind"] in controls.get("finish_events", ()) for e in history)
+        # 模型只看最近 16 条提示。完成目标的那一帧单独保留，后续事件再多也能查到。
         del history[:-16]
-        return finished
+        return completed is not None
 
     observe_until = time.monotonic() + 90
     retries = 0
@@ -320,4 +324,7 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
     if see and steps:
         latest_picture(folder, steps[-1]["to"], active)
     reached_goal()
-    return {"steps":steps, "control":read_json(folder/"handoff.json"), "probes":exploration.probes}
+    result = dict(steps=steps, control=read_json(folder / "handoff.json"), probes=exploration.probes)
+    if finish:
+        result["finish_event"] = completed
+    return result

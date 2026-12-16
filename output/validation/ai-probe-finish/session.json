@@ -1,0 +1,160 @@
+{
+  "scene": "assets/scenes/Valve.redflag",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "profile": "valve.json",
+  "model_choices": [
+    {
+      "input": 1,
+      "choice": "walk",
+      "image_seq": 6
+    },
+    {
+      "input": 3,
+      "choice": "open",
+      "image_seq": 479
+    }
+  ],
+  "assessment": {
+    "session": "20261216T022208Z-9c0e4d163d",
+    "actor": "102",
+    "actor_name": "操作员",
+    "from": 1,
+    "to": 838,
+    "status": "stopped",
+    "verdict": "met_checks",
+    "channels": {
+      "state": 838,
+      "input": 4,
+      "event": 16,
+      "image": 15,
+      "audio": 0,
+      "performance": 838
+    },
+    "frame_ms": {
+      "p50": 4.182999953627586,
+      "p95": 8.578100241720676,
+      "p99": 16.414200887084007
+    },
+    "events": {
+      "play": 1,
+      "frame_cost": 13,
+      "at_panel": 1,
+      "valve_open": 1
+    },
+    "probes": [],
+    "findings": [],
+    "finish_event": {
+      "kind": "valve_open",
+      "entity": "102",
+      "seq": 646
+    },
+    "screens": [
+      {
+        "seq": 6,
+        "seq_end": 15,
+        "file": "images/000000006.jpg",
+        "mean_luma": 0.1844,
+        "change": null
+      },
+      {
+        "seq": 70,
+        "seq_end": 73,
+        "file": "images/000000070.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 102,
+        "seq_end": 107,
+        "file": "images/000000102.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 161,
+        "seq_end": 168,
+        "file": "images/000000161.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 225,
+        "seq_end": 233,
+        "file": "images/000000225.jpg",
+        "mean_luma": 0.1839,
+        "change": 0.0101
+      },
+      {
+        "seq": 288,
+        "seq_end": 295,
+        "file": "images/000000288.jpg",
+        "mean_luma": 0.1822,
+        "change": 0.0084
+      },
+      {
+        "seq": 352,
+        "seq_end": 359,
+        "file": "images/000000352.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0039
+      },
+      {
+        "seq": 415,
+        "seq_end": 422,
+        "file": "images/000000415.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 479,
+        "seq_end": 487,
+        "file": "images/000000479.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 542,
+        "seq_end": 550,
+        "file": "images/000000542.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 582,
+        "seq_end": 585,
+        "file": "images/000000582.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 627,
+        "seq_end": 635,
+        "file": "images/000000627.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 690,
+        "seq_end": 697,
+        "file": "images/000000690.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0001
+      },
+      {
+        "seq": 754,
+        "seq_end": 761,
+        "file": "images/000000754.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 818,
+        "seq_end": 825,
+        "file": "images/000000818.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      }
+    ]
+  },
+  "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71"
+}

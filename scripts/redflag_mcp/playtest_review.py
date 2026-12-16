@@ -79,6 +79,7 @@ def outcome(result):
             "no_progress": "移动距离不足",
             "movement_interrupted": "移动期间有人接管",
             "transition_not_observed": "未观察到预期事件",
+            "finish_not_observed": "没等到试玩目标事件",
             "observation_incomplete": "记录结束时仍未看到约定的事件",
             "late_transition": "两次事件之间的等待超过设定时间",
             "missing_channel": "缺少必要的记录",
@@ -249,6 +250,15 @@ def describe_edit(op, scene, loaded, profile):
     return dict(name=op["asset"], change=f"{name}  {before} → {value}（{source}）")
 
 
+def describe_finish(result, profile):
+    event = result.get("finish_event")
+    if event:
+        source = f"，来自实体 {event['entity']}" if event["entity"] is not None else ""
+        return f"第 {event['seq']} 帧记录到 {event['kind']}{source}。"
+    names = " 或 ".join(profile.get("finish_events", []))
+    return f"还没记录到 {names}。请继续试玩并核对游戏事件。" if names else ""
+
+
 def describe_result(result, profile):
     if "speech_lines" in result:
         checked = result["speech_lines"]
@@ -260,20 +270,23 @@ def describe_result(result, profile):
         failures = result["audio_events"].get("failed", 0)
         audio = f"另有 {failures} 次语音请求失败。" if failures else ""
 
+    summary = describe_finish(result, profile)
+    if not summary or result["finish_event"] or len(result["findings"]) > 1:
+        summary += outcome(result)
+    summary += audio
     route = result.get("route")
     if route:
         return (f"{route['actor_name'] or '实体'}（{route['actor']}）第 {route['from']} 至 {route['to']} 帧，"
                 f"走了 {route['distance_m']:.2f} 米，游戏用时 {route['game_seconds']:.3f} 秒，"
-                f"平均每秒 {route['speed_mps']:.2f} 米。" + outcome(result) + audio)
+                f"平均每秒 {route['speed_mps']:.2f} 米。" + summary)
     if "route" in result:
-        return f"观察实体 {profile['checks']['route']['actor']}。" + outcome(result) + audio
+        return f"观察实体 {profile['checks']['route']['actor']}。" + summary
 
     # 提案可能改了同伴，但试玩配置测的是玩家。直接写出实际观测的角色。
     subject = f"{result['actor_name'] or '实体'}（{result['actor']}）"
     moves = result["measured_moves_m"]
     movement = f"{subject}第一次移动了 {moves[0]:.2f} 米。" if moves else f"本局观察{subject}。"
-    events = "".join(f"{name} 发生 {result['events'].get(name, 0)} 次。" for name in profile.get("finish_events", []))
-    return movement + events + outcome(result) + audio
+    return movement + summary
 
 
 def comparison_issue(before, after, edited):
@@ -348,7 +361,9 @@ def collect_probes(project, stage, request):
     assessment = {key: result[key] for key in ("session", "actor", "actor_name", "from", "to", "status", "verdict",
                                                "channels", "frame_ms", "events", "probes")}
     assessment["findings"] = [{k: v for k, v in issue.items() if k != "file"} for issue in result["findings"]]
-    for field in ("hud_heights", "hud_changes"):
+    if "finish_event" in result:
+        record["systems"].append(dict(name="试玩目标", change=describe_finish(result, profile)))
+    for field in ("finish_event", "hud_heights", "hud_changes"):
         if field in result:
             assessment[field] = result[field]
     if "hud_changes" in result:

@@ -39,6 +39,7 @@ WORKFLOWS = {
                  "测速时看 checks.route 指定的角色、路段和目标。没有走完这段路就先补测。"
                  "检查语音时用 checks.speech 指定角色，查看 speech_lines。finish 为 true 时要确认整句播完。"
                  "用 explore_playtest 试玩，revise_playtest 只提议。要让本地模型自动修改和复测，用 iterate_playtest。"
+                 "若只缺 finish_events 指定的事件，确认操作权仍在 AI 手里，再继续本局。用 evaluate_playtest 核对 finish_event 和其他检查结果。"
                  "用 reviews 查看每次与原局的对照，kept_change 表示最终保留的修改。遇到 feedback_changed 先读新意见。"
                  "playtest.pending_trials 列出复测未确认的改动，也包含正在试玩的改动。下一轮自动调参先恢复已中断的试改，冲突时核对作者的编辑。",
                  "inspect_playtest_profile begin_playtest read_playtest read_playtest_image control_playtest evaluate_playtest "

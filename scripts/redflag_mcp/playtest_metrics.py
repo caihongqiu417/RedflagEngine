@@ -17,9 +17,19 @@ def load_profile(project, name):
     if not path.is_relative_to(root) or path.suffix != ".json":
         raise ValueError("请选择项目的试玩配置。")
     profile = read_json(path)
+    finish = profile.get("finish_events", [])
+    if not isinstance(finish, list) or any(not isinstance(name, str) or not name or name != name.strip() for name in finish):
+        raise ValueError('finish_events 请填事件名列表，例如 ["valve_open"]。名称首尾不要留空格。')
     if not isinstance(profile.get("one_field_at_a_time", False), bool):
         raise ValueError("one_field_at_a_time 只能填写 true 或 false。")
     return profile
+
+
+def finish_event(frame, names):
+    # 队友也能完成目标。留下实际发出事件的实体和帧号，回看时可以直接定位。
+    for event in frame["events"]:
+        if event["kind"] in names:
+            return dict(kind=event["kind"], entity=event.get("entity"), seq=frame["seq"])
 
 
 def percentiles(values):
@@ -125,6 +135,8 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
     actor = str(profile["actor"])
     actor_name = ""
     timings, events, inputs, issues = [], [], [], []
+    finish = profile.get("finish_events")
+    completed = None
     first = last = prev_time = previous = None
     decisions = list(rows(folder / "decisions.jsonl"))
     exploration = Exploration(profile)
@@ -158,6 +170,8 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
         else:
             finding("invalid_frame_time", seq, seq)
         events.extend(dict(item, seq=seq, seconds=now) for item in frame["events"])
+        if finish and completed is None:
+            completed = finish_event(frame, finish)
         generation = frame.get("generation", 1)
         inputs.extend(dict(item, seq=seq, seconds=now, generation=generation)
                       for item in frame["inputs"])
@@ -203,11 +217,6 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
 
     if "max_step_m" in rules and not step_observed:
         finding("step_not_observed", first, last, actor=actor)
-
-    # 观察队友时没有按键回执。等到约定的事件，才能确认这一段已经录完。
-    finish = profile.get("finish_events")
-    if profile.get("actions") == {} and finish and not any(e["kind"] in finish for e in events):
-        finding("observation_incomplete", first, last, expected=finish)
 
     if route and first is not None and (route.problem or not route.result):
         start = first if route.begin is None else route.begin
@@ -295,6 +304,11 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
     status = read_json(folder/"status.json") if (folder/"status.json").is_file() else {}
     if status.get("state") == "exited" and status.get("exit_code") != 0:
         finding("game_exited",last,last,exit_code=status.get("exit_code"))
+
+    # 按键和位移都正常，游戏也可能还在等玩家执行下一步。
+    if finish and completed is None:
+        kind = "observation_incomplete" if profile.get("actions") == {} else "finish_not_observed"
+        finding(kind, first, last, expected=finish)
     rejected = []
     for receipt in sorted((folder/"receipts").glob("*.json")):
         ack = read_json(receipt)
@@ -308,6 +322,9 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
             "travel_m":travelled,"measured_moves_m":measured,"rejected_inputs":rejected,
             "redundant_inputs":redundant, "probes":exploration.probes,
             "feedback":feedback_notes(folder),"findings":issues}
+    if finish:
+        result["finish_event"] = completed
+
     # 可选文件缺失时游戏仍可运行。保留脚本收到的错误，调参前先核对测试项目。
     if result["events"].get("script_asset_error"):
         result["asset_errors"] = [{"seq": e["seq"], "message": e["text"]}

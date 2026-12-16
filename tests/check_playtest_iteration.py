@@ -92,6 +92,8 @@ def main():
 
     first,last = result["attempts"]
     assert any(i["kind"]=="no_progress" for i in first["findings"]),first
+    assert first["finish_event"] is None and "finish_not_observed" in {i["kind"] for i in first["findings"]}
+    assert last["finish_event"]["kind"] == "valve_open"
     assert last["verdict"]=="met_checks" and last["events"]["valve_open"]==1,last
     assert len(result["changes"])==1,result
     assert result["stopped"] == "met_checks" and result["kept_change"] == result["changes"][0]

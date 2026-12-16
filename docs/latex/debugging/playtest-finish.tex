@@ -1,0 +1,37 @@
+\clearpage
+\section{试玩中的目标事件}
+
+开阀需要两次操作。先按 W 走近控制台，左上角出现“E 打开阀门”。再按 E，提示变成“阀门已打开”。两张图里，操作员和阀门的位置完全相同。只看走了多远，第一步就已经满足了位移要求。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.48\linewidth]{../../../output/validation/ai-probe-finish/result-1.jpg}\hfill
+\includegraphics[width=.48\linewidth]{../../../output/validation/ai-probe-finish/result-3.jpg}\\[3pt]
+\includegraphics[width=.48\linewidth,trim=15bp 645bp 1030bp 12bp,clip]{../../../output/validation/ai-probe-finish/result-1.jpg}\hfill
+\includegraphics[width=.48\linewidth,trim=15bp 645bp 1030bp 12bp,clip]{../../../output/validation/ai-probe-finish/result-3.jpg}
+\caption*{维修间样例的 Release 实拍。左图采自第 479 至 487 帧，右图采自第 754 至 761 帧。下排放大同一处提示。}
+\end{figure}
+
+原来的试玩程序知道何时停手，评测程序却只在旁观队友时检查结束事件。为了单独复现这个问题，我们在样例副本里去掉了“抵达后 30 秒内开阀”的计时要求，保留开阀目标、位移和记录完整性检查。让模型只操作一步，旧版在第 1554 帧就给出了通过。那一局直到第 1751 帧才开阀。
+
+\subsection*{两次操作，三次核对}
+
+修复后再开一局，模型仍先走了 1.25 米。下表的帧号来自这一局。游戏逐帧记事件，截图每隔一段时间拍一次，所以能从记录里查到开阀的确切时刻。
+
+\noindent\begin{tabularx}{\linewidth}{L{30mm}YL{40mm}}
+\toprule
+核对时刻 & 已经发生的操作 & 评测结果 \\
+\midrule
+第 515 帧 & 按 W 后，第 256 帧到达控制台。 & 仍需开阀 \\
+第 781 帧 & 按 E 后，第 646 帧记录到 \code{valve\_open}。 & 通过，操作员编号 102 \\
+第 818 帧 & 再次请求试玩，未发出新按键。 & 仍指向第 646 帧 \\
+\bottomrule
+\end{tabularx}
+
+在同一局再次请求试玩，模型没有再按键。即使队友先完成了任务，评测也会保留最早那条符合条件的记录。要检查某个指定角色有没有按时完成，还要在 \code{checks.transitions} 里填写角色编号和时间。
+
+\subsection*{未完成时的处理}
+
+如果只是少走了一步，先继续试玩。若已经按住 W 却走不动，就有了可以检查的具体问题。在另一个副本里，我们把走速调成零。模型按要求恢复到每秒 2 米，并把提示字号从 12 改回 26。重新开局后，第 497 帧记录到开阀，工具才保留修改。这两个数值来自这次测试任务。
+
+\note{源码在 \path{scripts/redflag_mcp}。对照 \code{playtest\_agent.py} 的 \code{play\_rounds}、\code{playtest\_metrics.py} 的 \code{assess} 和 \code{playtest\_workflow.py} 的 \code{stop\_reason}。原始操作对照与复测摘要见 \path{output/validation/ai-probe-finish}。}
