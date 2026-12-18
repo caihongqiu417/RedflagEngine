@@ -14,11 +14,15 @@ def action_keys(profile):
 
 
 class Exploration:
-    """记录连续两次操作都没观察到变化的片段，以及接下来换键时的实际结果。"""
+    """试玩和回看共用同一段轨迹，跟踪角色到达的位置和重复操作的结果。"""
 
     def __init__(self, profile):
         self.actor = str(profile["actor"])
         self.keys = action_keys(profile)
+        movement = profile.get("checks", {}).get("movement", {})
+        self.goals = {name: rule["until_event"] for name, rule in movement.items()
+                      if isinstance(rule, dict) and rule.get("until_event")}
+        self.arrivals = {}
         self.probes = []
         self.previous = None
         self.held = set()
@@ -29,6 +33,23 @@ class Exploration:
         self.first = None
         self.pending = None
 
+    def track_arrivals(self, frame, moved):
+        # 进入操作范围时 W 可能还没松开。这一步可以继续走，松键后再移动就要重新确认到达。
+        if moved and self.arrivals:
+            goal = self.goals.get(self.current["choice"]) if self.current else None
+            hit = self.arrivals.get(goal)
+            self.arrivals = {}
+            if hit and hit["seq"] > self.current["from"]:
+                self.arrivals[goal] = hit
+
+        for event in frame["events"]:
+            name = event["kind"]
+            if name in self.arrivals or name not in self.goals.values() or str(event.get("entity")) != self.actor:
+                continue
+
+            # 原地重复触发时保留第一次到达的帧号。旧帧和正在等回复的请求仍持有上一份记录。
+            self.arrivals = {**self.arrivals, name: dict(kind=name, entity=self.actor, seq=frame["seq"])}
+
     def observe(self, frame, actor):
         seq = frame["seq"]
         generation = frame.get("generation", 1)
@@ -37,6 +58,7 @@ class Exploration:
         if (frame.get("owner", "agent") != "agent" or "seconds" not in frame or
                 not actor or not coordinates(actor.get("position"), 3)):
             self.held.clear()
+            self.arrivals = {}
             self.reset()
             return
 
@@ -44,8 +66,14 @@ class Exploration:
         self.previous = (seq, generation, now, actor)
         if not previous or previous[0] + 1 != seq or previous[1] != generation or previous[2] > now:
             self.held.clear()
+            self.arrivals = {}
             self.reset()
+            self.track_arrivals(frame, moved=False)
             return
+
+        before = previous[3]
+        if self.goals:
+            self.track_arrivals(frame, before["position"] != actor["position"])
 
         # 同时按两个键时，无法把这一步的变化归到某一个键上。等全部松开再看下一步。
         inputs = frame.get("inputs", [])
@@ -56,7 +84,6 @@ class Exploration:
             elif item["op"] == "release":
                 self.held.discard(item.get("key"))
 
-        before = previous[3]
         if inputs:
             item = inputs[0]
             key, op = item.get("key"), item["op"]

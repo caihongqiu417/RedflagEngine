@@ -58,6 +58,8 @@ def outcome(result):
         return f"第 {result['asset_errors'][0]['seq']} 帧有脚本没能读取资产。请先核对项目文件，再调参复测。"
     if result["findings"]:
         first = result["findings"][0]
+        if first["kind"] == "no_progress":
+            return describe_move(first)
         if first["kind"] == "hud_change_not_observed":
             if "before_s" in first and max(first["before_s"], first["after_s"]) > first["within_s"]:
                 return (f"{first['event']} 前一张图从事件前 {first['before_s']:.2f} 秒开始采集，"
@@ -76,7 +78,6 @@ def outcome(result):
             return f"没有拍到位置明确的 {first['text']}，请在提示出现时补录。"
         reason = {
             "unfinished_transition": "没有观察到后续事件",
-            "no_progress": "移动距离不足",
             "movement_interrupted": "移动期间有人接管",
             "transition_not_observed": "未观察到预期事件",
             "finish_not_observed": "没等到试玩目标事件",
@@ -333,6 +334,29 @@ def describe_probe(probe, choices):
     return dict(action=action, expect=text + ("，".join(changes) if changes else "仍未观察到变化") + "。")
 
 
+def describe_move(issue):
+    return (f"第 {issue['start']} 至 {issue['end']} 帧，{issue['action']} 的起点和终点相距 "
+            f"{issue['metres']:.3g} 米，配置要求至少 {issue['minimum_m']:g} 米。")
+
+
+def save_move_pictures(record, stage, run, result, issue):
+    # 用同一种动作对照两次位置。只选整张图都在操作期间采集的画面。
+    repeats = [step for step in result["redundant_inputs"]
+               if step["action"] == issue["action"] and step["to"] <= issue["start"]]
+    spans = []
+    if repeats:
+        last = max(repeats, key=lambda step: step["to"])
+        spans.append(("repeat", "到达后原地重试", last["from"], last["to"]))
+    spans.append(("move", "位移不足", issue["start"], issue["end"]))
+
+    for key, label, start, end in spans:
+        shot = next((p for p in reversed(result["screens"]) if start < p["seq"] <= p["seq_end"] <= end), None)
+        if shot:
+            save_picture(record, stage, run, key, label, shot)
+        elif key == "move":
+            record["systems"][0]["change"] += "这段操作期间没有采集到完整画面。"
+
+
 def collect_probes(project, stage, request):
     run, session = checked_run(project, request["session"])
     profile = load_profile(project, request["profile"])
@@ -341,10 +365,14 @@ def collect_probes(project, stage, request):
         raise ValueError(f"试玩 {run.name} 的帧号或时间不连续，无法核对连续操作。")
 
     probes = result["probes"]
+    move = next((issue for issue in result["findings"] if issue["kind"] == "no_progress"), None)
     scene = Path(session["scene"])
     subject = f"{result['actor_name'] or '实体'}（{result['actor']}）"
     summary = f"有 {len(probes)} 段重复操作可回看。请结合画面判断角色当时能否行动。"
     title = f"{scene.stem} · 操作回看"
+    if move:
+        title = f"{scene.stem} · 位移不足"
+        summary = describe_move(move)
     if result.get("asset_errors"):
         title = f"{scene.stem} · 脚本读取资产失败"
         summary += outcome(result)
@@ -354,13 +382,19 @@ def collect_probes(project, stage, request):
     choices = {s["input"]: {"input": s["input"], "choice": s["choice"], "image_seq": s.get("image_seq")}
                for s in rows(run / "decisions.jsonl") if s.get("input") and str(s.get("actor")) == result["actor"]}
     record["steps"] = [describe_probe(probe, choices) for probe in probes[:3]]
-    if not probes:
+    if move:
+        key = profile.get("actions", {}).get(move["action"], {}).get("key", move["action"])
+        record["steps"].insert(0, dict(action=f"核对 {key} 的起止位置", expect="对照画面和按键记录，检查角色是否仍在目标旁。"))
+    elif not probes:
         record["steps"].append(dict(action="核对连续操作", expect="没有找到连续两次操作都未观察到变化的片段。"))
 
     # 留下原局编号以便追查。开发者批注、语音内容和启动参数只随原始试玩保存。
     assessment = {key: result[key] for key in ("session", "actor", "actor_name", "from", "to", "status", "verdict",
                                                "channels", "frame_ms", "events", "probes")}
     assessment["findings"] = [{k: v for k, v in issue.items() if k != "file"} for issue in result["findings"]]
+    if result["measured_moves_m"]:
+        assessment["measured_moves_m"] = result["measured_moves_m"]
+        assessment["redundant_inputs"] = result["redundant_inputs"]
     if "finish_event" in result:
         record["systems"].append(dict(name="试玩目标", change=describe_finish(result, profile)))
     for field in ("finish_event", "hud_heights", "hud_changes"):
@@ -385,7 +419,7 @@ def collect_probes(project, stage, request):
         if not result.get("asset_errors"):
             page = "批注与操作" if annotated else "操作对照"
             record["title"] = f"{scene.stem} · {page}"
-        if annotated and not probes:
+        if annotated and not probes and not move:
             record["steps"] = [dict(action="在操作对照中选择一步", expect="核对随请求发送的批注编号，再看游戏收到的按键和实际结果。")]
         ids = "、".join(str(d["input"]) for d in decisions)
         record["systems"].append(dict(name="模型选择", change=f"在“操作对照”逐步查看。输入编号为 {ids}。"))
@@ -394,6 +428,10 @@ def collect_probes(project, stage, request):
     if not pictures:
         record["systems"][0]["change"] += "本局没有可用的实拍画面。"
         return record
+    if move:
+        save_move_pictures(record, stage, run, result, move)
+        if not probes:
+            return record
     if not probes:
         save_picture(record, stage, run, "session", "本局最后一张实拍", pictures[-1])
         return record

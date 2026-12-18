@@ -42,6 +42,20 @@
 
 　　可在仓库根目录用 MCP 虚拟环境运行 `python tests/check_iteration_recovery.py`。要让本机模型实际进游戏，先构建播放器和脚本、启动决策服务，再按 [check_playtest_iteration.py](../tests/check_playtest_iteration.py) 的 `--exe` 与 `--endpoint` 选择播放器和服务。脚本只改临时项目，成功后会把记录写入 `output/validation/harness-valve`。排查时参考了 [Gymnasium 对游戏结束与外部时间限制的区分](https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/)。Redflag 依据自身的游戏事件评测，没有增加训练框架依赖。
 
+## 离开目标后的位移检查
+
+　　在 Forge 的「窗口 → 创作审查」打开「Valve · 位移不足」。第一张图里，操作员已经站在控制台前，按 W 没有继续向前走。第二张图里，操作员已经退开，再按 W 仍然走不动。打开 [按键和位置记录](../output/validation/ai-probe-movement/trajectory.json)，对照 `blocked.inputs` 中的后退和最后一次前进。操作员已经从 1.250 米退到约 0.125 米，最后一次按住 W，起点和终点却重合了。[图解与源码](../output/pdf/Redflag-Playtest-Movement.pdf)
+
+　　这个故障是测试脚本在维修间副本中刻意制造的。按 E 开阀后，脚本停用了 W。旧版只要查到这名操作员曾经到达过，就不再检查往后走了多远。用新旧程序重放同一局的 1,334 帧，旧版给出通过，新版只标出最后那次前进。第 1013 帧是按键前的位置，游戏在第 1014 帧收到 W，第 1261 帧收到了松键。换回正常样例，最后一次前进走了 1.134 米。
+
+　　[维修间配置](../examples/valve-room/assets/playtests/valve.json) 在 `checks.movement.walk` 里写了两项约定。每次前进至少要走 `min_m` 指定的 0.15 米。操作员自己发出 `until_event` 指定的 `at_panel` 后，若一直留在原处，再按 W 走了零米，评测会把这一步记进 `redundant_inputs`，方便回看。首次走近仍按 0.15 米检查。距离取按键前后两点的直线距离，往返同一位置时需要再看中间的轨迹。
+
+　　[Exploration.track_arrivals](../scripts/redflag_mcp/playtest_exploration.py) 允许操作员进入开阀范围后，继续走完当时那一步。松键后，只要记录的坐标变化，到达记录就会失效。这项判断没有设置距离容差。有人接管、角色暂时消失或记录缺帧时，工具也会放弃旧记录。自动试玩和[事后评测](../scripts/redflag_mcp/playtest_metrics.py) 共用这一判断。模型思考期间如果角色被推开，[试玩程序](../scripts/redflag_mcp/playtest_agent.py) 会更新可选动作再询问模型。测试用模拟回复复现了这种时序。
+
+　　另用维修站 Release 实测，队友 1102 先到达，玩家 1101 随后按 W、S、W，三次分别移动 1.704、1.870 和 1.931 米。为了单独检查事件属于谁，这一局在内存中沿用了样例的 0.15 米要求，前进时检查 `watt_arrive`。游戏的试玩配置没有改动。独立维修间还用本地 Qwen3-VL-2B 另跑了两局，第一局走速为零，模型恢复走速和提示字号后重新开局，在第 493 帧开阀。
+
+　　复测需要先构建 Release 播放器和脚本。在仓库根目录激活 MCP 的 Python 环境后，运行 `python tests/check_playtest_movement.py` 检查故障副本，再运行 `python tests/check_playtest_hud_return.py` 检查正常往返。前者会打印临时项目的试玩目录，原始帧在其中的 `frames.jsonl`。只检查接管、缺帧和到达时机时，可以运行 `python tests/check_playtest_evidence.py`。
+
 ## 单局操作回看
 
 　　在「窗口 → 创作审查」选 “Valve · 操作回看”。操作员已经站在阀门前，模型又按了两次 W。两次按键期间，角色都留在原地。接着模型改按 E，操作员仍然没动，但游戏发出了 `valve_open`。如果只比较按键前后的位置，这三个动作看上去完全一样。[开阀记录与实拍](../output/validation/ai-probe-valve)

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "title": "Valve · 位移不足",
+  "intent": "维修间测试副本在开阀后停用前进键。对照同一局的两次 W，检查评测能否发现退开后无法走回控制台。",
+  "systems": [
+    {
+      "name": "角色和输入",
+      "change": "第 1013 至 1261 帧，walk 的起点和终点相距 0 米，配置要求至少 0.15 米。"
+    },
+    {
+      "name": "试玩目标",
+      "change": "第 703 帧记录到 valve_open，来自实体 102。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "对照两次按住 W 时的位置",
+      "expect": "第一张图里操作员已到控制台，第二张图里已经退开。查看轨迹记录，只有最后一次前进低于要求。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "本局 · 试玩评测",
+      "file": "session.json",
+      "sha256": "bf98a759d39c8c8729c43d30806168e5a1d6d534490036a374bdd619cffe3194"
+    },
+    {
+      "label": "到达后原地重试 · 第 614 至 621 帧",
+      "file": "repeat.jpg",
+      "sha256": "ae8efd625f0560a4367e5e21831f0379c6e121e7f4fa2efc0b781ca28b32acf7"
+    },
+    {
+      "label": "位移不足 · 第 1247 至 1255 帧",
+      "file": "move.jpg",
+      "sha256": "8c62238d6c9b0c31880f81fdfbb168ce63647f36ae7473ef2527da5317277f12"
+    },
+    {
+      "label": "同一局的新旧评测、正常样例和维修站对照",
+      "file": "trajectory.json",
+      "sha256": "7f06d44d229783149febe708143ff127fe6bb151c3741be636d3de247a1b71a4"
+    }
+  ]
+}

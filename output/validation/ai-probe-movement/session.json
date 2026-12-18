@@ -1,0 +1,212 @@
+{
+  "scene": "assets/scenes/Valve.redflag",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "profile": "valve.json",
+  "model_choices": [],
+  "assessment": {
+    "session": "20261218T021342Z-11327c6a9d",
+    "actor": "102",
+    "actor_name": "操作员",
+    "from": 1,
+    "to": 1334,
+    "status": "stopped",
+    "verdict": "findings",
+    "channels": {
+      "state": 1334,
+      "input": 10,
+      "event": 25,
+      "image": 21,
+      "audio": 0,
+      "performance": 1334
+    },
+    "frame_ms": {
+      "p50": 4.149400163441896,
+      "p95": 4.658800084143877,
+      "p99": 7.3517002165317535
+    },
+    "events": {
+      "play": 1,
+      "frame_cost": 22,
+      "at_panel": 1,
+      "valve_open": 1
+    },
+    "probes": [],
+    "findings": [
+      {
+        "kind": "no_progress",
+        "start": 1013,
+        "end": 1261,
+        "action": "walk",
+        "metres": 0.0,
+        "minimum_m": 0.15
+      }
+    ],
+    "measured_moves_m": [
+      1.25,
+      0.0,
+      0.0
+    ],
+    "redundant_inputs": [
+      {
+        "from": 382,
+        "to": 644,
+        "action": "walk"
+      }
+    ],
+    "finish_event": {
+      "kind": "valve_open",
+      "entity": "102",
+      "seq": 703
+    },
+    "screens": [
+      {
+        "seq": 44,
+        "seq_end": 53,
+        "file": "images/000000044.jpg",
+        "mean_luma": 0.1844,
+        "change": null
+      },
+      {
+        "seq": 107,
+        "seq_end": 114,
+        "file": "images/000000107.jpg",
+        "mean_luma": 0.1842,
+        "change": 0.0065
+      },
+      {
+        "seq": 171,
+        "seq_end": 178,
+        "file": "images/000000171.jpg",
+        "mean_luma": 0.1833,
+        "change": 0.0098
+      },
+      {
+        "seq": 235,
+        "seq_end": 241,
+        "file": "images/000000235.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0058
+      },
+      {
+        "seq": 299,
+        "seq_end": 306,
+        "file": "images/000000299.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 362,
+        "seq_end": 368,
+        "file": "images/000000362.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 424,
+        "seq_end": 431,
+        "file": "images/000000424.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 487,
+        "seq_end": 494,
+        "file": "images/000000487.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 551,
+        "seq_end": 558,
+        "file": "images/000000551.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 614,
+        "seq_end": 621,
+        "file": "images/000000614.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 678,
+        "seq_end": 685,
+        "file": "images/000000678.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 740,
+        "seq_end": 747,
+        "file": "images/000000740.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0001
+      },
+      {
+        "seq": 804,
+        "seq_end": 811,
+        "file": "images/000000804.jpg",
+        "mean_luma": 0.1802,
+        "change": 0.0
+      },
+      {
+        "seq": 868,
+        "seq_end": 875,
+        "file": "images/000000868.jpg",
+        "mean_luma": 0.1833,
+        "change": 0.0058
+      },
+      {
+        "seq": 931,
+        "seq_end": 938,
+        "file": "images/000000931.jpg",
+        "mean_luma": 0.1839,
+        "change": 0.0094
+      },
+      {
+        "seq": 995,
+        "seq_end": 1001,
+        "file": "images/000000995.jpg",
+        "mean_luma": 0.1841,
+        "change": 0.0049
+      },
+      {
+        "seq": 1058,
+        "seq_end": 1066,
+        "file": "images/000001058.jpg",
+        "mean_luma": 0.1841,
+        "change": 0.0
+      },
+      {
+        "seq": 1122,
+        "seq_end": 1131,
+        "file": "images/000001122.jpg",
+        "mean_luma": 0.1841,
+        "change": 0.0
+      },
+      {
+        "seq": 1184,
+        "seq_end": 1191,
+        "file": "images/000001184.jpg",
+        "mean_luma": 0.1841,
+        "change": 0.0
+      },
+      {
+        "seq": 1247,
+        "seq_end": 1255,
+        "file": "images/000001247.jpg",
+        "mean_luma": 0.1841,
+        "change": 0.0
+      },
+      {
+        "seq": 1311,
+        "seq_end": 1319,
+        "file": "images/000001311.jpg",
+        "mean_luma": 0.1841,
+        "change": 0.0
+      }
+    ]
+  },
+  "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71"
+}

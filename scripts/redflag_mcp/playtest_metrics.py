@@ -211,7 +211,8 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
                 finding("position_jump", seq-1, seq, metres=delta)
 
         # 玩家走过的路也计入总路程。只给 AI 控制的帧保留操作权编号。
-        previous = (pos, generation if frame.get("owner", "agent") == "agent" else None)
+        agent_generation = generation if frame.get("owner", "agent") == "agent" else None
+        previous = (pos, agent_generation, exploration.arrivals)
         if seq in endpoints or movement_input:
             positions[seq] = previous
 
@@ -233,8 +234,8 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
             continue
 
         # 规划器发现接管后仍会记录最后一步。玩家交还操作权时，游戏会再次递增 generation。
-        a, start_generation = positions[start]
-        b, end_generation = positions[end]
+        a, start_generation, _ = positions[start]
+        b, end_generation, arrivals = positions[end]
         if start_generation is None or start_generation != end_generation:
             finding("movement_interrupted", start, end, action=step["choice"])
             continue
@@ -243,12 +244,10 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
         measured.append(distance)
         rule = rules["movement"][step["choice"]]
         if isinstance(rule,dict):
-            # 人物到目的地后再按前进是多余操作。保留给作者审查，同时单独核对到达前的移动。
-            arrived = any(e["kind"] == rule.get("until_event") and e["seq"] <= start and
-                          str(e["entity"]) == actor for e in events)
-            if arrived:
-                if distance == 0:
-                    redundant.append({"from":start,"to":end,"action":step["choice"]})
+            # 到达后原地再按一次才算重复。退开后再尝试，即使也走了零米，仍要检查位移。
+            hit = arrivals.get(rule.get("until_event"))
+            if hit and hit["seq"] <= start and distance == 0:
+                redundant.append({"from":start,"to":end,"action":step["choice"]})
                 continue
             minimum = rule["min_m"]
         else:

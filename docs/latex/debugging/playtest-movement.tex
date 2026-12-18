@@ -1,0 +1,41 @@
+\clearpage
+\section{离开目标后的位移检查}
+
+操作员已经站在控制台前，再按一次 W，位置没有变化。按 E 开阀，按 S 退回入口，再按 W，位置还是没有变化。这两次前进都走了零米，只有第二次值得排查。把两张实拍放在一起，能看到操作员和控制台之间已经空出了一段距离。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.48\linewidth]{../../../output/validation/ai-probe-movement/repeat.jpg}\hfill
+\includegraphics[width=.48\linewidth]{../../../output/validation/ai-probe-movement/move.jpg}
+\caption*{独立维修间样例，Release 实拍。左图采自第 614 至 621 帧，右图采自第 1247 至 1255 帧。青色是操作员，橙色是控制台。两张图都在按住 W 时拍摄。}
+\end{figure}
+
+为了让问题每次都能重现，测试只在样例副本里停用了开阀后的 W。旧版评测查到第 163 帧的到达事件，就把此后所有零位移的前进都判成了重复操作。它漏掉了第 819 帧开始的后退。下表按每次按键前一帧和松键帧的横坐标计算，位置用米表示。
+
+\noindent\begin{tabularx}{\linewidth}{L{37mm}L{37mm}Y}
+\toprule
+操作 & 起点与终点 & 重新评测同一局的结果 \\
+\midrule
+W 走近控制台 & 0.000 到 1.250 & 前进 1.25 米，达到要求 \\
+W 在原地重试 & 1.250 到 1.250 & 仍在原处，记作重复操作 \\
+E 开阀，随后按 S & 1.250 到 0.125 & 第 703 帧开阀，后退使到达记录失效 \\
+W 尝试走回去 & 0.125 到 0.125 & 走了 0 米，低于样例要求的 0.15 米 \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{到达记录能保留多久}
+
+游戏在操作员进入可开阀的范围时就报告到达。此时 W 还按着，操作员会继续向前走，直到第 325 帧松键。\code{playtest\_exploration.py} 的 \code{track\_arrivals} 会保留这次按键途中收到的到达记录。松键后，角色的位置一旦变化，旧记录就失效。换人操作或中间缺帧，也要重新确认。
+
+在 \code{playtest\_metrics.py} 的 \code{assess} 中，\code{start} 是按键前一帧。第一次走近时，到达事件晚于这一帧，所以仍会检查走了多远。
+
+\begin{Code}
+hit = arrivals.get(rule.get("until_event"))  # 只查该角色仍有效的到达记录
+if hit and hit["seq"] <= start and distance == 0:
+    redundant.append({"from":start,"to":end,"action":step["choice"]})
+    continue  # 已在原处，保留这次操作供回看
+\end{Code}
+
+同一局的 1,334 帧交给两个版本评测，旧版通过，新版只标出最后一次前进。换回正常脚本后，操作员从入口走回了 1.134 米。位移记录能指出哪一步需要复查，至于当时是脚本限制还是碰到了障碍，还要结合现场判断。
+
+\note{复现脚本见 \path{tests/check_playtest_movement.py}。在 Forge 的「窗口 → 创作审查」打开「Valve · 位移不足」，可查看两张原图与 \code{trajectory.json} 中的按键和位置。}

@@ -243,6 +243,7 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
 
         # 交还操作权后，接管前已经执行过的“向右一步”仍是旧意见。
         last_note = previous[-1].get("feedback_id", 0) if previous else 0
+        arrivals = exploration.arrivals
         if len(notes) > last_note:
             # 作者可能想重试刚才没反应的按键。这一步保留操作表里的全部选择。
             offered = actions
@@ -250,7 +251,8 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
             ask["prompt"] = (f"开发者最新批注：{notes[-1]['text']}\n"
                              "请按这条批注选择下一步操作。若只记录了现象，再按开局目标继续。")
         else:
-            offered = available_actions(controls, recent, history)
+            # 只略过角色仍停留在目标处的移动。模型能看到的最近 16 条提示可能已不含到达事件。
+            offered = available_actions(controls, recent, arrivals.values())
             if probe:
                 key = probe["attempts"][0]["key"]
                 offered = {name: a for name, a in offered.items() if a["key"] != key}
@@ -275,7 +277,9 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         # 等待时游戏仍在运行。角色可能已经完成目标，或有人接管了操作。
         if not active() or reached_goal():
             break
-        if probe is not exploration.pending or last_input != after_seq or not still_current():
+        # 等待期间角色可能被推离目标。把前进重新列为选项，再问一次模型。
+        if (arrivals != exploration.arrivals or probe is not exploration.pending
+                or last_input != after_seq or not still_current()):
             retries += 1
             continue
         if not choice:

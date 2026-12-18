@@ -1,0 +1,438 @@
+{
+  "date": "2026-12-18",
+  "build": "Release x64",
+  "previous_evaluator": "37354a06473ce2249f126c850b2a5ba91244c066",
+  "notes": [
+    "测试副本仅在开阀后禁用 W，正常样例沿用原脚本。两份评测均按相同的原始帧记录计算。",
+    "起点取按键前一帧，终点取松键帧。位置单位为米。维修间只检查 W，要求至少 0.15 米。",
+    "维修站使用临时检查，玩家前进与后退均为 0.15 米，前进目标事件为 watt_arrive。队友的事件不应让玩家免检。",
+    "本地模型另用独立副本恢复走速与提示字号，再进游戏复测。"
+  ],
+  "blocked": {
+    "session": "20261218T021342Z-11327c6a9d",
+    "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+    "frames_sha256": "817ee7e12f9acb2db8043142e2da9986f6c196b9718fcbeb5d3c80403e8d4599",
+    "frames": 1334,
+    "actor": "102",
+    "inputs": [
+      {
+        "key": "W",
+        "hold": 73,
+        "before_m": [
+          0,
+          0.449999988,
+          0
+        ],
+        "release": 325,
+        "after_m": [
+          1.25,
+          0.449999988,
+          0
+        ]
+      },
+      {
+        "key": "W",
+        "hold": 383,
+        "before_m": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "release": 644,
+        "after_m": [
+          1.25,
+          0.449999988,
+          0
+        ]
+      },
+      {
+        "key": "E",
+        "hold": 703,
+        "before_m": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "release": 758,
+        "after_m": [
+          1.25,
+          0.449999988,
+          0
+        ]
+      },
+      {
+        "key": "S",
+        "hold": 819,
+        "before_m": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "release": 954,
+        "after_m": [
+          0.124515854,
+          0.449999988,
+          0
+        ]
+      },
+      {
+        "key": "W",
+        "hold": 1014,
+        "before_m": [
+          0.124515854,
+          0.449999988,
+          0
+        ],
+        "release": 1261,
+        "after_m": [
+          0.124515854,
+          0.449999988,
+          0
+        ]
+      }
+    ],
+    "events": [
+      {
+        "seq": 163,
+        "kind": "at_panel",
+        "entity": "102"
+      },
+      {
+        "seq": 703,
+        "kind": "valve_open",
+        "entity": "102"
+      }
+    ],
+    "previous": {
+      "verdict": "met_checks",
+      "measured_moves_m": [
+        1.25,
+        0.0,
+        0.0
+      ],
+      "redundant_inputs": [
+        {
+          "from": 382,
+          "to": 644,
+          "action": "walk"
+        },
+        {
+          "from": 1013,
+          "to": 1261,
+          "action": "walk"
+        }
+      ],
+      "findings": [],
+      "finish_event": {
+        "kind": "valve_open",
+        "entity": "102",
+        "seq": 703
+      },
+      "rejected_inputs": [],
+      "channels": {
+        "state": 1334,
+        "input": 10,
+        "event": 25,
+        "image": 21,
+        "audio": 0,
+        "performance": 1334
+      }
+    },
+    "current": {
+      "verdict": "findings",
+      "measured_moves_m": [
+        1.25,
+        0.0,
+        0.0
+      ],
+      "redundant_inputs": [
+        {
+          "from": 382,
+          "to": 644,
+          "action": "walk"
+        }
+      ],
+      "findings": [
+        {
+          "kind": "no_progress",
+          "start": 1013,
+          "end": 1261,
+          "action": "walk",
+          "metres": 0.0,
+          "minimum_m": 0.15
+        }
+      ],
+      "finish_event": {
+        "kind": "valve_open",
+        "entity": "102",
+        "seq": 703
+      },
+      "rejected_inputs": [],
+      "channels": {
+        "state": 1334,
+        "input": 10,
+        "event": 25,
+        "image": 21,
+        "audio": 0,
+        "performance": 1334
+      }
+    }
+  },
+  "normal": {
+    "session": "20261218T021350Z-16f30364d0",
+    "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+    "frames_sha256": "cde9518dd3a719b96c3ef7f3d69764e6f657c44e1a4c09b6efd5279c39e42b61",
+    "frames": 1012,
+    "actor": "102",
+    "inputs": [
+      {
+        "key": "W",
+        "hold": 63,
+        "before_m": [
+          0,
+          0.449999988,
+          0
+        ],
+        "release": 315,
+        "after_m": [
+          1.25,
+          0.449999988,
+          0
+        ]
+      },
+      {
+        "key": "E",
+        "hold": 373,
+        "before_m": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "release": 430,
+        "after_m": [
+          1.25,
+          0.449999988,
+          0
+        ]
+      },
+      {
+        "key": "S",
+        "hold": 511,
+        "before_m": [
+          1.25,
+          0.449999988,
+          0
+        ],
+        "release": 647,
+        "after_m": [
+          0.115931734,
+          0.449999988,
+          0
+        ]
+      },
+      {
+        "key": "W",
+        "hold": 696,
+        "before_m": [
+          0.115931734,
+          0.449999988,
+          0
+        ],
+        "release": 950,
+        "after_m": [
+          1.25,
+          0.449999988,
+          0
+        ]
+      }
+    ],
+    "events": [
+      {
+        "seq": 152,
+        "kind": "at_panel",
+        "entity": "102"
+      },
+      {
+        "seq": 373,
+        "kind": "valve_open",
+        "entity": "102"
+      }
+    ],
+    "previous": {
+      "verdict": "met_checks",
+      "measured_moves_m": [
+        1.25,
+        1.134068266
+      ],
+      "redundant_inputs": [],
+      "findings": [],
+      "finish_event": {
+        "kind": "valve_open",
+        "entity": "102",
+        "seq": 373
+      },
+      "rejected_inputs": [],
+      "channels": {
+        "state": 1012,
+        "input": 8,
+        "event": 19,
+        "image": 16,
+        "audio": 0,
+        "performance": 1012
+      }
+    },
+    "current": {
+      "verdict": "met_checks",
+      "measured_moves_m": [
+        1.25,
+        1.134068266
+      ],
+      "redundant_inputs": [],
+      "findings": [],
+      "finish_event": {
+        "kind": "valve_open",
+        "entity": "102",
+        "seq": 373
+      },
+      "rejected_inputs": [],
+      "channels": {
+        "state": 1012,
+        "input": 8,
+        "event": 19,
+        "image": 16,
+        "audio": 0,
+        "performance": 1012
+      }
+    }
+  },
+  "station": {
+    "session": "20261218T020603Z-a3cfd8abf5",
+    "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+    "frames_sha256": "e2d5e1801429a0e87470de39639121d660b85096945bed1e2d048a9e91fed4df",
+    "frames": 217,
+    "actor": "1101",
+    "inputs": [
+      {
+        "key": "W",
+        "hold": 60,
+        "before_m": [
+          -6.9000001,
+          -0.0249999166,
+          1.39999998
+        ],
+        "release": 72,
+        "after_m": [
+          -5.19589281,
+          -0.0249999166,
+          1.39999998
+        ]
+      },
+      {
+        "key": "S",
+        "hold": 108,
+        "before_m": [
+          -5.00739908,
+          -0.0249999166,
+          1.39999998
+        ],
+        "release": 124,
+        "after_m": [
+          -6.87735987,
+          -0.0249999166,
+          1.39999998
+        ]
+      },
+      {
+        "key": "W",
+        "hold": 161,
+        "before_m": [
+          -7.061831,
+          -0.0249999166,
+          1.39999998
+        ],
+        "release": 178,
+        "after_m": [
+          -5.13088799,
+          -0.0249999166,
+          1.39999998
+        ]
+      }
+    ],
+    "events": [
+      {
+        "seq": 52,
+        "kind": "watt_arrive",
+        "entity": "1102"
+      }
+    ],
+    "previous": {
+      "verdict": "met_checks",
+      "measured_moves_m": [
+        1.7041072899999996,
+        1.8699607900000004,
+        1.93094301
+      ],
+      "redundant_inputs": [],
+      "findings": [],
+      "finish_event": null,
+      "rejected_inputs": [],
+      "channels": {
+        "state": 217,
+        "input": 6,
+        "event": 26,
+        "image": 9,
+        "audio": 0,
+        "performance": 217
+      }
+    },
+    "current": {
+      "verdict": "met_checks",
+      "measured_moves_m": [
+        1.7041072899999996,
+        1.8699607900000004,
+        1.93094301
+      ],
+      "redundant_inputs": [],
+      "findings": [],
+      "finish_event": null,
+      "rejected_inputs": [],
+      "channels": {
+        "state": 217,
+        "input": 6,
+        "event": 26,
+        "image": 9,
+        "audio": 0,
+        "performance": 217
+      }
+    }
+  },
+  "iteration": {
+    "model": "Qwen3-VL-2B-Instruct",
+    "changes": 1,
+    "stopped": "met_checks",
+    "attempts": [
+      {
+        "session": "20261218T021915Z-8a03be7a80",
+        "verdict": "findings",
+        "finish_event": null,
+        "measured_moves_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "session": "20261218T021923Z-b4dd78afad",
+        "verdict": "met_checks",
+        "finish_event": {
+          "kind": "valve_open",
+          "entity": "102",
+          "seq": 493
+        },
+        "measured_moves_m": [
+          1.25
+        ]
+      }
+    ]
+  }
+}

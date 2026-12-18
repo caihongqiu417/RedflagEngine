@@ -11,17 +11,21 @@ from playtest import append_event
 from playtest_metrics import assess
 
 
-def frame(folder, seq, x, owner="agent", generation=1, inputs=()):
+def frame(folder, seq, x, owner="agent", generation=1, inputs=(), events=()):
     actors = [] if x is None else [{"id": "2", "position": [x, 0, 0]}]
     append_event(folder / "frames.jsonl", dict(seq=seq, seconds=seq*.01, frame_ms=10,
-                 owner=owner, generation=generation, actors=actors, inputs=inputs, events=[]))
+                 owner=owner, generation=generation, actors=actors, inputs=inputs, events=events))
+
+
+def key(number, op, name="W"):
+    return [dict(owner="agent", op=op, key=name, id=number)]
 
 
 def handoff(folder, returned):
     folder.mkdir()
     profile = {"actor": "2", "actions": {"walk": {"key": "W"}}, "checks": {"movement": {"walk": .15}}}
     frame(folder, 1, 0)
-    frame(folder, 2, 0, inputs=[dict(owner="agent", op="hold", key="W", id=1)])
+    frame(folder, 2, 0, inputs=key(1, "hold"))
     frame(folder, 3, 1, "human", 2, [dict(owner="human", op="hold", key="W")])
 
     # 规划器写下最后一步时，玩家可能已经交还了操作权。
@@ -36,10 +40,65 @@ def handoff(folder, returned):
                for f in report["findings"])
 
     if returned:
-        frame(folder, 5, 1.5, "agent", 3, [dict(owner="agent", op="tap", key="W", id=2)])
+        frame(folder, 5, 1.5, "agent", 3, key(2, "tap"))
         report = assess(folder, profile)
         assert report["measured_moves_m"] == [.5]
         assert [f["kind"] for f in report["findings"]] == ["movement_interrupted"]
+
+
+def panel_report(folder):
+    actions = {"walk": {"key": "W"}, "open": {"key": "E"}, "retreat": {"key": "S"}}
+    walk = {"min_m": .15, "until_event": "at_panel"}
+    return assess(folder, {"actor": "2", "actions": actions, "checks": {"movement": {"walk": walk}}})
+
+
+def leave_panel(folder, planned):
+    folder.mkdir()
+    # 还没松开 W 就进入操作范围。开阀后仍站在原地，再按 W 才算重复。
+    frame(folder, 1, 0)
+    frame(folder, 2, .75, inputs=key(1, "hold"), events=[dict(kind="at_panel", entity="2")])
+    frame(folder, 3, 1.25)
+    frame(folder, 4, 1.25, inputs=key(2, "release"))
+    frame(folder, 5, 1.25, inputs=key(3, "tap", "E"), events=[dict(kind="valve_open", entity="2")])
+    frame(folder, 6, 1.25, inputs=key(4, "hold"), events=[dict(kind="at_panel", entity="2")])
+    frame(folder, 7, 1.25, inputs=key(5, "release"))
+
+    # 离开控制台后，第三次前进没有走动。模型和直接按键应得到同一份结果。
+    frame(folder, 8, .25, inputs=key(6, "tap", "S"))
+    frame(folder, 9, .25, inputs=key(7, "hold"))
+    frame(folder, 10, .25, inputs=key(8, "release"))
+    if planned:
+        for number, start, end in ((1, 1, 4), (4, 5, 7), (7, 8, 10)):
+            append_event(folder / "decisions.jsonl", {"choice": "walk", "input": number, "from": start, "to": end})
+
+    report = panel_report(folder)
+    assert report["measured_moves_m"] == [1.25, 0, 0], report
+    assert report["redundant_inputs"] == [{"from": 5, "to": 7, "action": "walk"}], report
+    assert report["verdict"] == "findings", report
+    issue, = report["findings"]
+    assert (issue["kind"], issue["start"], issue["end"]) == ("no_progress", 8, 10), issue
+
+
+def lost_arrival(folder):
+    folder.mkdir()
+    arrival = [dict(kind="at_panel", entity="2")]
+    # 即便之后的位置相同，接管或缺失的角色记录都会中断这次观察。
+    frame(folder, 1, 1, events=arrival)
+    frame(folder, 2, 1, "human", 2)
+    frame(folder, 3, 1, generation=3)
+    frame(folder, 4, 1, generation=3, inputs=key(1, "tap"))
+    frame(folder, 5, 1, generation=3, events=arrival)
+    frame(folder, 6, None, generation=3)
+    frame(folder, 7, 1, generation=3)
+    frame(folder, 8, 1, generation=3, inputs=key(2, "tap"))
+
+    # 队友站到控制台前，也不能替当前角色免去位移检查。
+    frame(folder, 9, 1, generation=3, events=[dict(kind="at_panel", entity="3")])
+    frame(folder, 10, 1, generation=3, inputs=key(3, "tap"))
+    report = panel_report(folder)
+    assert not report["redundant_inputs"], report
+    assert [(f["kind"], f["end"]) for f in report["findings"]] == [
+        ("no_progress", 4), ("no_progress", 8), ("no_progress", 10)]
 
 
 def frame_gap(folder):
@@ -82,6 +141,9 @@ if __name__ == "__main__":
         project = Path(work)
         handoff(project / "human", False)
         handoff(project / "returned", True)
+        leave_panel(project / "direct", False)
+        leave_panel(project / "model", True)
+        lost_arrival(project / "lost")
         frame_gap(project / "gap")
         samples(project / "samples")
-    print("PASS playtest handoff, resumed input, step and image evidence")
+    print("PASS playtest handoff, resumed input, arrival, departure, step and image evidence")

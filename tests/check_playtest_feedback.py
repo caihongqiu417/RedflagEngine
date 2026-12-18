@@ -194,6 +194,31 @@ class PlaytestFeedback(unittest.TestCase):
             explore(self.project, self.run, "room.json", 1, see=False)
             self.assertIn("walk", [item["id"] for item in model.call_args.args[1]["candidates"]])
 
+    def test_displaced_while_waiting_for_model(self):
+        profile = self.project / "assets/playtests/room.json"
+        movement = {"walk": dict(min_m=.2, until_event="at_door")}
+        write_json(profile, dict(read_json(profile), checks=dict(movement=movement)))
+
+        # 到门口后又收到了 16 条消息。模型只看最近的提示，候选操作仍要记得角色在门口。
+        events = [dict(entity="4", kind="at_door", text="到达门口")]
+        events.extend(dict(entity="8", kind="talk", text="同伴消息") for _ in range(16))
+        append_event(self.run / "frames.jsonl", dict(seq=2, seconds=.02, actors=[dict(id="4", position=[1, 0, 0])],
+                     inputs=[dict(id=1, op="tap", key="W", owner="agent")], events=events))
+
+        def choose(endpoint, request, active):
+            names = [item["id"] for item in request["candidates"]]
+            if model.call_count == 1:
+                self.assertEqual(names, ["turn"])
+                self.frame(3)  # 被推回起点，没有新的按键。
+                return "turn"
+            self.assertEqual(names, ["walk", "turn"])
+
+        with patch("playtest_agent.ask_model", side_effect=choose) as model:
+            result = explore(self.project, self.run, "room.json", 1, see=False)
+        self.assertEqual(model.call_count, 2)
+        self.assertEqual(result["steps"], [])
+        self.assertFalse(any((self.run / "commands").iterdir()))
+
     def play_step(self, answer):
         inputs = []
         ticks = iter(range(2, 5))

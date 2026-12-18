@@ -27,7 +27,7 @@ def wait_for(folder, read):
     raise TimeoutError(f"等待游戏推进或截图超时，记录在 {folder}")
 
 
-def play(folder, profile):
+def play(folder, profile, steps=("walk", "open", "retreat", "walk")):
     def picture(after):
         def read(_):
             for row in playtest.rows(folder / "media.jsonl"):
@@ -37,7 +37,7 @@ def play(folder, profile):
 
     shots = []
     picture(0)
-    for name in ("walk", "open", "retreat", "walk"):
+    for name in steps:
         action = profile["actions"][name]
         key, seconds = action["key"], action["seconds"]
 

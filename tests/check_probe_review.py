@@ -89,6 +89,31 @@ class ProbeReview(unittest.TestCase):
         self.assertIn("没有找到", record["steps"][0]["expect"])
         self.assertEqual([item["file"] for item in record["evidence"]], ["session.json"])
 
+    def test_return_after_arrival(self):
+        path = self.project / "assets/playtests/check.json"
+        profile = json.loads(path.read_bytes())
+        profile["checks"] = dict(movement=dict(walk=dict(min_m=.15, until_event="valve_open")))
+        write_json(path, profile)
+
+        # 第三帧仍在原地。第五帧已经离开，再按 W 没能前进。
+        self.frame(2, "W", 1)
+        self.frame(3, "W", 1)
+        self.frame(4, "D", 0)
+        self.frame(5, "W", 0)
+        self.frame(6, "D", 1)
+        self.picture(3, 3)
+        self.picture(5, 5)
+        self.picture(6, 6)
+        record = self.publish()
+        self.assertIn("0.15 米", record["systems"][0]["change"])
+        self.assertIn("W", record["steps"][0]["action"])
+        self.assertEqual([item["file"] for item in record["evidence"]], ["session.json", "repeat.png", "move.png"])
+        self.assertEqual((self.saved / "move.png").read_bytes(), (self.run / "5.png").read_bytes())
+        result = json.loads((self.saved / "session.json").read_bytes())["assessment"]
+        self.assertEqual(result["measured_moves_m"], [1, 0, 0])
+        self.assertEqual(result["redundant_inputs"], [{"action": "walk", "from": 2, "to": 3}])
+        self.assertEqual(result["findings"][0]["end"], 5)
+
     def test_script_read_error_stops_revision(self):
         from playtest_metrics import assess
         from playtest_workflow import stop_reason
