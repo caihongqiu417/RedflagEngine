@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "title": "Valve · 按键与实际位移",
+  "intent": "测试在维修间副本中固定选择 W，松键后才把操作员向前推半米。检查这段位移有没有误算到 W 上。",
+  "systems": [
+    {
+      "name": "角色和输入",
+      "change": "第 41 至 292 帧，walk 的起点和终点相距 0 米，配置要求至少 0.15 米。"
+    },
+    {
+      "name": "输入编号 1",
+      "change": "测试脚本代替模型选择 W。第 42 帧按下，第 292 帧松开。推开角色的是第 293 帧的脚本。"
+    }
+  ],
+  "steps": [
+    {
+      "action": "选择输入 1，对照两张图",
+      "expect": "青色操作员在右图更靠近控制台。按键期间最远只走了 0 米，右图拍摄时脚本已经移动了角色。"
+    },
+    {
+      "action": "核对评测和回执",
+      "expect": "在 timing.json 里查 delayed 和 station，分别复核松键后的移动与被拒绝的第 5 条命令。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "本局 · 试玩评测",
+      "file": "session.json",
+      "sha256": "6a84a14c8a7cf08b498475a9da8778c3ebcc2071d807690b1efb80501c934d8a"
+    },
+    {
+      "label": "固定选择前的实拍 · 第 15 至 24 帧",
+      "file": "seen-1.jpg",
+      "sha256": "34d98220e8d20f62c23c2fe4b21220490cb369a19d7d3231a707c9e5b9cc4425"
+    },
+    {
+      "label": "松键后的画面 · 第 333 至 341 帧",
+      "file": "result-1.jpg",
+      "sha256": "0c57d9caf8b83c5e59cfd1631b08fcf65a6d694d3008e6f17f3d516b1c0d252e"
+    },
+    {
+      "label": "测试选择与实际按键",
+      "file": "choices.json",
+      "sha256": "52ee5bd0c2218a1d281bc983af71ea4ec5bb55475d30fdc5d7f467a1eb56718e"
+    },
+    {
+      "label": "新旧评测、实机回执与位置缺失对照",
+      "file": "timing.json",
+      "sha256": "360059b63b7f6f9f0e9cf11d13f92f9a26c98417ec768847f9d69e12c2df8110"
+    }
+  ]
+}

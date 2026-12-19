@@ -1,0 +1,42 @@
+\clearpage
+\section{按键与实际位移}
+
+右图里，青色的操作员离橙色控制台近了半米。测试脚本固定选择 W，但按住 W 时操作员一直站在原地。直到松键后的下一帧，维修间副本里的脚本才把他向前推了半米。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.48\linewidth]{../../../output/validation/ai-probe-input-timing/seen-1.jpg}\hfill
+\includegraphics[width=.48\linewidth]{../../../output/validation/ai-probe-input-timing/result-1.jpg}
+\caption*{维修间 Release 实拍。左图采自第 15 至 24 帧，右图采自第 333 至 341 帧。}
+\end{figure}
+
+\noindent\begin{tabularx}{\linewidth}{L{25mm}L{32mm}Y}
+\toprule
+游戏帧号 & 操作员横坐标 & 当时发生的事 \\
+\midrule
+41 & 0 米 & 游戏收到 W 之前的最后一帧 \\
+42 & 0 米 & 游戏开始处理按住 W 的命令 \\
+292 & 0 米 & 游戏松开 W，给第 2 条命令写回执 \\
+293 & 0.5 米 & 样例脚本推动操作员，记录 \code{push} 事件 \\
+302 & 0.5 米 & 旧版工具读取位置，把此时的坐标当作松键位置 \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{按游戏确认的帧号取位置}
+
+游戏先把帧号写在命令回执里，更新角色后才写出位置。旧版 \code{playtest\_agent.py} 的 \code{input\_frame} 只检查帧号是否大于等于回执帧号。第 302 帧也满足条件，所以多算了半米。
+
+现在，同一文件里的 \code{input\_frames} 从上次读完的地方接着查。按下时取前一帧作起点，才能计入按键第一帧走过的距离。松键时直接取回执指定的那一帧。
+
+\begin{Code}
+if frame["seq"] == receipt["seq"]:
+    return previous, frame  # 按键前一帧和游戏处理命令的这一帧
+\end{Code}
+
+用同一局的 369 帧重新计算，按键期间的位移是零，低于样例要求的 0.15 米。整局走过的路程仍为 0.5 米。若这段时间里有几帧找不到角色，评测会要求补测，保留其他记录完整的操作。
+
+\subsection*{游戏拒绝的命令}
+
+在维修站前进、后退后，我们发送了一个不存在的键名。游戏在第 2126 帧拒绝了第 5 条命令。原先调参工具会撤销试改，审查页却可能显示通过。现在两处都按回执判定。
+
+\note{复现脚本见 \path{tests/check_playtest_input_frames.py}。在 Forge 的「窗口 → 创作审查」打开「Valve · 按键与实际位移」，选择输入 1。新旧评测和独立模型复测见同一案例的 \code{timing.json}。}

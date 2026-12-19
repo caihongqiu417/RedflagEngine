@@ -11,7 +11,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/redflag_mcp"))
 import creation_reviews
 from playtest import append_event, begin, run_folder, write_json
-from playtest_agent import explore, input_frame
+from playtest_agent import explore, input_frames
 
 
 class ProbeReview(unittest.TestCase):
@@ -128,14 +128,46 @@ class ProbeReview(unittest.TestCase):
         self.assertIn("第 2 帧", self.publish()["systems"][0]["change"])
         self.assertNotIn("private.json", (self.saved / "session.json").read_text(encoding="utf8"))
 
+    def test_partial_position_record(self):
+        path = self.project / "assets/playtests/check.json"
+        profile = json.loads(path.read_bytes())
+        write_json(path, dict(profile, checks=dict(movement=dict(walk=.15))))
+        for seq, op in ((2, "hold"), (3, None), (4, "release")):
+            inputs = [dict(id=seq, op=op, key="W", owner="agent")] if op else []
+            actors = [dict(id="4", position=[seq, 0, 0])] if op else []
+            append_event(self.run / "frames.jsonl", dict(seq=seq, seconds=seq/60, frame_ms=16,
+                         inputs=inputs, actors=actors, events=[]))
+        record = self.publish()
+        self.assertIn("位置记录不完整", record["title"])
+        self.assertIn("第 1 至 4 帧", record["steps"][0]["expect"])
+
+    def test_rejected_command(self):
+        write_json(self.run / "receipts/000009.json", dict(id=9, seq=1, ok=False, generation=2,
+                   reason="stale_generation", detail="private-command-detail"))
+        record = self.publish()
+        self.assertIn("拒绝", record["title"])
+        self.assertIn("编号 9", record["steps"][0]["expect"])
+        saved = (self.saved / "session.json").read_text("utf8")
+        self.assertNotIn("private-command-detail", saved)
+        result = json.loads(saved)["assessment"]
+        self.assertEqual(result["verdict"], "findings")
+        self.assertEqual(result["rejected_inputs"][0]["reason"], "stale_generation")
+
     def test_release_receipt_precedes_frame(self):
         # 现场复现时，松键回执已是第 443 帧，逐帧记录只写到第 442 帧。
         write_json(self.run / "receipts/000006.json", dict(id=6, seq=443, ok=True))
-        frames = [dict(frame=dict(seq=442)), dict(frame=dict(seq=443))]
-        with patch("playtest_agent.current", side_effect=frames):
-            self.assertEqual(input_frame(self.run, {"id": 6}, lambda: True)["seq"], 443)
-        with patch("playtest_agent.current", return_value=frames[0]):
-            self.assertEqual(input_frame(self.run, {"id": 6}, lambda: False)["seq"], 442)
+        self.frame(442)
+        before, last = input_frames(self.run, {"id": 6}, lambda: False)
+        self.assertIsNone(before)
+        self.assertEqual(last["seq"], 442)
+
+        def advance(_):
+            self.frame(443)
+            self.frame(444)
+
+        with patch("playtest_agent.time.sleep", side_effect=advance):
+            before, end = input_frames(self.run, {"id": 6}, lambda: True)
+        self.assertEqual((before["seq"], end["seq"]), (442, 443))
 
     def test_new_observation_while_model_thinks(self):
         write_json(self.run / "status.json", {"state": "running"})

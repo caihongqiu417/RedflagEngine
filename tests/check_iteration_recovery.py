@@ -171,6 +171,31 @@ class IterationRecovery(unittest.TestCase):
         self.assertIn("还没记录到 arrive", review["steps"][-1]["expect"])
         self.assertIsNone(result["attempts"][-1]["finish_event"])
 
+    def test_rejected_input_rolls_back_passing_speed(self):
+        # 复测速度已经达标，但游戏拒绝了另一条命令。详细报错只留在本局回执里。
+        def reject(folder):
+            if len(self.runs) == 2:
+                write_json(folder / "receipts/000037.json", dict(id=37, generation=1, seq=2, ok=False,
+                           reason="invalid_command", detail="private-command-detail"))
+
+        self.on_play = reject
+        result = self.iterate('{"Crouch":1}')
+        self.assertEqual(result["stopped"], "input_rejected")
+        self.assertIsNone(result["kept_change"])
+        self.assertEqual(YAML(typ="safe").load(self.asset)["Crouch"], 2)
+
+        case, = result["reviews"]
+        review = creation_reviews.read(self.project, case)
+        self.assertNotIn("· 通过检查", review["title"])
+        self.assertIn("拒绝", review["steps"][-1]["expect"])
+        self.assertIn("37", review["steps"][-1]["expect"])
+        folder = creation_reviews.directory(self.project, case)
+        assessment = read_json(folder / "session.json")["assessment"]
+        self.assertEqual(assessment["verdict"], "findings")
+        self.assertIn("input_rejected", [issue["kind"] for issue in assessment["findings"]])
+        for path in folder.glob("*.json"):
+            self.assertNotIn("private-command-detail", str(read_json(path)))
+
     def test_short_play_does_not_trigger_an_edit(self):
         actions = dict(walk=dict(key="W", seconds=.5, description="走到门外"))
         checks = dict(required_channels=["state"])

@@ -1,0 +1,99 @@
+{
+  "scene": "assets/scenes/Valve.redflag",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "profile": "walk.json",
+  "model_choices": [
+    {
+      "input": 1,
+      "choice": "walk",
+      "image_seq": 15
+    }
+  ],
+  "assessment": {
+    "session": "20261219T030819Z-40f98a0ccf",
+    "actor": "102",
+    "actor_name": "操作员",
+    "from": 1,
+    "to": 369,
+    "status": "stopped",
+    "verdict": "findings",
+    "channels": {
+      "state": 369,
+      "input": 2,
+      "event": 8,
+      "image": 6,
+      "audio": 0,
+      "performance": 369
+    },
+    "frame_ms": {
+      "p50": 4.169600084424019,
+      "p95": 4.658599849790335,
+      "p99": 8.744499646127224
+    },
+    "events": {
+      "play": 1,
+      "frame_cost": 6,
+      "push": 1
+    },
+    "probes": [],
+    "findings": [
+      {
+        "kind": "no_progress",
+        "start": 41,
+        "end": 292,
+        "action": "walk",
+        "metres": 0.0,
+        "minimum_m": 0.15
+      }
+    ],
+    "measured_moves_m": [
+      0.0
+    ],
+    "redundant_inputs": [],
+    "screens": [
+      {
+        "seq": 15,
+        "seq_end": 24,
+        "file": "images/000000015.jpg",
+        "mean_luma": 0.1844,
+        "change": null
+      },
+      {
+        "seq": 78,
+        "seq_end": 87,
+        "file": "images/000000078.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 142,
+        "seq_end": 151,
+        "file": "images/000000142.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 206,
+        "seq_end": 213,
+        "file": "images/000000206.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 270,
+        "seq_end": 278,
+        "file": "images/000000270.jpg",
+        "mean_luma": 0.1844,
+        "change": 0.0
+      },
+      {
+        "seq": 333,
+        "seq_end": 341,
+        "file": "images/000000333.jpg",
+        "mean_luma": 0.1839,
+        "change": 0.0101
+      }
+    ]
+  },
+  "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71"
+}

@@ -56,6 +56,12 @@ def checked_run(project, name):
 def outcome(result):
     if result.get("asset_errors"):
         return f"第 {result['asset_errors'][0]['seq']} 帧有脚本没能读取资产。请先核对项目文件，再调参复测。"
+    if result.get("rejected_inputs"):
+        ack = result["rejected_inputs"][0]
+        reason = {"unknown_key": "没有这个按键", "stale_generation": "操作权已经变更",
+                  "human_controls_game": "玩家已接管", "invalid_command": "命令格式有误"}
+        message = reason.get(ack["reason"], ack["reason"])
+        return f"第 {ack['seq']} 帧，游戏拒绝了编号 {ack['id']} 的命令（{message}）。请核对回执后重新试玩。"
     if result["findings"]:
         first = result["findings"][0]
         if first["kind"] == "no_progress":
@@ -307,6 +313,9 @@ def checked_assessment(run, session, profile, previous=None, *, collect_actions=
         raise ValueError(f"试玩 {run.name} 缺少逐帧记录。")
     if session.get("last_frame") is not None and result["to"] != session["last_frame"]:
         raise ValueError(f"试玩 {run.name} 最后一帧与结束记录不符，请检查逐帧文件是否完整。")
+    # 游戏解析命令时的错误原文可能包含本机路径，完整回执只留在原局。
+    for ack in result["rejected_inputs"]:
+        ack.pop("detail", None)
     return result
 
 
@@ -366,23 +375,38 @@ def collect_probes(project, stage, request):
 
     probes = result["probes"]
     move = next((issue for issue in result["findings"] if issue["kind"] == "no_progress"), None)
+    missing = next((issue for issue in result["findings"] if issue["kind"] == "missing_actor"), None)
     scene = Path(session["scene"])
     subject = f"{result['actor_name'] or '实体'}（{result['actor']}）"
     summary = f"有 {len(probes)} 段重复操作可回看。请结合画面判断角色当时能否行动。"
     title = f"{scene.stem} · 操作回看"
-    if move:
-        title = f"{scene.stem} · 位移不足"
-        summary = describe_move(move)
+    # 先指出需要补测的记录，以免把按键被拒或角色消失误判为走速太低。
+    check = None
     if result.get("asset_errors"):
         title = f"{scene.stem} · 脚本读取资产失败"
-        summary += outcome(result)
+        summary = outcome(result)
+        check = "核对脚本使用的资产"
+    elif result["rejected_inputs"]:
+        title = f"{scene.stem} · 命令被拒绝"
+        summary = outcome(result)
+        check = "核对游戏回执"
+    elif missing:
+        title = f"{scene.stem} · 位置记录不完整"
+        summary = f"第 {missing['start']} 至 {missing['end']} 帧缺少角色 {missing['actor']} 的部分位置，请补测。"
+        check = "核对角色的位置"
+    elif move:
+        title = f"{scene.stem} · 位移不足"
+        summary = describe_move(move)
+
     record = dict(title=title, intent=f"试玩 {run.name}，观察{subject}。",
                   systems=[dict(name="角色和输入", change=summary)], steps=[], evidence=[])
     # 外部工具和本机模型都是 agent。只有能对应到模型选择的按键，才在窗口标明由模型发起。
     choices = {s["input"]: {"input": s["input"], "choice": s["choice"], "image_seq": s.get("image_seq")}
                for s in rows(run / "decisions.jsonl") if s.get("input") and str(s.get("actor")) == result["actor"]}
     record["steps"] = [describe_probe(probe, choices) for probe in probes[:3]]
-    if move:
+    if check:
+        record["steps"].insert(0, dict(action=check, expect=summary))
+    elif move:
         key = profile.get("actions", {}).get(move["action"], {}).get("key", move["action"])
         record["steps"].insert(0, dict(action=f"核对 {key} 的起止位置", expect="对照画面和按键记录，检查角色是否仍在目标旁。"))
     elif not probes:
@@ -392,6 +416,8 @@ def collect_probes(project, stage, request):
     assessment = {key: result[key] for key in ("session", "actor", "actor_name", "from", "to", "status", "verdict",
                                                "channels", "frame_ms", "events", "probes")}
     assessment["findings"] = [{k: v for k, v in issue.items() if k != "file"} for issue in result["findings"]]
+    if result["rejected_inputs"]:
+        assessment["rejected_inputs"] = result["rejected_inputs"]
     if result["measured_moves_m"]:
         assessment["measured_moves_m"] = result["measured_moves_m"]
         assessment["redundant_inputs"] = result["redundant_inputs"]
@@ -416,10 +442,10 @@ def collect_probes(project, stage, request):
     decisions = save_choices(run, stage, session, result, record["evidence"])
     if decisions:
         annotated = any(step.get("feedback") for step in decisions)
-        if not result.get("asset_errors"):
+        if not check:
             page = "批注与操作" if annotated else "操作对照"
             record["title"] = f"{scene.stem} · {page}"
-        if annotated and not probes and not move:
+        if annotated and not probes and not move and not check:
             record["steps"] = [dict(action="在操作对照中选择一步", expect="核对随请求发送的批注编号，再看游戏收到的按键和实际结果。")]
         ids = "、".join(str(d["input"]) for d in decisions)
         record["systems"].append(dict(name="模型选择", change=f"在“操作对照”逐步查看。输入编号为 {ids}。"))

@@ -56,6 +56,22 @@
 
 　　复测需要先构建 Release 播放器和脚本。在仓库根目录激活 MCP 的 Python 环境后，运行 `python tests/check_playtest_movement.py` 检查故障副本，再运行 `python tests/check_playtest_hud_return.py` 检查正常往返。前者会打印临时项目的试玩目录，原始帧在其中的 `frames.jsonl`。只检查接管、缺帧和到达时机时，可以运行 `python tests/check_playtest_evidence.py`。
 
+## 按键与实际位移
+
+　　在「窗口 → 创作审查」里打开「Valve · 按键与实际位移」，选择输入 1。第一张图里，青色操作员和橙色控制台之间还隔着一段距离。第二张图里，他已经靠近了半米，但按住 W 期间显示的最远距离是零。两张图之间究竟发生了什么，可以对照[按键回执和逐帧位置](../output/validation/ai-probe-input-timing/timing.json)里的 `delayed`。[实机图与排错记录](../output/pdf/Redflag-Playtest-Input.pdf)
+
+　　这局用的是独立维修间的测试副本。脚本固定选择 W，特意让角色在松键后的下一帧才移动。第 42 帧按下 W，第 292 帧松开，操作员的横坐标一直为零。第 293 帧脚本把他推开半米。旧版一直到第 302 帧才读到位置，于是把这半米记成了按 W 的结果，超过样例规定的 0.15 米，误判通过。新版重新读完这局的 369 帧后，整局路程仍是半米，前进这一步的位移是零。
+
+　　[游戏处理命令时](../Redflag/src/Redflag/Debug/PlaytestSession.cpp)就会写出回执，其中的 `seq` 是执行命令的帧号。游戏更新完角色才写出这一帧的位置。[input_frames](../scripts/redflag_mcp/playtest_agent.py) 从上次读到的地方继续等，按帧号找出按键前一帧和执行当帧。开始时取前一帧的位置，松键时取执行当帧的位置。这样，按下第一帧走过的距离会算进去，松键后下一帧的移动会排除。若角色在按键期间被传送，单看两端的坐标仍无法区分行走和传送。
+
+　　旧局也可以重新评测。[assess](../scripts/redflag_mcp/playtest_metrics.py) 用输入编号把模型选择和游戏中的按键对应起来。能找到完整操作时，按实际帧号重算，原局文件保持原样。为了检查位置记录中断的情况，我们分别在维修站和独立维修间的回放副本中，去掉了第 30 帧和第 802 帧的目标角色。两次都得到 `missing_actor`，调参流程停下等待补测。其他完整的按键仍有测量结果。
+
+　　维修站另跑了两局 Release。两局都按 W 前进、按 S 后退。其中一局又发送了一个无效键名。第 2126 帧，游戏拒绝了第 5 条命令，原因是 `unknown_key`。以前自动调参会停止并撤销试改，Forge 仍可能写出「通过检查」。现在评测会报告 `input_rejected`，审查页能看到命令编号、帧号和原因。完整报错留在原局的 `receipts` 目录。自动撤销另用[临时项目](../tests/check_iteration_recovery.py)复测。
+
+　　维修站原始操作表没有配置位移要求。直接从 MCP 查询时，正常局返回 `observed`，被拒绝的一局返回 `findings`。在内存里加上与维修间相同的 0.15 米要求，正常局两次分别移动 1.827 米和 1.882 米，均通过。另用本地 Qwen3-VL-2B 在独立维修间完成走速和提示字号的修订，前后两局 6 次操作的记录都与游戏回执吻合，第二局在第 578 帧开阀。这两局由模型自行选择操作。
+
+　　复测时，在仓库根目录激活 MCP 的 Python 环境，构建 Release 播放器和游戏脚本后运行 `python tests/check_playtest_input_frames.py`。它会在临时项目里制造松键后的移动，并打印原始记录目录。要单独检查历史记录和自动撤销，可以运行 `python tests/check_playtest_evidence.py` 和 `python tests/check_iteration_recovery.py`。
+
 ## 单局操作回看
 
 　　在「窗口 → 创作审查」选 “Valve · 操作回看”。操作员已经站在阀门前，模型又按了两次 W。两次按键期间，角色都留在原地。接着模型改按 E，操作员仍然没动，但游戏发出了 `valve_open`。如果只比较按键前后的位置，这三个动作看上去完全一样。[开阀记录与实拍](../output/validation/ai-probe-valve)

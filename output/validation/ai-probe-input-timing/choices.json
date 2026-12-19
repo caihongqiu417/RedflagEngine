@@ -1,0 +1,52 @@
+{
+  "session": "20261219T030819Z-40f98a0ccf",
+  "scene_sha256": "0698fa9692cc68d2a59893e8842eea6f7408b2960e52a52b18fdead4b1f4782b",
+  "choices": [
+    {
+      "input": 1,
+      "choice": "walk",
+      "key": "W",
+      "allowed": [
+        "walk",
+        "open",
+        "retreat"
+      ],
+      "state_seq": 36,
+      "press": 42,
+      "release": 292,
+      "peak_m": 0.0,
+      "events": [],
+      "state_changed": false,
+      "wait_ms": 0,
+      "retries": 0,
+      "seen": {
+        "file": "seen-1.jpg",
+        "seq": 15,
+        "seq_end": 24,
+        "hud_seq": 1,
+        "hud_text": {
+          "prompt": [
+            26,
+            30,
+            160,
+            32
+          ]
+        }
+      },
+      "result": {
+        "file": "result-1.jpg",
+        "seq": 333,
+        "seq_end": 341,
+        "hud_seq": 1,
+        "hud_text": {
+          "prompt": [
+            26,
+            30,
+            160,
+            32
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,412 @@
+{
+  "date": "2026-12-19",
+  "build": "Release x64",
+  "previous_evaluator": "2a39aa9684ce1c3072259aaf67d9860096a9f888",
+  "notes": [
+    "独立维修间固定选择 walk，只在副本中模拟 W 失效并在松键后一帧前移半米。延后读取松键回执，不改变游戏日志。",
+    "维修站在内存中对 W 和 S 设置最小位移 0.15 米，和独立样例取值相同。只在 station 组追加一个无效键名。",
+    "位置缺失只在帧记录的临时副本里模拟，跳过截图检查。前后版本都对相同副本评测。"
+  ],
+  "delayed": {
+    "session": "20261219T030819Z-40f98a0ccf",
+    "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+    "frames": 369,
+    "frames_sha256": "42f999fa018b918fd17cfb79c3de24478da8f9d774a6b6d6e74fecbabf16aa14",
+    "inputs": [
+      {
+        "seq": 42,
+        "op": "hold",
+        "key": "W",
+        "id": 1
+      },
+      {
+        "seq": 292,
+        "op": "release",
+        "key": "W",
+        "id": 2
+      }
+    ],
+    "previous": {
+      "verdict": "met_checks",
+      "findings": [],
+      "distance_m": [
+        0.5
+      ],
+      "travel_m": 0.5,
+      "stop": null,
+      "review": "满足本次配置中的检查条件。"
+    },
+    "current": {
+      "verdict": "findings",
+      "findings": [
+        {
+          "kind": "no_progress",
+          "start": 41,
+          "end": 292,
+          "action": "walk",
+          "metres": 0.0,
+          "minimum_m": 0.15
+        }
+      ],
+      "distance_m": [
+        0.0
+      ],
+      "travel_m": 0.5,
+      "stop": null,
+      "review": "第 41 至 292 帧，walk 的起点和终点相距 0 米，配置要求至少 0.15 米。"
+    },
+    "agent_record": {
+      "from": 40,
+      "to": 302,
+      "distance_m": 0.5
+    },
+    "push": 293,
+    "x_m": {
+      "40": 0,
+      "41": 0,
+      "292": 0,
+      "293": 0.5,
+      "302": 0.5
+    }
+  },
+  "retest": {
+    "session": "20261219T031430Z-41b1878df8",
+    "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+    "frames": 381,
+    "frames_sha256": "e4cfa771f0ee56acf3694fed534b38f95ea7988b37a5c298ee0635963da0dc0d",
+    "inputs": [
+      {
+        "seq": 59,
+        "op": "hold",
+        "key": "W",
+        "id": 1
+      },
+      {
+        "seq": 305,
+        "op": "release",
+        "key": "W",
+        "id": 2
+      }
+    ],
+    "previous": {
+      "verdict": "findings",
+      "findings": [
+        {
+          "kind": "no_progress",
+          "start": 58,
+          "end": 305,
+          "action": "walk",
+          "metres": 0.0,
+          "minimum_m": 0.15
+        }
+      ],
+      "distance_m": [
+        0.0
+      ],
+      "travel_m": 0.5,
+      "stop": null,
+      "review": "第 58 至 305 帧，walk 的起点和终点相距 0 米，配置要求至少 0.15 米。"
+    },
+    "current": {
+      "verdict": "findings",
+      "findings": [
+        {
+          "kind": "no_progress",
+          "start": 58,
+          "end": 305,
+          "action": "walk",
+          "metres": 0.0,
+          "minimum_m": 0.15
+        }
+      ],
+      "distance_m": [
+        0.0
+      ],
+      "travel_m": 0.5,
+      "stop": null,
+      "review": "第 58 至 305 帧，walk 的起点和终点相距 0 米，配置要求至少 0.15 米。"
+    },
+    "agent_record": {
+      "from": 58,
+      "to": 305,
+      "distance_m": 0.0
+    },
+    "push": 306,
+    "x_m": {
+      "58": 0,
+      "305": 0,
+      "306": 0.5
+    }
+  },
+  "station": {
+    "session": "20261219T031811Z-42e48be2c8",
+    "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+    "frames": 2128,
+    "frames_sha256": "9352d1abca47605e1fd9a2052792cf1883ca3d154d0d4c653a6dd16f5fe5f8b6",
+    "inputs": [
+      {
+        "seq": 2099,
+        "op": "hold",
+        "key": "W",
+        "id": 1
+      },
+      {
+        "seq": 2111,
+        "op": "release",
+        "key": "W",
+        "id": 2
+      },
+      {
+        "seq": 2112,
+        "op": "hold",
+        "key": "S",
+        "id": 3
+      },
+      {
+        "seq": 2124,
+        "op": "release",
+        "key": "S",
+        "id": 4
+      }
+    ],
+    "previous": {
+      "verdict": "met_checks",
+      "findings": [],
+      "distance_m": [
+        1.7838954999999999,
+        1.8500580800000002
+      ],
+      "travel_m": 3.7675500838,
+      "stop": "input_rejected",
+      "review": "满足本次配置中的检查条件。"
+    },
+    "current": {
+      "verdict": "findings",
+      "findings": [
+        {
+          "kind": "input_rejected",
+          "start": 2126,
+          "end": 2126,
+          "input": 5,
+          "reason": "unknown_key"
+        }
+      ],
+      "distance_m": [
+        1.7838954999999999,
+        1.8500580800000002
+      ],
+      "travel_m": 3.7675500838,
+      "stop": "input_rejected",
+      "review": "第 2126 帧，游戏拒绝了编号 5 的命令（没有这个按键）。请核对回执后重新试玩。"
+    },
+    "rejection": {
+      "id": 5,
+      "generation": 1,
+      "seq": 2126,
+      "ok": false,
+      "reason": "unknown_key"
+    }
+  },
+  "station_control": {
+    "session": "20261219T032033Z-5973d6ce4a",
+    "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+    "frames": 53,
+    "frames_sha256": "af3fb4cc8ddfe33194630560d3088c578a9ab71818d24ab7e07b308a9bdf2473",
+    "inputs": [
+      {
+        "seq": 25,
+        "op": "hold",
+        "key": "W",
+        "id": 1
+      },
+      {
+        "seq": 36,
+        "op": "release",
+        "key": "W",
+        "id": 2
+      },
+      {
+        "seq": 38,
+        "op": "hold",
+        "key": "S",
+        "id": 3
+      },
+      {
+        "seq": 51,
+        "op": "release",
+        "key": "S",
+        "id": 4
+      }
+    ],
+    "previous": {
+      "verdict": "met_checks",
+      "findings": [],
+      "distance_m": [
+        1.8267083199999998,
+        1.8817534500000006
+      ],
+      "travel_m": 3.8696323338000003,
+      "stop": null,
+      "review": "满足本次配置中的检查条件。"
+    },
+    "current": {
+      "verdict": "met_checks",
+      "findings": [],
+      "distance_m": [
+        1.8267083199999998,
+        1.8817534500000006
+      ],
+      "travel_m": 3.8696323338000003,
+      "stop": null,
+      "review": "满足本次配置中的检查条件。"
+    }
+  },
+  "simulated_gap": {
+    "previous": [
+      {
+        "session": "20261219T032033Z-5973d6ce4a",
+        "actor": "1101",
+        "omitted_frame": 30,
+        "before_m": [
+          1.8267083199999998,
+          1.8817534500000006
+        ],
+        "after_m": [
+          1.8267083199999998,
+          1.8817534500000006
+        ],
+        "stop": null,
+        "verdict": "met_checks",
+        "findings": []
+      },
+      {
+        "session": "20261219T032413Z-6aaaa19480",
+        "actor": "102",
+        "omitted_frame": 802,
+        "before_m": [
+          1.25,
+          1.0673373640000001
+        ],
+        "after_m": [
+          1.25,
+          1.0673373640000001
+        ],
+        "stop": null,
+        "verdict": "met_checks",
+        "findings": []
+      }
+    ],
+    "current": [
+      {
+        "session": "20261219T032033Z-5973d6ce4a",
+        "actor": "1101",
+        "omitted_frame": 30,
+        "before_m": [
+          1.8267083199999998,
+          1.8817534500000006
+        ],
+        "after_m": [
+          1.8817534500000006
+        ],
+        "stop": "missing_actor",
+        "verdict": "findings",
+        "findings": [
+          {
+            "kind": "missing_actor",
+            "start": 24,
+            "end": 36,
+            "actor": "1101"
+          }
+        ]
+      },
+      {
+        "session": "20261219T032413Z-6aaaa19480",
+        "actor": "102",
+        "omitted_frame": 802,
+        "before_m": [
+          1.25,
+          1.0673373640000001
+        ],
+        "after_m": [
+          1.25
+        ],
+        "stop": "missing_actor",
+        "verdict": "findings",
+        "findings": [
+          {
+            "kind": "missing_actor",
+            "start": 680,
+            "end": 924,
+            "actor": "102"
+          }
+        ]
+      }
+    ]
+  },
+  "local_model": {
+    "name": "Qwen3-VL-2B-Instruct",
+    "stopped": "met_checks",
+    "attempts": [
+      {
+        "session": "20261219T032235Z-ee3efd2460",
+        "measured": [
+          {
+            "action": "walk",
+            "press": 181,
+            "release": 431,
+            "start": 180,
+            "end": 431
+          },
+          {
+            "action": "walk",
+            "press": 600,
+            "release": 847,
+            "start": 599,
+            "end": 847
+          },
+          {
+            "action": "open",
+            "press": 992,
+            "release": 1040,
+            "start": 991,
+            "end": 1040
+          },
+          {
+            "action": "walk",
+            "press": 1200,
+            "release": 1445,
+            "start": 1199,
+            "end": 1445
+          }
+        ],
+        "verdict": "findings",
+        "finish": null
+      },
+      {
+        "session": "20261219T032244Z-ef1b711af9",
+        "measured": [
+          {
+            "action": "walk",
+            "press": 149,
+            "release": 396,
+            "start": 148,
+            "end": 396
+          },
+          {
+            "action": "open",
+            "press": 578,
+            "release": 628,
+            "start": 577,
+            "end": 628
+          }
+        ],
+        "verdict": "met_checks",
+        "finish": {
+          "kind": "valve_open",
+          "entity": "102",
+          "seq": 578
+        }
+      }
+    ]
+  }
+}

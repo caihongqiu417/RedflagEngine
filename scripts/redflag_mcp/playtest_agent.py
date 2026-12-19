@@ -83,17 +83,28 @@ def explore(project: Path, folder: Path, profile: str, rounds: int, endpoint="ht
         return play_rounds(project, folder, profile, rounds, endpoint, see, generation)
 
 
-def input_frame(folder, command, active):
-    # 游戏在帧开始时确认按键，更新完角色才写这一帧。回执中的帧号可能还没出现在记录里。
+def input_frames(folder, command, active, offset=0, previous=None):
+    """返回游戏处理按键前一帧和处理当帧。读取起点沿用本轮观察的文件位置。"""
     receipt = await_receipt(folder, command["id"])
     if not receipt["ok"]:
         raise RuntimeError(receipt["reason"])
 
+    # 回执先于角色位置写出。读到回执时游戏也可能已经多跑了几帧。
     deadline = time.monotonic() + 12
     while True:
-        frame = current(folder)["frame"]
-        if frame["seq"] >= receipt["seq"] or not active():
-            return frame
+        batch = frames(folder, offset, 600)
+        offset = batch["offset"]
+        for frame in batch["frames"]:
+            if frame["seq"] == receipt["seq"]:
+                return previous, frame
+            if frame["seq"] > receipt["seq"]:
+                raise ValueError(f"缺少游戏处理按键的第 {receipt['seq']} 帧。")
+            previous = frame
+
+        if len(batch["frames"]) == 600:
+            continue
+        if not active():
+            return None, previous
         if time.monotonic() > deadline:
             raise TimeoutError(f"已收到按键回执，但还没有第 {receipt['seq']} 帧。")
         time.sleep(.01)
@@ -287,7 +298,6 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         if choice not in offered:
             raise ValueError(f"这一步没有提供操作 {choice}。")
         action = actions[choice]
-        start_frame = current(folder)["frame"]
         try:
             pressed = issue(folder, generation, "hold", key=action["key"],
                             lease_ms=int(1000 * action["seconds"]) + 2000, feedback_id=len(notes))
@@ -296,7 +306,10 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
             continue
         try:
             # 按游戏时钟推进。同样的 W 在低帧率下可能只经过两帧，实际距离由角色状态给出。
-            clock = input_frame(folder, pressed, active)["seconds"]
+            start_frame, press_frame = input_frames(folder, pressed, active, offset, latest_frame)
+            if start_frame is None:
+                break
+            clock = press_frame["seconds"]
             # 输入编号由试玩会话分配。只有这次真正发给模型的图片才有指纹。
             append_event(folder/"model-inputs.jsonl", {
                 "input": pressed["id"], "actor": actor, "generation": generation, "key": action["key"],
@@ -312,7 +325,7 @@ def play_rounds(project, folder, profile, rounds, endpoint, see, generation=None
         finally:
             if active():
                 released = issue(folder,generation,"release",key=action["key"])
-                after = input_frame(folder, released, active)
+                _, after = input_frames(folder, released, active, offset, latest_frame)
             else:
                 after = current(folder)["frame"]
         a,b = position(start_frame,actor), position(after,actor)

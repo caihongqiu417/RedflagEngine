@@ -138,11 +138,15 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
     finish = profile.get("finish_events")
     completed = None
     first = last = prev_time = previous = None
+    continuous_from = None
     decisions = list(rows(folder / "decisions.jsonl"))
+    planned = {step["input"]: step for step in decisions if "input" in step}
     exploration = Exploration(profile)
     actions = {}
     last_action = None
-    keys = {key: name for key, name in exploration.keys.items() if name in rules.get("movement", {})}
+    movement = rules.get("movement", {})
+    keys = {key: name for key, name in exploration.keys.items() if name in movement}
+    movement_keys = {action["key"] for name, action in profile.get("actions", {}).items() if name in movement}
     endpoints = {step[key] for step in decisions for key in ("from","to")}
     positions = {}
     observed = 0
@@ -175,12 +179,19 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
         generation = frame.get("generation", 1)
         inputs.extend(dict(item, seq=seq, seconds=now, generation=generation)
                       for item in frame["inputs"])
-        movement_input = any(i.get("owner") == "agent" and i.get("key") in keys for i in frame["inputs"])
+        movement_input = any(i.get("owner") == "agent" and i.get("key") in movement_keys for i in frame["inputs"])
         if movement_input and before == seq - 1 and previous is not None:
             positions[before] = previous
 
         target = next((a for a in frame["actors"] if str(a["id"]) == actor), None)
         step = exploration.observe(frame, target)
+        # 旧局记录的是客户端读到回执的时间。用同一输入编号找到游戏实际按下和松开的帧。
+        if step and step["input"] in planned:
+            decision = planned[step["input"]]
+            action = profile["actions"].get(decision["choice"])
+            if action and action["key"] == step["key"]:
+                decision.update({"from": step["from"], "to": step["to"]})
+
         if collect_actions:
             # 松键后的实拍只能取到下一次操作之前。即使没有按键，人工接管也会结束这段时间。
             if step:
@@ -209,10 +220,12 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
             travelled += delta
             if "max_step_m" in rules and delta > rules["max_step_m"]:
                 finding("position_jump", seq-1, seq, metres=delta)
+        else:
+            continuous_from = seq
 
         # 玩家走过的路也计入总路程。只给 AI 控制的帧保留操作权编号。
         agent_generation = generation if frame.get("owner", "agent") == "agent" else None
-        previous = (pos, agent_generation, exploration.arrivals)
+        previous = (pos, agent_generation, exploration.arrivals, continuous_from)
         if seq in endpoints or movement_input:
             positions[seq] = previous
 
@@ -226,7 +239,7 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
     # 同一个按键可能既有游戏回执又有模型决策，只计算一次。
     measured, redundant = [], []
     for step in decisions + list(direct_movements(inputs, keys, decisions)):
-        if step["choice"] not in rules.get("movement", {}):
+        if step["choice"] not in movement:
             continue
         start, end = step["from"], step["to"]
         if start not in positions or end not in positions:
@@ -234,15 +247,20 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
             continue
 
         # 规划器发现接管后仍会记录最后一步。玩家交还操作权时，游戏会再次递增 generation。
-        a, start_generation, _ = positions[start]
-        b, end_generation, arrivals = positions[end]
+        a, start_generation, _, _ = positions[start]
+        b, end_generation, arrivals, continuous_from = positions[end]
         if start_generation is None or start_generation != end_generation:
             finding("movement_interrupted", start, end, action=step["choice"])
             continue
 
+        # 角色消失后可能从别处重新出现。两段位置之间的距离不能算成这次移动。
+        if continuous_from > start:
+            finding("missing_actor", start, end, actor=actor)
+            continue
+
         distance = math.dist(a,b)
         measured.append(distance)
-        rule = rules["movement"][step["choice"]]
+        rule = movement[step["choice"]]
         if isinstance(rule,dict):
             # 到达后原地再按一次才算重复。退开后再尝试，即使也走了零米，仍要检查位移。
             hit = arrivals.get(rule.get("until_event"))
@@ -254,7 +272,7 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
             minimum = rule
         if distance < minimum:
             finding("no_progress", start, end, action=step["choice"], metres=distance, minimum_m=minimum)
-    if rules.get("movement") and not measured:
+    if movement and not measured:
         finding("movement_not_observed", first, last)
 
     # 按事件的先后配对。第二次开始不能替第一次补上后来才出现的结束事件。
@@ -313,6 +331,7 @@ def assess(folder, profile, baseline=None, *, collect_actions=False):
         ack = read_json(receipt)
         if not ack["ok"]:
             rejected.append(ack)
+            finding("input_rejected", ack["seq"], ack["seq"], input=ack["id"], reason=ack["reason"])
     result = {"session":folder.name,"actor":actor,"actor_name":actor_name,"from":first,"to":last,"status":status.get("state"),
             "verdict":"findings" if issues else ("observed" if not rules else "met_checks"),
             "channels":channels,"events":dict(Counter(e["kind"] for e in events)), "frame_ms":metrics,

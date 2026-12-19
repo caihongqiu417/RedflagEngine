@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts/redflag_mcp"))
 from playtest import append_event
 from playtest_metrics import assess
+from playtest_workflow import stop_reason
 
 
 def frame(folder, seq, x, owner="agent", generation=1, inputs=(), events=()):
@@ -79,6 +80,49 @@ def leave_panel(folder, planned):
     assert (issue["kind"], issue["start"], issue["end"]) == ("no_progress", 8, 10), issue
 
 
+def delayed_receipt(folder):
+    folder.mkdir()
+    # 旧客户端在第 1 帧取起点，第 6 帧读到回执。游戏中两次位移都发生在按键之外。
+    frame(folder, 1, 0)
+    frame(folder, 2, .5)
+    frame(folder, 3, .5, inputs=key(1, "hold"))
+    frame(folder, 4, .5)
+    frame(folder, 5, .5, inputs=key(2, "release"))
+    frame(folder, 6, 1)
+    direct = panel_report(folder)
+    append_event(folder / "decisions.jsonl", {"choice": "walk", "input": 1, "from": 1, "to": 6})
+    report = panel_report(folder)
+
+    assert report["travel_m"] == 1 and report["measured_moves_m"] == [0], report
+    assert direct["findings"] == report["findings"]
+    issue, = report["findings"]
+    assert (issue["kind"], issue["start"], issue["end"]) == ("no_progress", 2, 5), issue
+
+
+def missing_during_walk(folder, planned):
+    folder.mkdir()
+    # 按住 W 时，第 3 帧没有角色记录。仅凭两端的位置无法确认这一米是怎么走的。
+    frame(folder, 1, 0)
+    frame(folder, 2, .25, inputs=key(1, "hold"))
+    frame(folder, 3, None)
+    frame(folder, 4, 1)
+    frame(folder, 5, 1, inputs=key(2, "release"))
+
+    # 第二次按键的轨迹完整，仍能量出半米。
+    frame(folder, 6, 1.25, inputs=key(3, "hold"))
+    frame(folder, 7, 1.5)
+    frame(folder, 8, 1.5, inputs=key(4, "release"))
+    if planned:
+        for number, start, end in ((1, 1, 5), (3, 5, 8)):
+            append_event(folder / "decisions.jsonl", {"choice": "walk", "input": number, "from": start, "to": end})
+
+    report = panel_report(folder)
+    assert report["verdict"] == "findings" and report["measured_moves_m"] == [.5], report
+    issue, = report["findings"]
+    assert (issue["kind"], issue["start"], issue["end"]) == ("missing_actor", 1, 5), issue
+    assert stop_reason(report) == "missing_actor", report
+
+
 def lost_arrival(folder):
     folder.mkdir()
     arrival = [dict(kind="at_panel", entity="2")]
@@ -143,6 +187,9 @@ if __name__ == "__main__":
         handoff(project / "returned", True)
         leave_panel(project / "direct", False)
         leave_panel(project / "model", True)
+        delayed_receipt(project / "late")
+        missing_during_walk(project / "direct-gap", False)
+        missing_during_walk(project / "model-gap", True)
         lost_arrival(project / "lost")
         frame_gap(project / "gap")
         samples(project / "samples")

@@ -6,7 +6,7 @@ from PIL import Image
 
 from check_playtest_iteration import ROOT, prepare
 import playtest
-from playtest_agent import input_frame, position
+from playtest_agent import input_frames, position
 from playtest_hud import text_regions
 from playtest_metrics import assess, load_profile
 from playtest_workflow import finish_play, still_in_control
@@ -43,10 +43,10 @@ def play(folder, profile, steps=("walk", "open", "retreat", "walk")):
 
         # 按游戏时钟计算按键时长。和自动试玩一样，客户端失联时最多再按两秒。
         hold = playtest.issue(folder, 1, "hold", key, lease_ms=int(1000 * seconds) + 2000)
-        start = input_frame(folder, hold, lambda: still_in_control(folder))
+        _, start = input_frames(folder, hold, lambda: still_in_control(folder))
         wait_for(folder, lambda frame: frame["game_seconds"] - start["game_seconds"] >= seconds)
         release = playtest.issue(folder, 1, "release", key)
-        end = input_frame(folder, release, lambda: still_in_control(folder))
+        _, end = input_frames(folder, release, lambda: still_in_control(folder))
 
         # 截图必须在松键后才开始采集，采集完成后才能进行下一步。
         shots.append(picture(end["seq"]))
