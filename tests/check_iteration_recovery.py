@@ -1,11 +1,13 @@
 """只替代模型和游戏。用临时场景检查自动修改、复测、撤销和 Forge 审查。"""
 from io import BytesIO
 from pathlib import Path
+import shutil
 import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from PIL import Image
 from ruamel.yaml import YAML
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/redflag_mcp"))
@@ -138,6 +140,82 @@ class IterationRecovery(unittest.TestCase):
         self.assertEqual(result["stopped"], "asset_changed")
         self.assertIsNone(result["kept_change"])
         self.assertEqual(YAML(typ="safe").load(self.asset)["Crouch"], 2)
+
+    def check_changed_review(self, edit, replace, message, comment=""):
+        publish = creation_reviews.publish_playtest
+        original = self.asset.read_text("utf8")
+
+        # 让 Forge 的审查文件正常写完，再模拟另一个进程替换文件。
+        def publish_then_replace(project, case, request):
+            checked = publish(project, case, request)
+            replace(creation_reviews.directory(project, case))
+            if comment:
+                with self.asset.open("a", encoding="utf8") as file:
+                    file.write(comment)
+            return checked
+
+        with patch.object(creation_reviews, "publish_playtest", publish_then_replace), self.assertRaises(ValueError) as failure:
+            self.iterate(edit)
+
+        self.assertIn(message, str(failure.exception))
+        report = read_json(self.folder / "iteration.json")
+        self.assertIsNone(report["kept_change"])
+        self.assertEqual(report["reviews"], [])
+        change, = report["changes"]
+        saved = read_json(self.project / "captures/changes" / change / "change.json")
+        self.assertEqual(saved["state"], "undone")
+        self.assertEqual(self.asset.read_text("utf8"), original + comment)
+
+    def test_replaced_verdict_cannot_approve_wrong_speed(self):
+        def replace(folder):
+            receipt = read_json(folder / "session.json")
+            self.assertEqual(receipt["assessment"]["verdict"], "findings")
+            receipt["assessment"].update(verdict="met_checks", findings=[])
+            write_json(folder / "session.json", receipt)
+
+        self.check_changed_review('{"Walk":1}', replace, "证据已变动：session.json", "# 作者补充的说明\n")
+
+    def test_replaced_screenshot_after_success(self):
+        def capture(folder):
+            Image.new("L", (8, 8), len(self.runs)).save(folder / "hall.png")
+            append_event(folder / "media.jsonl", dict(seq=2, image="hall.png"))
+
+        def replace(folder):
+            shutil.copyfile(folder / "baseline.png", folder / "session.png")
+
+        self.on_play = capture
+        self.check_changed_review('{"Crouch":1}', replace, "证据已变动：session.png")
+
+    def test_replaced_trace_stops_confirmation_and_retry(self):
+        def replace(folder):
+            (folder / "session.csv").write_text("seq,x\n", encoding="utf8")
+
+        self.check_changed_review('{"Crouch":1}', replace, "证据已变动：session.csv")
+        self.prepare(self.project / "retry")
+        self.check_changed_review('{"Walk":1}', replace, "证据已变动：session.csv")
+
+    def test_republished_trace(self):
+        def replace(folder):
+            # 评测结果没变。另一位作者用新轨迹重新发布了同名案例，文件都能通过新清单的检查。
+            manifest = read_json(folder / creation_reviews.MANIFEST)
+            (folder / "session.csv").write_text("seq,x\n", encoding="utf8")
+            creation_reviews.publish(self.project, folder.name, manifest)
+            creation_reviews.read(self.project, folder.name)
+
+        self.check_changed_review('{"Crouch":1}', replace, "审查清单已更换")
+
+    def test_valid_review_from_another_run(self):
+        result = self.iterate('{"Crouch":1}')
+        previous = creation_reviews.directory(self.project, result["reviews"][0])
+        self.prepare(self.project / "another")
+
+        def replace(folder):
+            # 上一局的清单和文件彼此吻合，仍然不能证明本局达标。
+            shutil.copytree(previous, folder, dirs_exist_ok=True)
+            review = creation_reviews.read(self.project, folder.name)
+            self.assertIn("· 通过检查", review["title"])
+
+        self.check_changed_review('{"Walk":1}', replace, "证据已变动：session.json")
 
     def test_author_applied_the_proposal(self):
         apply = workflow.apply

@@ -151,6 +151,23 @@ class ChoiceReview(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "证据已变动"):
             creation_reviews.read(self.project, "room", 1)
 
+    def test_choice_replaced_after_manifest_check(self):
+        self.decision()
+        self.publish()
+        inspect = creation_reviews.inspect_review
+
+        def replace(folder, record, seal):
+            checked = inspect(folder, record, seal)
+            path = folder / "choices.json"
+            actions = read_json(path)
+            actions["choices"][0]["key"] = "S"
+            write_json(path, actions)
+            return checked
+
+        with patch.object(creation_reviews, "inspect_review", replace):
+            with self.assertRaisesRegex(ValueError, "证据已变动：choices.json"):
+                creation_reviews.read(self.project, "room", 1)
+
     def test_next_key_during_capture(self):
         self.decision()
         self.frame(7)

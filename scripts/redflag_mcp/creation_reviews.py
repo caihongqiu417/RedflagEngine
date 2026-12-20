@@ -73,24 +73,31 @@ def inspect_review(folder, record, seal):
     return result
 
 
-def publish(project, case, record):
-    folder = directory(project, case)
-    if isinstance(record, dict) and set(record) == {"playtest"}:
-        from playtest_review import collect
+def publish_playtest(project, case, request):
+    """将单局回放或两局对照交给 Forge，返回发布时的清单供自动复测核对。"""
+    from playtest_review import collect
 
-        # 回执和画面一起就绪后，Forge 才能发现这个案例。
-        folder.parent.mkdir(parents=True, exist_ok=True)
-        with TemporaryDirectory(dir=folder.parent) as work:
-            stage = Path(work) / "review"
-            stage.mkdir()
-            checked = inspect_review(stage, collect(project, stage, record["playtest"]), True)
-            if folder.exists():
-                if read(project, case) != checked:
-                    raise ValueError("这个案例已有其他内容，请换一个案例名。")
-            else:
-                save_manifest(stage, checked)
-                stage.rename(folder)
+    folder = directory(project, case)
+    # 回执和画面一起就绪后，Forge 才能发现这个案例。
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=folder.parent) as work:
+        stage = Path(work) / "review"
+        stage.mkdir()
+        checked = inspect_review(stage, collect(project, stage, request), True)
+        if folder.exists():
+            if read(project, case) != checked:
+                raise ValueError("这个案例已有其他内容，请换一个案例名。")
+        else:
+            save_manifest(stage, checked)
+            stage.rename(folder)
+    return checked
+
+
+def publish(project, case, record):
+    if isinstance(record, dict) and set(record) == {"playtest"}:
+        checked = publish_playtest(project, case, record["playtest"])
     else:
+        folder = directory(project, case)
         checked = inspect_review(folder, record, True)
         save_manifest(folder, checked)
     return {"case":case, "file":MANIFEST, "title":checked["title"], "evidence":len(checked["evidence"])}
@@ -108,6 +115,23 @@ def save_manifest(folder, checked):
         temporary.unlink(missing_ok=True)
 
 
+def read_json_evidence(folder, manifest, name):
+    # 核对和解析用同一份内容。两次打开文件，读到的可能已经是另一局的记录。
+    entry = next((row for row in manifest["evidence"] if row["file"] == name), None)
+    if not entry:
+        raise ValueError(f"审查清单里没有 {name}。")
+    data = (folder / name).read_bytes()
+    if hashlib.sha256(data).hexdigest() != entry["sha256"]:
+        raise ValueError(f"证据已变动：{name}")
+    return json.loads(data)
+
+
+def check_publication(project, case, published):
+    # 另一局的清单和证据也可能彼此吻合。再对照这次发布时留在内存中的清单。
+    if read(project, case) != published:
+        raise ValueError(f"复测期间审查清单已更换：{case}。请核对两局记录后重新试玩。")
+
+
 def read(project, case, input_id=None):
     folder = directory(project, case)
     record = json.loads((folder / MANIFEST).read_text(encoding="utf-8-sig"))
@@ -116,14 +140,13 @@ def read(project, case, input_id=None):
         return checked
 
     # 只读清单中核对过的记录。其他工具发布的普通案例可能没有模型操作。
-    if any(item["file"] == "choices.json" for item in checked["evidence"]):
-        actions = json.loads((folder / "choices.json").read_bytes())
-        try:
-            for action in actions["choices"]:
-                if action["input"] == input_id:
-                    return dict(session=actions["session"], scene_sha256=actions["scene_sha256"], **action)
-        except (KeyError, TypeError) as error:
-            raise ValueError("请检查 choices.json 中的会话和输入编号。") from error
+    actions = read_json_evidence(folder, checked, "choices.json")
+    try:
+        for action in actions["choices"]:
+            if action["input"] == input_id:
+                return dict(session=actions["session"], scene_sha256=actions["scene_sha256"], **action)
+    except (KeyError, TypeError) as error:
+        raise ValueError("请检查 choices.json 中的会话和输入编号。") from error
     raise ValueError(f"这份记录没有输入编号 {input_id} 对应的模型操作。")
 
 

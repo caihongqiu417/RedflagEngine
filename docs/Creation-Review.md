@@ -481,6 +481,16 @@ $python = ".\bin-int\redflag-mcp\Scripts\python.exe"
 
 　　以上实测通过本机 MCP 在两个工作副本运行，使用 Vulkan Release 和 Qwen3-VL-2B-Instruct。维修站只验收轨迹、画面记录、事件和帧耗时，未接通语音服务。仓库保留选帧、评测和精简操作记录。运行 `tests/check_iteration_recovery.py` 可在临时目录测试冲突、接管和撤销，模型与游戏由测试替代。要重新玩维修间，在仓库根目录启动本机模型网关，准备好 Forge 和 ScriptCore，再用项目的 Python 环境运行 `python tests/check_playtest_iteration.py --exe bin/Release-windows-x86_64/RedflagForge/RedflagForge.exe`。
 
+## 复测证据与撤销
+
+　　在「窗口 → 创作审查」打开「Valve · 复测证据与撤销」。先对照两张图里操作员和阀门的距离。原局的行走速度是零，按了三次前进都没动。模型把走速改为每秒 2 米，把操作提示的字号从 12 调到 26。重新开局后，操作员走了 1.25 米，游戏在第 533 帧记录到开阀。右图是开阀后的第 656 帧。
+
+　　我们在另一份维修间副本里重复了这两局。操作员也打开了阀门，但测试脚本在工具确认修改前，用原局截图换掉了复测截图。旧版只读评测结果，碰到这种情况仍会保留修改。现在会提示「证据已变动：session.jpg」，走速和字号都恢复为试改前的值。两组实机记录和维修站存档的核对结果见[验证记录](../output/validation/ai-iterate-evidence/verification.json)和[排错笔记](../output/pdf/Redflag-Playtest-Evidence.pdf)。
+
+　　看到这类提示，先在资产修改记录里核对当前值，再用原来的目标重测。若作者同时改了同一个字段，工具会报告冲突，留给作者处理。写在其他位置的注释会保留。这项检查到确认试改为止。确认后再整理文件，不会触发自动撤销。
+
+　　从仓库根目录用项目的 Python 环境运行 `python tests/check_iteration_recovery.py`，可以在临时走廊场景里重现替换评测结果、截图、轨迹和整份案例的情况。这组测试用脚本代替模型与游戏。要核对 MCP 读取的操作记录，再运行 `python tests/check_playtest_choices.py`。其中一项会在读完清单后把按键从 W 换成 S，工具应拒绝返回这条记录。
+
 ## 试玩中断后的恢复
 
 　　在「窗口 → 创作审查 → 资产修改」里，橙色的“复测未确认”表示文件已经写了新值，工具还没确认效果。原来的试玩可能仍在运行。只要它还持有项目的试玩锁，另一个客户端就不能替它恢复或开始新一轮自动调参。

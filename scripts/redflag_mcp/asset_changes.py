@@ -346,7 +346,9 @@ def check_trial(record, baseline):
         raise ValueError("作者已处理这次试改，请重新试玩。")
 
 
-def confirm_trial(project, change, baseline, review):
+def confirm_trial(project, change, baseline, review, *, published):
+    import creation_reviews
+
     folder = change_folder(project, change)
     with writer_lock(folder.parent):
         recover(project, folder.parent)
@@ -355,6 +357,9 @@ def confirm_trial(project, change, baseline, review):
         for index, name in enumerate(record["base"]):
             if project_file(project, name).read_bytes() != (folder / f"{index}.after").read_bytes():
                 raise ValueError(f"复测期间 {name} 又被修改，请核对作者的编辑。")
+
+        # 等待资产写入锁期间，截图或轨迹可能被换过。确认之前再核对一次。
+        creation_reviews.check_publication(project, review, published)
 
         # 复测结果与试改标记一起更新。进程在这一步之后退出，重开时也会保留通过的修改。
         confirmed = dict(record, verified_by=review)

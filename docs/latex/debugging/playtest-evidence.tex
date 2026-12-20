@@ -1,0 +1,39 @@
+\clearpage
+\section{复测证据与撤销}
+
+在维修间的测试副本里，我们把行走速度设为零，把操作提示的字号调到 12。模型试了三次前进，操作员仍在原地。模型按任务要求把速度恢复到每秒 2 米，把字号调到 26。重新开局后，操作员往前走了 1.25 米，在第 533 帧打开了阀门。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.48\linewidth]{../../../output/validation/ai-iterate-evidence/baseline.jpg}\hfill
+\includegraphics[width=.48\linewidth]{../../../output/validation/ai-iterate-evidence/session.jpg}
+\caption*{第一组维修间 Release 实拍。青色代表操作员，橙色代表阀门控制台。左图采自原局第 1423 至 1431 帧，右图是复测第 656 帧。开阀时刻取自游戏事件记录。}
+\end{figure}
+
+第二组也开了阀。等两局的记录写完，测试脚本把复测截图换成原局截图。此时游戏记录说阀门已经打开，开发者看到的却还是操作员站在原地的画面。
+
+\noindent\begin{tabularx}{\linewidth}{L{32mm}L{37mm}Y}
+\toprule
+复测记录 & 游戏事件 & 确认后的资产 \\
+\midrule
+保留原图 & 第 533 帧开阀 & 保留每秒 2 米的走速和字号 26 \\
+换成原局截图 & 第 533 帧开阀 & 报告 \code{session.jpg} 已变动，恢复走速 0 和字号 12 \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{核对同一次试玩}
+
+旧版 \code{playtest\_workflow.py} 的 \code{run\_iterations} 发布案例后，重新打开 \code{session.json} 读取结论。我们在走廊测试里只改了正常行走的速度，蹲行仍然太快。把结论改成通过，旧版就保留了这次改错的值。
+
+发布时，工具为每份文件计算一串代表内容的数字，叫作摘要。文件内容变了，重新计算的摘要也会变。现在工具在内存中保留刚发布的清单。下面是 \code{creation\_reviews.py} 中 \code{read\_json\_evidence} 读取评测结果的部分。
+
+\begin{Code}
+data = (folder / name).read_bytes()
+if hashlib.sha256(data).hexdigest() != entry["sha256"]:
+    raise ValueError(f"证据已变动：{name}")
+return json.loads(data)  # 直接读刚才核对过的内容
+\end{Code}
+
+换入另一局的全部文件，连同那一局的清单一起换，文件与清单仍然吻合。因此 \code{asset\_changes.py} 的 \code{confirm\_trial} 在保存前还要核对所有文件，并把清单与发布时留下的那份对照。用维修站两份旧记录互换测试，每秒 1 米的合格记录无法替每秒 1.5 米的那局通过检查。
+
+\note{在 Forge 的「窗口 → 创作审查」打开「Valve · 复测证据与撤销」。\code{verification.json} 记录了两组试玩和维修站的存档检查。确认之后再整理文件，不会自动撤销已经确认的修改。}

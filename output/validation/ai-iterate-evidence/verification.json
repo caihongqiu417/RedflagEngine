@@ -1,0 +1,119 @@
+{
+  "date": "2026-12-20",
+  "scene": "Valve.redflag",
+  "build": "Release x64",
+  "exe_sha256": "f9e5a5087fd61cbdc89970a082528a341927fdb5e203cd34b3d6dbb675c78a71",
+  "model": "Qwen3-VL-2B-Instruct Q4_K_M",
+  "normal": {
+    "change": "5f00d918caff41b3884e89f37dc14749",
+    "verified_by": "auto-20261220T031409Z-cf5b1d1941",
+    "operations": [
+      {
+        "asset": "assets/scenes/Valve.redflag",
+        "field": [
+          "Entities",
+          {
+            "Entity": "102"
+          },
+          "ScriptComponent",
+          "ScriptFields",
+          {
+            "Name": "WalkSpeed"
+          },
+          "Value"
+        ],
+        "before": 0.0,
+        "after": 2.0,
+        "script": "Workshop.Operator",
+        "script_type": "Float"
+      },
+      {
+        "asset": "assets/ui/panel.yaml",
+        "field": [
+          "Elements",
+          {
+            "Text": "prompt"
+          },
+          "Font"
+        ],
+        "before": 12,
+        "after": 26
+      }
+    ],
+    "state": "applied",
+    "reviews": [
+      "auto-20261220T031409Z-cf5b1d1941"
+    ],
+    "baseline": {
+      "session": "20261220T031401Z-c237506634",
+      "measured_moves_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "finish_event": null,
+      "verdict": "findings",
+      "frame_label": "修改前 · 第 1423 至 1431 帧"
+    },
+    "session": {
+      "session": "20261220T031409Z-cf5b1d1941",
+      "measured_moves_m": [
+        1.25
+      ],
+      "finish_event": {
+        "kind": "valve_open",
+        "entity": "102",
+        "seq": 533
+      },
+      "verdict": "met_checks",
+      "frame_label": "修改后 · 第 656 至 656 帧"
+    }
+  },
+  "replaced_image": {
+    "request": {
+      "baseline": "20261220T033207Z-58b576d59e",
+      "session": "20261220T033215Z-21694d0c80",
+      "profile": "valve.json",
+      "change": "aa98a89ab5ae41e78a5f8e802dc820f9",
+      "attempt": 1
+    },
+    "result": {
+      "kind": "valve_open",
+      "entity": "102",
+      "seq": 533
+    },
+    "state": "undone",
+    "error": "证据已变动：session.jpg",
+    "reviews": [],
+    "kept_change": null,
+    "walk_speed": 0.0,
+    "font": 12,
+    "conditions": "在独立副本里，发布后用原局截图覆盖复测截图，保留复测事件。",
+    "verdict_before_replacement": "met_checks",
+    "expected_image_sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a",
+    "replacement_sha256": "c01873d6f418e6f938229acfa2ad6ec8961d852ad55f2fb1b4918c1e05414d21"
+  },
+  "station_replay": {
+    "source": "2026-12-14 维修站已归档的两次复测。仅替换临时副本内的文件。",
+    "runs": [
+      {
+        "case": "ai-iterate-walk",
+        "session": "20261214T041318Z-732160fe38",
+        "speed_mps": 1.4999996988468947,
+        "target_mps": 1.0,
+        "verdict": "findings"
+      },
+      {
+        "case": "ai-iterate-crouch",
+        "session": "20261214T041326Z-f634b76678",
+        "speed_mps": 0.999999722831026,
+        "target_mps": 1.0,
+        "verdict": "met_checks"
+      }
+    ],
+    "changed_csv": "证据已变动：session.csv",
+    "replaced_result": "证据已变动：session.json",
+    "new_manifest": "复测期间审查清单已更换：run。请核对两局记录后重新试玩。"
+  },
+  "scope": "两组维修间实机试玩。图片来自第一组。故障由测试注入。核对截止到确认试改时，确认后不自动撤销。"
+}

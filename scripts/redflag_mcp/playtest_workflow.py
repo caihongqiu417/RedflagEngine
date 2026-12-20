@@ -317,27 +317,30 @@ def run_iterations(project, scene, intent, profile, rounds, revisions, endpoint,
                 case = "auto-" + folder.name
                 pair = dict(baseline=original.name, session=folder.name, profile=profile,
                             change=change["id"], attempt=index + 1)
-                creation_reviews.publish(project, case, {"playtest": pair})
-                report["reviews"].append(case)
+                published = creation_reviews.publish_playtest(project, case, pair)
 
-                # Forge 用两局最终写出的帧重新评测。以这份结果决定是否保留修改。
+                # 原局和复测局都已写完。只采信本轮交给 Forge 的那份复测结果。
                 review = creation_reviews.directory(project, case)
-                after = read_json(review / "session.json")
+                after = creation_reviews.read_json_evidence(review, published, "session.json")
                 result = after["assessment"]
                 report["attempts"][-1] = result
                 reason = interrupted() or after["comparison_issue"]
                 if after["rules"] != rules:
                     reason = "profile_changed"
-                if reason:
-                    report["stopped"] = reason
-                    break
-                if result["verdict"] == "met_checks" and not stop_reason(result):
+                if not reason and result["verdict"] == "met_checks" and not stop_reason(result):
                     # 新一局达到旧目标时，如果作者还留了意见，先还原，交给作者决定。
                     versions = {**suggestion["feedback_ids"], folder.name: 0}
                     with check_feedback(project, versions):
-                        confirm_trial(project, change["id"], original.name, case)
+                        confirm_trial(project, change["id"], original.name, case, published=published)
                     report["kept_change"] = change["id"]
                 else:
+                    # 失败记录也会交给开发者和下一轮模型。证据不完整时停止重试。
+                    creation_reviews.check_publication(project, case, published)
+                report["reviews"].append(case)
+                if reason:
+                    report["stopped"] = reason
+                    break
+                if report["kept_change"] is None:
                     trial = dict(session=folder.name, fields=suggestion["fields"], findings=[f["kind"] for f in result["findings"]],
                                  speed_mps=(result.get("route") or {}).get("speed_mps"))
                     if result.get("hud_heights"):

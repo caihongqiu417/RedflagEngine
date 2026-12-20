@@ -101,7 +101,7 @@ class InterruptedPlaytest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "作者已处理"):
             asset_changes.apply(self.project, self.change, undo=True, trial=trial["baseline"])
         with self.assertRaisesRegex(ValueError, "作者已处理"):
-            asset_changes.confirm_trial(self.project, self.change, trial["baseline"], "previous-review")
+            asset_changes.confirm_trial(self.project, self.change, trial["baseline"], "previous-review", published={})
         self.assertEqual(self.restart(), [])
         self.assertEqual(self.asset.read_text("utf8"), "Walk: 3\nCrouch: 1\n")
 

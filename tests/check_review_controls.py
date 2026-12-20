@@ -29,7 +29,7 @@ def make_review_link(project, session):
     edit = dict(asset="assets/runner.yaml", field=["Walk"], before=1, after=2)
     change = asset_changes.propose(project, "通过走廊", [edit])
     asset_changes.apply(project, change["id"], tested=change["base"], trial=session)
-    asset_changes.confirm_trial(project, change["id"], session, "b")
+    asset_changes.confirm_trial(project, change["id"], session, "b", published=creation_reviews.read(project, "b"))
     return change["id"]
 
 

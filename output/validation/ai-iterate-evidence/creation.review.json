@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "title": "Valve · 复测证据与撤销",
+  "intent": "复测时操作员已打开阀门。把这局的截图换成原局的图，查看工具能否识别并撤销本次试改。",
+  "systems": [
+    {
+      "name": "assets/scenes/Valve.redflag",
+      "change": "102 / WalkSpeed  0.0 → 2.0 m/s（两局加载的版本已核对）"
+    },
+    {
+      "name": "assets/ui/panel.yaml",
+      "change": "prompt / Font  12 → 26 px（两局加载的版本已核对）"
+    }
+  ],
+  "steps": [
+    {
+      "action": "修改前 · 20261220T031401Z-c237506634",
+      "expect": "操作员（102）第一次移动了 0.00 米。还没记录到 valve_open。请继续试玩并核对游戏事件。第 186 至 429 帧，walk 的起点和终点相距 0 米，配置要求至少 0.15 米。"
+    },
+    {
+      "action": "修改后 · 20261220T031409Z-cf5b1d1941",
+      "expect": "操作员（102）第一次移动了 1.25 米。第 533 帧记录到 valve_open，来自实体 102。满足本次配置中的检查条件。"
+    },
+    {
+      "action": "另开两局，在确认前换图",
+      "expect": "第 533 帧开阀。工具指出 session.jpg 已变动，走速回到每秒 0 米，提示字号恢复为 12。"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "修改前 · 第 1423 至 1431 帧",
+      "file": "baseline.jpg",
+      "sha256": "c01873d6f418e6f938229acfa2ad6ec8961d852ad55f2fb1b4918c1e05414d21"
+    },
+    {
+      "label": "修改后 · 第 656 至 656 帧",
+      "file": "session.jpg",
+      "sha256": "6c4efa3f47a963f81ddddb2fabb1d4f0d59b9d522716f238a4522f9173039b5a"
+    },
+    {
+      "label": "正常保留、换图撤销和维修站存档核对",
+      "file": "verification.json",
+      "sha256": "561ff355ff9893fbacfd5c383cf5971ce3f1d6f4892d1c3e06f6588307fed2cc"
+    }
+  ]
+}
