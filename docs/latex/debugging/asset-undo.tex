@@ -1,0 +1,46 @@
+\clearpage
+\section{行为树节点的编号与撤销}
+
+在维修站的行为树里，节点 3 负责挑选补给动作。选中收集时，它沿着连线去找 4 号节点。我们在副本里把这个节点的编号改成了 5。旧版允许保存，结果列表里出现了两个 5，连线指向的 4 却消失了。点击撤销，工具也找不到 4。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\draw[rounded corners=4pt,draw=line] (0,0) rectangle (15.4,3.5);
+\node[anchor=west,text=blue,font=\small\bfseries] at (.35,3.05) {维修站的补给行为树};
+\node[module,text width=3.1cm,minimum height=1.05cm] (root) at (2.5,1.55) {3~~选择补给动作};
+\node[module,text width=5.2cm,minimum height=.9cm] (a) at (11.65,2.4) {4~~收集物资};
+\node[module,text width=5.2cm,minimum height=.9cm] (b) at (11.65,.86) {5~~分享物资};
+\draw[flow] (root.east) -- ++(.62,0) |- node[pos=.73,above,text=ink]{gather~~去 4} (a.west);
+\draw[flow] (root.east) -- ++(.62,0) |- node[pos=.73,above,text=ink]{share~~去 5} (b.west);
+\end{tikzpicture}
+\caption*{根据 \path{assets/ai/watt.tree.yaml} 重画。箭头表示选择动作后要执行的节点，只画出其中两条连线。}
+\end{figure}
+
+\subsection*{名称可以改，连线仍然有效}
+
+给节点换个名字时，Agent 把资产路径、字段、原值和新值一起交给 \code{server.py} 中的 \code{propose\_asset\_change}。其中的字段路径写成下面这样。作者调整了列表顺序，工具仍能按编号找到原来的节点。
+
+\begin{Code}
+field = ["Nodes", {"ID": 4}, "Name"]  # 按编号选节点，改名称
+\end{Code}
+
+在 \code{asset\_changes.py} 里，\code{prepare} 分别在提案和应用时调用 \code{identifies\_item}。如果末尾要写的字段恰好用来查找这一行，工具会在保存前提醒作者。同名字段要看所在位置。例如测试用的节点还有一项 \code{Target.ID}，它记录目标的编号，改它不会改变当前节点的编号。
+
+\noindent\begin{tabularx}{\linewidth}{L{35mm}L{47mm}Y}
+\toprule
+资产 & 用什么找到这一行 & 这次可以改什么 \\
+\midrule
+维修站行为树 & 节点编号 4 & 名称从收集物资改为收集补给 \\
+维修间场景 & 实体 102，变量 WalkSpeed & 变量的值，单位为米每秒 \\
+维修间界面 & 提示标识 prompt & 字号从 26 调到 28 \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{旧记录的恢复}
+
+旧记录里有两份文件，\code{0.before} 是第一个文件修改前的原文，\code{0.after} 是写入后的内容。撤销重号时，工具先确认当前文件和后者一致，再在内存里对前者执行一次旧操作。结果也完全相同时，才恢复原文。若作者后来改过这份文件，工具会停下并指出要对照的两份文件。
+
+两份资产副本各验了五次按钮操作。普通改名和改字号时，应用前、撤销前各加一行注释。撤销后逐字节比较，只多出这两行。旧版改号以后再补注释，工具则保留现场，等待作者核对。
+
+\note{测试直接触发 Forge 的 ImGui 控件并核对磁盘文件，未运行战斗。回执见「创作审查」中的「资产修改 · 节点编号与撤销」。复测脚本见 \path{tests/check_asset_list_items.py} 和 \path{tests/check_asset_edit_recovery.py}。}

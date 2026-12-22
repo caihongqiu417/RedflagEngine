@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
-from ruamel.yaml import YAML
+from ruamel.yaml import YAML, YAMLError
 from ruamel.yaml.nodes import MappingNode, ScalarNode, SequenceNode
 
 import component_fields
@@ -202,6 +202,28 @@ def rewrite(path, contents, operations, reverse, proposing):
     return text.encode("utf8")
 
 
+#========== 列表定位与撤销 ==========
+
+def identifies_item(path, field):
+    # 用 ID 找到节点后，撤销还要用同一个 ID。节点下的 Target.ID 是另一层的引用。
+    if len(field) < 2 or not isinstance(field[-2], dict) or not isinstance(field[-1], str):
+        return False
+    key = field[-1]
+    if key in field[-2]:
+        return True
+
+    # 即使按动作名找到了节点，行为树的连线仍然按编号找它。
+    if path.name.endswith((".tree.yaml", ".tree.yml")):
+        return field[:-2] == ["Nodes"] and key == "ID"
+    if path.name.endswith((".npc.yaml", ".npc.yml")):
+        return field[:-2] == ["Intents"] and key == "Key"
+    if path.suffix == ".redflag" and field[0] == "Entities":
+        if len(field) == 3:
+            return key == "Entity"
+        return len(field) == 6 and field[2:4] == ["ScriptComponent", "ScriptFields"] and key == "Name"
+    return False
+
+
 def _edits_by_file(project, operations):
     files = defaultdict(list)
     for op in operations:
@@ -209,14 +231,29 @@ def _edits_by_file(project, operations):
     return files
 
 
-def prepare(project, operations, reverse=False, proposing=False):
+def prepare(project, operations, *, proposing=False, undo_folder=None):
     if not operations:
         raise ValueError("这次修改没有字段。")
+    reverse = undo_folder is not None
     files = _edits_by_file(project, reversed(operations) if reverse else operations)
     result = {}
-    for path,edits in files.items():
+    for path, edits in files.items():
         source = path.read_bytes()
-        result[path] = (source,rewrite(path,source,edits,reverse,proposing))
+        identity = next((op["field"] for op in edits if identifies_item(path, op["field"])), None)
+        if identity is None:
+            result[path] = (source, rewrite(path, source, edits, reverse, proposing))
+            continue
+
+        if not reverse:
+            raise ValueError(f"{path.name} 的 {identity[-1]} 用来识别列表项。请保留这个字段，修改同一项的其他内容。")
+
+        # 旧版可能已改掉编号，甚至造成重号。只有原操作能完整重现当前文件，才可恢复原文。
+        index = list(_edits_by_file(project, operations)).index(path)
+        original = (undo_folder / f"{index}.before").read_bytes()
+        applied = (undo_folder / f"{index}.after").read_bytes()
+        if source != applied or rewrite(path, original, reversed(edits), False, False) != source:
+            raise ValueError(f"{path.name} 的 {identity[-1]} 曾被改动，文件又有变化。请核对修改记录中的 {index}.before 和 {index}.after。")
+        result[path] = (source, original)
     return result
 
 
@@ -299,6 +336,35 @@ def recover(project, root):
     journal.unlink()
 
 
+def _restore_text(before, rewritten, edits):
+    # 其他行有手工修改时不能整份还原。按字段找回原来的引号，即使列表已经换过顺序。
+    yaml = YAML(typ="safe")
+    original = before.decode("utf8")
+    text = rewritten.decode("utf8")
+    old_tree = yaml.compose(original)
+    new_tree = yaml.compose(text)
+    replacements = {}
+    for edit in edits:
+        if not isinstance(edit["before"], str):
+            continue
+        old = selected(old_tree, edit["field"])
+        new = selected(new_tree, edit["field"])
+        if old.tag != new.tag or old.value != new.value or old.style == new.style:
+            continue
+        if old.start_mark.line == old.end_mark.line:
+            spelling = original[old.start_mark.index:old.end_mark.index]
+            replacements[new.start_mark.index] = (new.end_mark.index, spelling)
+
+    for start in sorted(replacements, reverse=True):
+        end, spelling = replacements[start]
+        text = text[:start] + spelling + text[end:]
+
+    # 作者可能改过行内列表的写法。保留旧引号不能改变解析出的内容。
+    if replacements and yaml.load(text) == yaml.load(rewritten):
+        return text.encode("utf8")
+    return rewritten
+
+
 def _restore_format(project, folder, record, revisions):
     # 旧版撤销失败后，快照可能已按撤销顺序写入，且前后对调。两个方向各按首次遇到的文件编号。
     undo_indices = {path: i for i, path in enumerate(revisions)}
@@ -326,6 +392,14 @@ def _restore_format(project, folder, record, revisions):
                     break
             except ValueError:
                 continue
+        else:
+            if path.suffix != ".json" and any(isinstance(edit["before"], str) for edit in edits):
+                try:
+                    before = (folder / f"{i}.before").read_bytes()
+                    revisions[path] = (current, _restore_text(before, rewritten, edits))
+                except (ValueError, YAMLError):
+                    # 旧快照没有对应字段或原写法已不适用，沿用核对过的字段值。
+                    continue
 
 
 #========== 复测中的修改 ==========
@@ -385,7 +459,7 @@ def apply(project, change, undo=False, *, tested=None, trial=None):
             return record
         if undo and record["state"] != "applied":
             raise ValueError("这次修改还没有应用。")
-        revisions = prepare(project,record["operations"],undo)
+        revisions = prepare(project, record["operations"], undo_folder=folder if undo else None)
         # 自动复测要能与原局逐个文件对照。手动应用仍可合并作者改过的其他字段。
         if tested is not None:
             for path, (source, _) in revisions.items():

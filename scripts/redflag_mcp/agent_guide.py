@@ -45,7 +45,8 @@ WORKFLOWS = {
                  "inspect_playtest_profile begin_playtest read_playtest read_playtest_image control_playtest evaluate_playtest "
                  "comment_playtest read_job_timeline explore_playtest revise_playtest iterate_playtest", ["redflag-async-performance"]),
     "review": ("比较、保存与撤销资产改动",
-               "用资产名、字段、原值与新值提出修改，把依据留给作者。应用时工具重新核对原值。遇到冲突先重读。"
+               "用资产名、字段、原值与新值提出修改，把依据留给作者。按稳定编号选中列表项，保留用于查找的字段。例如按 ID 选行为树节点，改 Name。"
+               "应用时重新核对原值，遇到冲突先重读。"
                "单局回看时用 publish_creation_review 发布局号和试玩配置。给 get_creation_review 传 input_id 可查一次模型选择的原图、按键和结果。"
                "将 seen 或 result 的 file 交给 read_review_image 查看已发布的图片，也可用 hud_text 中的区域复查局部。"
                "保留修改前后的试玩编号。用 publish_creation_review 的 playtest 选项核对实际加载的场景、界面、角色和行为树，"

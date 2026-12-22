@@ -1,4 +1,4 @@
-"""在临时项目里中断跨文件撤销，检查回滚、重试和旧记录。"""
+"""在临时项目中检查列表项的定位、跨文件撤销和旧记录的恢复。"""
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -8,6 +8,122 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/redflag_mcp"))
 import asset_changes
 from playtest import read_json, write_json
+
+
+class ListItemEdits(unittest.TestCase):
+    def setUp(self):
+        work = TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.project = Path(work.name).resolve()
+        self.root = self.project / "captures/changes"
+        self.tree = self.project / "assets/tree.yaml"
+        self.tree.parent.mkdir()
+        self.original = b"Nodes:\n  - ID: a\n    Target: {ID: b}\n  - ID: b\n"
+        self.tree.write_bytes(self.original)
+        self.rename = dict(asset="assets/tree.yaml", field=["Nodes", {"ID": "a"}, "ID"], before="a", after="b")
+
+    def test_duplicate_node_id(self):
+        with self.assertRaisesRegex(ValueError, "ID"):
+            asset_changes.propose(self.project, "把节点 a 改为 b", [self.rename])
+        self.assertEqual(self.tree.read_bytes(), self.original)
+        self.assertFalse(self.root.exists())
+
+    def test_nested_script_field_name(self):
+        scene = self.project / "assets/Hall.redflag"
+        source = (b"Entities:\n  - Entity: 7\n    ScriptComponent:\n      Class: Hall.Actor\n"
+                  b"      ScriptFields:\n        - {Name: Speed, Type: Float, Value: 2}\n")
+        scene.write_bytes(source)
+        field = ["Entities", {"Entity": "7"}, "ScriptComponent", "ScriptFields", {"Name": "Speed"}, "Name"]
+        edit = dict(asset="assets/Hall.redflag", field=field, before="Speed", after="WalkSpeed")
+        with self.assertRaisesRegex(ValueError, "Name"):
+            asset_changes.propose(self.project, "更改脚本字段名", [edit])
+        self.assertEqual(scene.read_bytes(), source)
+        self.assertFalse(self.root.exists())
+
+    def test_edit_reference_with_same_key(self):
+        # 节点的 ID 用来定位，Target 里的 ID 只是它引用的目标。
+        field = ["Nodes", {"ID": "a"}, "Target", "ID"]
+        edit = dict(asset="assets/tree.yaml", field=field, before="b", after="a")
+        change = asset_changes.propose(self.project, "修改目标", [edit])["id"]
+        asset_changes.apply(self.project, change)
+        self.assertEqual(self.tree.read_bytes(), self.original.replace(b"{ID: b}", b'{ID: "a"}'))
+        asset_changes.apply(self.project, change, undo=True)
+        self.assertEqual(self.tree.read_bytes(), self.original)
+
+    def test_engine_references_survive_alternate_selectors(self):
+        # 另一列当前恰好也能选中同一行，游戏里的连线和脚本仍然依赖原编号和字段名。
+        cases = [
+            ("unit.tree.yaml", "Nodes: [{ID: 4, Action: gather}]", ["Nodes", {"Action": "gather"}, "ID"], 4, 5),
+            ("unit.npc.yaml", "Intents: [{Key: give, Item: kit}]", ["Intents", {"Item": "kit"}, "Key"], "give", "take"),
+            ("unit.redflag", "Entities: [{Entity: 7, ScriptComponent: {ScriptFields: [{Name: Speed, Type: Float}]}}]",
+             ["Entities", {"Entity": "7"}, "ScriptComponent", "ScriptFields", {"Type": "Float"}, "Name"], "Speed", "Rate"),
+        ]
+        for name, text, field, before, after in cases:
+            with self.subTest(name=name):
+                path = self.tree.with_name(name)
+                path.write_bytes(text.encode())
+                edit = dict(asset="assets/" + name, field=field, before=before, after=after)
+                with self.assertRaisesRegex(ValueError, field[-1]):
+                    asset_changes.propose(self.project, "修改编号", [edit])
+                self.assertEqual(path.read_bytes(), text.encode())
+
+    def test_undo_after_author_reorders_nodes(self):
+        first = b"  - {ID: a, Name: 'left'}\n"
+        second = b"  - {ID: b, Name: right}\n"
+        self.tree.write_bytes(b"Nodes:\n" + first + second)
+        edits = [dict(asset="assets/tree.yaml", field=["Nodes", {"ID": key}, "Name"], before=name, after="middle")
+                 for key, name in (("a", "left"), ("b", "right"))]
+        change = asset_changes.propose(self.project, "同时改两个名字", edits)["id"]
+        asset_changes.apply(self.project, change)
+        _, a, b = self.tree.read_bytes().splitlines(keepends=True)
+        self.tree.write_bytes(b"Nodes:\n" + b + a + b"# author\n")
+        asset_changes.apply(self.project, change, undo=True)
+        self.assertEqual(self.tree.read_bytes(), b"Nodes:\n" + second + first + b"# author\n")
+
+    def test_legacy_rename_rejected_before_apply(self):
+        # 旧版已经保存了这份提案，作者升级后才点击应用。
+        path = self.root / "legacy/change.json"
+        path.parent.mkdir(parents=True)
+        write_json(path, dict(id="legacy", state="proposed", operations=[self.rename]))
+        original = path.read_bytes()
+        with self.assertRaisesRegex(ValueError, "ID"):
+            asset_changes.apply(self.project, "legacy")
+        self.assertEqual(self.tree.read_bytes(), self.original)
+        self.assertEqual(path.read_bytes(), original)
+        self.assertFalse((self.root / "pending.json").exists())
+
+    def test_undo_legacy_duplicate_id(self):
+        # 旧版把第二个文件的 a 改成了 b。撤销时两个 b 都可能是原来的节点。
+        folder = self.root / "legacy"
+        folder.mkdir(parents=True)
+        ui = self.tree.with_name("ui.yaml")
+        font = dict(asset="assets/ui.yaml", field=["Font"], before=12, after=26)
+        write_json(folder / "change.json", dict(id="legacy", state="applied",
+                   operations=[font, self.rename], base={}))
+        duplicate = self.original.replace(b"ID: a", b'ID: "b"')
+        for index, (old, new) in enumerate([(b"Font: 12\n", b"Font: 26\n"), (self.original, duplicate)]):
+            (folder / f"{index}.before").write_bytes(old)
+            (folder / f"{index}.after").write_bytes(new)
+
+        ui.write_bytes(b"Font: 26\n# author\n")
+        self.tree.write_bytes(duplicate + b"# edited\n")
+        with self.assertRaisesRegex(ValueError, "1.before"):
+            asset_changes.apply(self.project, "legacy", undo=True)
+        self.assertEqual(self.tree.read_bytes(), duplicate + b"# edited\n")
+        self.assertEqual(ui.read_bytes(), b"Font: 26\n# author\n")
+        self.assertEqual(read_json(folder / "change.json")["state"], "applied")
+
+        self.tree.write_bytes(duplicate)
+        # 只有 .after 一致还不够。不能让掉包的原文覆盖未参与这次修改的内容。
+        (folder / "1.before").write_bytes(self.original + b"# unrelated\n")
+        with self.assertRaisesRegex(ValueError, "1.before"):
+            asset_changes.apply(self.project, "legacy", undo=True)
+        self.assertEqual(self.tree.read_bytes(), duplicate)
+        (folder / "1.before").write_bytes(self.original)
+        asset_changes.apply(self.project, "legacy", undo=True)
+        self.assertEqual(self.tree.read_bytes(), self.original)
+        self.assertEqual(ui.read_bytes(), b"Font: 12\n# author\n")
+        self.assertEqual(read_json(folder / "change.json")["state"], "undone")
 
 
 class AssetEditRecovery(unittest.TestCase):

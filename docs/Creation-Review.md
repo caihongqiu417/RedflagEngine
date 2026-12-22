@@ -351,6 +351,29 @@ $python = ".\bin-int\redflag-mcp\Scripts\python.exe"
 
 维修间这份记录从两个文件各取了一项。操作员的速度由 0 恢复为每秒 2 米，界面字号由 12 调为 26 像素。点「撤销这次修改」后能回到造成问题的数值，再次应用即可重新试玩。
 
+## 列表中的编号与名称
+
+　　在维修站的行为树里，节点 4 叫「收集物资」。从节点 3 出发的连线把目的地记成了 4。想把标题换成「收集补给」，保留编号就能让原来的连线继续找到它。让 Agent 调用 `propose_asset_change` 时，下面这段填写在 `operations` 中。入口见 [server.py](../scripts/redflag_mcp/server.py)。
+
+```json
+[
+  {
+    "asset": "assets/ai/watt.tree.yaml",
+    "field": ["Nodes", {"ID": 4}, "Name"],
+    "before": "收集物资",
+    "after": "收集补给"
+  }
+]
+```
+
+　　中间的 `{"ID": 4}` 选中一项，末尾的 `Name` 才是要改的内容。即使作者把这行移到列表末尾，工具仍能按 4 找到它。脚本里则常用 `Name` 选择变量，改的是 `Value`。同一个单词在两处的作用不同。
+
+　　在「窗口 → 创作审查 → 资产修改」核对原值和新值，点击「应用到项目文件」。如果提案要改掉用来查找这一行的字段，工具会指出文件和字段名。普通字段修改也会保留场景的实体编号、脚本变量名、行为树节点编号和 NPC 动作的 Key。要整体更名并更新所有引用，需另行处理。自定义列表请用项目中唯一且稳定的字段选中一行，工具无法从文件推断所有外部引用。
+
+　　旧版已经改出重复编号时，可以点「撤销这次修改」。工具会核对修改前后的原文，并用旧操作重算一次。若这份文件后来又被编辑过，工具会保留当前内容，提示核对 `captures/changes/<修改编号>/` 下对应的 `.before` 和 `.after`。比如有人又接了一条线，就先看清它应该连到哪个节点，再手工合并。普通改名和改字号仍可按字段撤销，其他地方的注释会留下。
+
+　　在「创作记录」打开「资产修改 · 节点编号与撤销」可查[两份资产的按钮回执](../output/validation/ai-iterate-list-items/buttons.json)。在仓库根目录用项目的 Python 环境运行 `python tests/check_asset_list_items.py`，可在两个临时副本中通过 MCP 提案、用 Forge 的保存入口应用，再通过 MCP 撤销。运行 `python tests/check_asset_edit_recovery.py`，还可以检查旧版重号、作者调整列表顺序和多人同时修改的情况。[排错笔记](../output/pdf/Redflag-Asset-Undo.pdf)
+
 ## 从一笔修改找到前后两局
 
 　　在 Forge 打开「窗口 → 创作审查 → 创作记录」，点「重新核对」，选择「恢复操作员行走速度并放大阀门提示」。这个案例来自独立的维修间项目。第一局按下 W 后，操作员在第 17 到 296 帧之间移动了 0 米。第二局把速度恢复到每秒 2 米，操作员走了 1.25 米，按 E 后游戏记下一次开阀事件。两局都使用 Windows Release 版、Vulkan 和 896 × 504 的内部画幅。外部 Agent 通过 MCP 发出操作，游戏写下逐帧结果。[修改前的评测](../output/validation/ai-valve-review/baseline.json) · [修改后的评测](../output/validation/ai-valve-review/session.json)

@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-22",
+  "assets_at": "061eee3a758cd7d1be0cb8391e6dd5cad961fe21",
+  "tool": "AssetChangeReview.cpp + RunForgeTool + forge_review.py",
+  "method": "独立 ImGui 上下文激活原面板按钮，记录实际文字，并检查副本的磁盘内容。旧提案用更新前的 asset_changes.py 创建。未测渲染和游戏玩法。",
+  "fixtures": [
+    {
+      "fixture": "station",
+      "asset": "assets/ai/watt.tree.yaml",
+      "sha256": "f487bfd385cbf49d0e998f41c57e0996d05d38ad4b2cbb7c29d13d3d6afb4f59",
+      "previous_error": "找不到唯一字段 {'ID': 4}。请重新读取资产。",
+      "legacy_original_bytes": true,
+      "manual_preserved": true,
+      "source": "RedflagForge",
+      "ordinary_edit": "节点 4 的 Name 从收集物资改为收集补给",
+      "button_log": [
+        {
+          "action": "旧提案申请更改查找字段",
+          "button": "应用到项目文件",
+          "message": "watt.tree.yaml 的 ID 用来识别列表项。请保留这个字段，修改同一项的其他内容。"
+        },
+        {
+          "action": "旧版已应用，作者又加了注释",
+          "button": "撤销这次修改",
+          "message": "watt.tree.yaml 的 ID 曾被改动，文件又有变化。请核对修改记录中的 0.before 和 0.after。"
+        },
+        {
+          "action": "用未经后续编辑的副本撤销旧修改",
+          "button": "撤销这次修改",
+          "message": "文件已保存。重新打开该资产后可以看到修改。"
+        },
+        {
+          "action": "按原编号应用普通字段修改",
+          "button": "应用到项目文件",
+          "message": "文件已保存。重新打开该资产后可以看到修改。"
+        },
+        {
+          "action": "作者补写注释后撤销普通字段",
+          "button": "撤销这次修改",
+          "message": "文件已保存。重新打开该资产后可以看到修改。"
+        }
+      ]
+    },
+    {
+      "fixture": "room",
+      "asset": "assets/ui/panel.yaml",
+      "sha256": "cfea68b90dd7d752cca31ff1cc4cf4ec8bae1c9da6a0aa27d821092a56943766",
+      "previous_error": "找不到唯一字段 {'Text': 'prompt'}。请重新读取资产。",
+      "legacy_original_bytes": true,
+      "manual_preserved": true,
+      "source": "examples/valve-room",
+      "ordinary_edit": "prompt 的 Font 从 26 改为 28",
+      "button_log": [
+        {
+          "action": "旧提案申请更改查找字段",
+          "button": "应用到项目文件",
+          "message": "panel.yaml 的 Text 用来识别列表项。请保留这个字段，修改同一项的其他内容。"
+        },
+        {
+          "action": "旧版已应用，作者又加了注释",
+          "button": "撤销这次修改",
+          "message": "panel.yaml 的 Text 曾被改动，文件又有变化。请核对修改记录中的 0.before 和 0.after。"
+        },
+        {
+          "action": "用未经后续编辑的副本撤销旧修改",
+          "button": "撤销这次修改",
+          "message": "文件已保存。重新打开该资产后可以看到修改。"
+        },
+        {
+          "action": "按原编号应用普通字段修改",
+          "button": "应用到项目文件",
+          "message": "文件已保存。重新打开该资产后可以看到修改。"
+        },
+        {
+          "action": "作者补写注释后撤销普通字段",
+          "button": "撤销这次修改",
+          "message": "文件已保存。重新打开该资产后可以看到修改。"
+        }
+      ]
+    }
+  ]
+}
