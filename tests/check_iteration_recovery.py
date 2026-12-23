@@ -230,6 +230,41 @@ class IterationRecovery(unittest.TestCase):
         self.assertEqual(self.runs, [(3, 2)])
         self.assertEqual(YAML(typ="safe").load(self.asset)["Walk"], 1)
 
+    def test_replaced_proposal_before_trial(self):
+        propose = workflow.propose
+
+        def replace(*args):
+            change = propose(*args)
+            path = self.project / "captures/changes" / change["id"] / "change.json"
+            other = read_json(path)
+            other["operations"][0]["after"] = 4
+            write_json(path, other)
+            return change
+
+        original = self.asset.read_bytes()
+        with patch.object(workflow, "propose", replace), self.assertRaisesRegex(ValueError, "修改记录已更新"):
+            self.iterate('{"Crouch":1}')
+        self.assertEqual(self.asset.read_bytes(), original)
+        self.assertEqual(self.runs, [(3, 2)])
+
+    def test_replaced_record_cannot_undo_another_field(self):
+        # 另一个进程改掉了撤销目标。当前进程和下次启动都不能按新记录把 Walk 改成 8。
+        def replace(folder):
+            if len(self.runs) == 2:
+                path, = (self.project / "captures/changes").glob("*/change.json")
+                other = read_json(path)
+                other["operations"][0].update(field=["Walk"], before=8, after=3)
+                write_json(path, other)
+
+        self.on_play = replace
+        with self.assertRaisesRegex(ValueError, "修改记录已更新"):
+            self.iterate('{"Crouch":1}')
+        with self.assertRaisesRegex(ValueError, "当时写入"):
+            workflow.restore_trials(self.project, self.project / "captures/changes", 1)
+        self.assertEqual(YAML(typ="safe").load(self.asset), {"Walk": 3, "Crouch": 1})
+        self.assertEqual(len(workflow.pending_trials(self.project)), 1)
+        self.assertFalse(creation_reviews.cases(self.project))
+
     def test_stop_without_finish_event(self):
         write_json(self.profile, dict(read_json(self.profile), actions={}, finish_events=["arrive"]))
         self.assertEqual(self.iterate()["stopped"], "observation_incomplete")

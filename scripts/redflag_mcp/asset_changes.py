@@ -257,13 +257,57 @@ def prepare(project, operations, *, proposing=False, undo_folder=None):
     return result
 
 
+#========== 查看修改记录 ==========
+
 def change_folder(project, change):
     root = project / "captures/changes"
     folder = (root / change).resolve()
-    if folder.parent != root or not (folder / "change.json").is_file():
+    path = folder / "change.json"
+    if folder.parent != root or folder.name != change or path.is_symlink() or not path.is_file():
         raise ValueError("这个项目中找不到这次修改。")
     return folder
 
+
+def _read_record(folder):
+    # 版本和字段来自同一次读取。只把版本交给调用者，不写进 change.json。
+    data = (folder / "change.json").read_bytes()
+    record = json.loads(data)
+    if not isinstance(record, dict) or record.get("id") != folder.name:
+        raise ValueError("修改记录的编号与目录不符，请核对 change.json。")
+    return record, hashlib.sha256(data).hexdigest()
+
+
+def get_change(project, change):
+    record, version = _read_record(change_folder(project, change))
+    return dict(record, version=version)
+
+
+def list_changes(project, offset=0, limit=10):
+    if offset < 0 or not 1 <= limit <= 100:
+        raise ValueError("offset 从 0 开始，每次可以查看 1 到 100 条修改。")
+    paths = (project / "captures/changes").glob("*/change.json")
+    recent = sorted(paths, key=lambda p: (p.lstat().st_mtime_ns, p.parent.name), reverse=True)
+    items = []
+    for path in recent[offset:offset + limit]:
+        change = path.parent.name
+        try:
+            record = get_change(project, change)
+            item = dict(id=change, intent=record["intent"], state=record["state"])
+            for key in ("trial", "verified_by"):
+                if key in record:
+                    item[key] = record[key]
+            items.append(item)
+        except (OSError, ValueError, KeyError):
+            items.append(dict(id=change, error="无法读取这份修改记录。"))
+    return dict(changes=items, total=len(recent))
+
+
+def check_version(current, expected):
+    if expected is not None and current != expected:
+        raise ValueError("修改记录已更新。请重新查看原值和新值，再决定是否应用或撤销。")
+
+
+#========== 提出与保存修改 ==========
 
 def propose(project, intent, operations):
     if not intent.strip():
@@ -275,18 +319,20 @@ def propose(project, intent, operations):
     folder.mkdir(parents=True)
     record = {"id":key,"intent":intent,"state":"proposed","operations":operations,"base":{
         p.relative_to(project).as_posix():hashlib.sha256(old).hexdigest() for p,(old,_) in revisions.items()}}
-    write_json(folder/"change.json",record)
-    return record
+    data = write_json(folder / "change.json", record)
+    return dict(record, version=hashlib.sha256(data).hexdigest())
 
 
-def _save_change(folder, previous, record):
+def _save_change(folder, version, record):
     path = folder / "change.json"
     # Forge 读记录时，Windows 可能暂时不允许替换文件。尝试次数和间隔沿用 PlaytestSession。
     attempts = 8
     for attempt in range(1, attempts + 1):
+        # 写资产和等待阅读器释放文件期间，作者都可能改过提案。
+        check_version(hashlib.sha256(path.read_bytes()).hexdigest(), version)
         try:
-            write_json(path, record)
-            return
+            data = write_json(path, record)
+            return dict(record, version=hashlib.sha256(data).hexdigest())
         except PermissionError as error:
             if error.filename2 != str(path) or getattr(error, "winerror", None) not in (5, 32):
                 raise
@@ -297,8 +343,6 @@ def _save_change(folder, previous, record):
 
         # 只重试这份记录，不能重新写一遍场景。等待期间改过的记录也要保留。
         time.sleep(0.001)
-        if read_json(path) != previous:
-            raise ValueError("保存期间修改记录已更新，请重新查看这次修改。")
 
 
 def replace_bytes(path, previous, data):
@@ -313,14 +357,14 @@ def replace_bytes(path, previous, data):
         temporary.unlink(missing_ok=True)
 
 
-def recover(project, root):
+def recover(project, root, *, aborted=False):
     journal = root/"pending.json"
     if not journal.exists():
         return
     job = read_json(journal)
     folder = change_folder(project,job["id"])
     # 记录已提交、随后程序才退出的情况只需清理日志。否则逐个恢复已写入的文件。
-    if read_json(folder/"change.json")["state"] != job["next"]:
+    if aborted or read_json(folder/"change.json")["state"] != job["next"]:
         # 旧日志的两个方向都使用修改目录里的编号文件。
         if job.get("undo_files"):
             folder = folder / "undo"
@@ -420,14 +464,32 @@ def check_trial(record, baseline):
         raise ValueError("作者已处理这次试改，请重新试玩。")
 
 
-def confirm_trial(project, change, baseline, review, *, published):
+def check_interrupted_trial(project, folder, record):
+    # 进程退出后，内存中的版本已经丢失。只撤销能从当时的原文重现的操作。
+    files = _edits_by_file(project, record["operations"])
+    names = [path.relative_to(project).as_posix() for path in files]
+    if names != list(record["base"]):
+        raise ValueError("试改涉及的文件已变化，请先核对资产修改。")
+    for index, (path, edits) in enumerate(files.items()):
+        before = (folder / f"{index}.before").read_bytes()
+        after = (folder / f"{index}.after").read_bytes()
+        try:
+            matches = rewrite(path, before, edits, False, False) == after
+        except ValueError:
+            matches = False
+        if not matches:
+            raise ValueError(f"{path.name} 的修改记录与当时写入的内容不一致，请先核对资产修改。")
+
+
+def confirm_trial(project, change, baseline, review, *, published, version=None):
     import creation_reviews
 
     folder = change_folder(project, change)
     with writer_lock(folder.parent):
         recover(project, folder.parent)
-        record = read_json(folder / "change.json")
+        record, current = _read_record(folder)
         check_trial(record, baseline)
+        check_version(current, version)
         for index, name in enumerate(record["base"]):
             if project_file(project, name).read_bytes() != (folder / f"{index}.after").read_bytes():
                 raise ValueError(f"复测期间 {name} 又被修改，请核对作者的编辑。")
@@ -438,25 +500,28 @@ def confirm_trial(project, change, baseline, review, *, published):
         # 复测结果与试改标记一起更新。进程在这一步之后退出，重开时也会保留通过的修改。
         confirmed = dict(record, verified_by=review)
         del confirmed["trial"]
-        _save_change(folder, record, confirmed)
+        _save_change(folder, current, confirmed)
 
 
 #========== 应用与撤销 ==========
 
-def apply(project, change, undo=False, *, tested=None, trial=None):
+def apply(project, change, undo=False, *, version=None, tested=None, trial=None):
     root = project / "captures/changes"
     folder = change_folder(project,change)
     with writer_lock(root):
         recover(project,root)
-        record = read_json(folder/"change.json")
+        record, current = _read_record(folder)
         next_state = "undone" if undo else "applied"
         if undo and trial is not None:
             check_trial(record, trial)
+            if version is None:
+                check_interrupted_trial(project, folder, record)
         # 作者已经处理过的提案不能再交给自动复测，否则失败时会撤掉作者的修改。
         if tested is not None and record["state"] != "proposed":
             raise ValueError("这份提案已被处理，请重新试玩。")
+        check_version(current, version)
         if record["state"] == next_state:
-            return record
+            return dict(record, version=current)
         if undo and record["state"] != "applied":
             raise ValueError("这次修改还没有应用。")
         revisions = prepare(project, record["operations"], undo_folder=folder if undo else None)
@@ -495,10 +560,13 @@ def apply(project, change, undo=False, *, tested=None, trial=None):
                 updated.pop("verified_by", None)
             elif trial is not None:
                 updated["trial"] = trial
-            _save_change(folder, record, updated)
-        finally:
-            recover(project,root)
-    return updated
+            saved = _save_change(folder, current, updated)
+        except Exception:
+            # 其他客户端刚写入的记录可能恰巧也是“已应用”。本次保存失败，仍须还原刚写的资产。
+            recover(project, root, aborted=True)
+            raise
+        recover(project, root)
+        return saved
 
 
 if __name__ == "__main__":

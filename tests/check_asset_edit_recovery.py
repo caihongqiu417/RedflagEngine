@@ -158,6 +158,44 @@ class AssetEditRecovery(unittest.TestCase):
     def undo(self):
         asset_changes.apply(self.project, self.change, undo=True)
 
+    def test_record_replaced_during_save(self):
+        self.undo()
+        path = self.folder / "change.json"
+        other = dict(read_json(path), state="applied", intent="另一项修改")
+        save = asset_changes.replace_bytes
+
+        def replace(file, old, new):
+            save(file, old, new)
+            if file == self.b:
+                write_json(path, other)
+
+        with patch.object(asset_changes, "replace_bytes", replace), self.assertRaisesRegex(ValueError, "修改记录已更新"):
+            asset_changes.apply(self.project, self.change)
+        self.assertEqual(read_json(path), other)
+        self.check_files(self.original, "applied")
+
+    def test_read_only_history(self):
+        # 同名记录按编号区分。查看列表时不应恢复未完成的写入。
+        other = self.root / "other"
+        other.mkdir()
+        write_json(other / "change.json", dict(read_json(self.folder / "change.json"), id="other", trial="run"))
+        bad = self.root / "wrong"
+        bad.mkdir()
+        write_json(bad / "change.json", read_json(self.folder / "change.json"))
+        journal = self.root / "pending.json"
+        journal.write_bytes(b"{}")
+
+        first = asset_changes.list_changes(self.project, 0, 1)
+        second = asset_changes.list_changes(self.project, 1, 2)
+        rows = {item["id"]: item for item in first["changes"] + second["changes"]}
+        self.assertEqual(first["total"], 3)
+        self.assertEqual(rows["other"]["trial"], "run")
+        self.assertEqual(rows[self.change]["state"], "applied")
+        self.assertIn("error", rows["wrong"])
+        with self.assertRaisesRegex(ValueError, "编号"):
+            asset_changes.get_change(self.project, "wrong")
+        self.assertEqual(journal.read_bytes(), b"{}")
+
     @unittest.skipUnless(sys.platform == "win32", "Windows 文件共享")
     def test_reader_finishes_during_undo(self):
         record = self.folder / "change.json"

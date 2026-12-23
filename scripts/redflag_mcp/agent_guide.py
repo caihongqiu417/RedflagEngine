@@ -46,12 +46,14 @@ WORKFLOWS = {
                  "comment_playtest read_job_timeline explore_playtest revise_playtest iterate_playtest", ["redflag-async-performance"]),
     "review": ("比较、保存与撤销资产改动",
                "用资产名、字段、原值与新值提出修改，把依据留给作者。按稳定编号选中列表项，保留用于查找的字段。例如按 ID 选行为树节点，改 Name。"
-               "应用时重新核对原值，遇到冲突先重读。"
+               "接手已有修改时，先用 list_asset_changes 找编号，再用 get_asset_change 核对字段和理由。"
+               "应用和撤销都传入刚核对的 version。记录有变化时先重读差异，不能直接用新版本重试。"
                "单局回看时用 publish_creation_review 发布局号和试玩配置。给 get_creation_review 传 input_id 可查一次模型选择的原图、按键和结果。"
                "将 seen 或 result 的 file 交给 read_review_image 查看已发布的图片，也可用 hud_text 中的区域复查局部。"
                "保留修改前后的试玩编号。用 publish_creation_review 的 playtest 选项核对实际加载的场景、界面、角色和行为树，"
                "把两局结果交给 Forge 审阅。撤销时给 apply_asset_change 传原编号和 undo=true。",
-               "propose_asset_change apply_asset_change list_creation_reviews get_creation_review read_review_image publish_creation_review", []),
+               "list_asset_changes get_asset_change propose_asset_change apply_asset_change "
+               "list_creation_reviews get_creation_review read_review_image publish_creation_review", []),
     "package": ("打包场景与本机试玩程序",
                 "从已保存的场景追查脚本、模型、贴图等引用，准备完成后生成包。"
                 "取回档案路径和清单；需要在本机启动时选择带 Debug 运行程序的包。",

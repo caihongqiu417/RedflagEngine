@@ -162,6 +162,8 @@ def propose_revision(project, folder, profile_name, instruction, endpoint, *, tr
         return {"change": None, "stopped": "feedback_changed"}
     result = {"source_session":folder.name,"model_fields":choices,"fields":changed,
               "feedback_ids":versions, "change":change["id"] if change else None}
+    if change:
+        result["version"] = change["version"]
     write_json(folder/"revision.json",result)
     return result
 
@@ -301,7 +303,8 @@ def run_iterations(project, scene, intent, profile, rounds, revisions, endpoint,
             checked_version(original, session, session["scene"], project_file(project, session["scene"]))
             save()
             with check_feedback(project, suggestion["feedback_ids"]):
-                change = apply(project, suggestion["change"], tested=tested, trial=original.name)
+                change = apply(project, suggestion["change"], version=suggestion["version"],
+                               tested=tested, trial=original.name)
             try:
                 report["changes"].append(change["id"])
                 save()
@@ -315,8 +318,9 @@ def run_iterations(project, scene, intent, profile, rounds, revisions, endpoint,
 
                 # 先用两局实际加载的文件核对快照，发布后再撤销。作者仍能在 Forge 回看失败的尝试。
                 case = "auto-" + folder.name
+                # 应用后状态变成了“复测未确认”。之后的发布、确认和撤销都核对这份新记录。
                 pair = dict(baseline=original.name, session=folder.name, profile=profile,
-                            change=change["id"], attempt=index + 1)
+                            change=change["id"], version=change["version"], attempt=index + 1)
                 published = creation_reviews.publish_playtest(project, case, pair)
 
                 # 原局和复测局都已写完。只采信本轮交给 Forge 的那份复测结果。
@@ -331,7 +335,8 @@ def run_iterations(project, scene, intent, profile, rounds, revisions, endpoint,
                     # 新一局达到旧目标时，如果作者还留了意见，先还原，交给作者决定。
                     versions = {**suggestion["feedback_ids"], folder.name: 0}
                     with check_feedback(project, versions):
-                        confirm_trial(project, change["id"], original.name, case, published=published)
+                        confirm_trial(project, change["id"], original.name, case,
+                                      version=change["version"], published=published)
                     report["kept_change"] = change["id"]
                 else:
                     # 失败记录也会交给开发者和下一轮模型。证据不完整时停止重试。
@@ -348,7 +353,7 @@ def run_iterations(project, scene, intent, profile, rounds, revisions, endpoint,
                     trials.append(trial)
             finally:
                 if report["kept_change"] is None:
-                    apply(project, change["id"], undo=True, trial=original.name)
+                    apply(project, change["id"], undo=True, version=change["version"], trial=original.name)
             save()
     except FeedbackChanged:
         report["stopped"] = "feedback_changed"

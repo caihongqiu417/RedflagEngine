@@ -7,7 +7,7 @@ import shutil
 
 from PIL import Image
 
-from asset_changes import change_folder
+from asset_changes import change_folder, check_version, get_change
 from playtest import read_json, run_folder, writer_lock
 from playtest_choices import feedback_ref, save_choices
 from playtest_metrics import assess, load_profile, rows
@@ -203,7 +203,7 @@ def checked_version(run, session, name, snapshot):
     return actual
 
 
-def checked_change(project, change_id, runs):
+def checked_change(project, change_id, runs, version):
     before, after = (session for _, session in runs)
     scene = before["scene"]
     if after["scene"] != scene:
@@ -212,8 +212,9 @@ def checked_change(project, change_id, runs):
     # 应用、撤销和读取快照共用同一把锁。解析整局帧记录时，让作者继续编辑。
     folder = change_folder(project, change_id)
     with writer_lock(folder.parent):
-        change = read_json(folder / "change.json")
-        if change["id"] != change_id or change["state"] != "applied" or (folder.parent / "pending.json").exists():
+        change = get_change(project, change_id)
+        check_version(change["version"], version)
+        if change["state"] != "applied" or (folder.parent / "pending.json").exists():
             raise ValueError("请先完成资产修改并确认已应用。")
 
         # base 按快照编号保存已经合并的文件路径。多个字段可共用同一份快照。
@@ -484,7 +485,7 @@ def collect(project, stage, request):
         raise ValueError("请提供 session 和 profile。")
     if set(request) == keys:
         return collect_probes(project, stage, request)
-    if set(request) - keys - {"change", "baseline", "attempt"} or any(
+    if set(request) - keys - {"change", "baseline", "attempt", "version"} or any(
             not isinstance(request.get(k), str) or not request[k] for k in ("change", "baseline")):
         raise ValueError("两局对照请同时提供 change、baseline、session 和 profile。")
     if request["baseline"] == request["session"]:
@@ -492,7 +493,7 @@ def collect(project, stage, request):
 
     runs = [checked_run(project, request[key]) for key in ("baseline", "session")]
     scene = runs[0][1]["scene"]
-    change = checked_change(project, request["change"], runs)
+    change = checked_change(project, request["change"], runs, request.get("version"))
     loaded = runs[0][1]["loaded_assets"].keys() & runs[1][1]["loaded_assets"].keys()
     profile = load_profile(project, request["profile"])
     record = dict(title=change["intent"], intent=f"{scene} · 两局按 {request['profile']} 复测。",

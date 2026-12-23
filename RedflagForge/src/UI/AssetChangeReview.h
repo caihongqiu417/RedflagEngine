@@ -26,7 +26,7 @@ namespace Redflag
         void Refresh();
         std::vector<Item> m_Items;
         std::filesystem::path m_Project;
-        std::string m_ID, m_Message;
+        std::string m_ID, m_Version, m_Message;
         YAML::Node m_Record;
         std::future<YAML::Node> m_Task;
         double m_NextPoll = 0;

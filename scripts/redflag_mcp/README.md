@@ -106,7 +106,9 @@ Forge 的「角色创作 → 表格」也可以导出和导入这三种表。除
 
 例如想把维修站玩家的站立半径试调到 0.38 米，用 `inspect_scene_fields(scene="Watt-Station.redflag", entity="1101", component="CapsuleCollider3DComponent", proposed={"Radius": 0.38})`。返回的 `value` 取自磁盘场景，`default` 来自引擎创建新组件时的设置，`proposed` 是这次准备试的尺寸。原作者选值时的记录放在 `tuning` 中，改过尺寸后仍可以查。把组件换为 `ScriptComponent` 可以查看场景中已保存的脚本字段，当前支持预览其中的 Float 和 Vector3。[引擎字段定义](../../Redflag/src/Redflag/Scene/ComponentFields.json) · [维修站的取值记录](../../RedflagForge/assets/scenes/Watt-Station.tuning.yaml)
 
-读完后，把返回的 `operations` 和这次修改的意图交给 `propose_asset_change`。每项可以另填 `reason` 说明这次改值的理由，用 `evidence` 列出测试文件。保留返回的修改编号，在 Forge 的创作审查中核对，或用 `apply_asset_change(change=编号)` 保存。有其他人改过同一项时，工具会显示新的值。用 `undo=True` 可以撤销。游戏运行或暂停时都有自己的场景副本，重新从已保存的场景开局即可测试新尺寸。[字段修改与撤销](asset_changes.py) · [使用临时项目的验收脚本](../../tests/check_component_authoring.py)
+　　读完后，把返回的 `operations` 和这次修改的意图交给 `propose_asset_change`。每项可以另填 `reason` 说明改值的理由，用 `evidence` 列出测试文件。保留返回的修改编号，在 Forge 的创作审查中核对。换一个会话接手时，用 `list_asset_changes` 找到编号，再用 `get_asset_change(change=编号)` 核对原值和新值。
+
+　　用 `apply_asset_change(change=编号, version=刚核对的版本)` 保存。撤销时先查看保存后的版本，再调用同一工具并加上 `undo=True`。遇到版本冲突，先重读提案，再决定是否接受新的内容。游戏运行或暂停时都有自己的场景副本，重新从已保存的场景开局即可测试新尺寸。[会话交接](../../docs/Creation-Review.md#接手已有提案) · [字段修改与撤销](asset_changes.py) · [使用临时项目的验收脚本](../../tests/check_component_authoring.py)
 
 ## 项目的界面图片
 

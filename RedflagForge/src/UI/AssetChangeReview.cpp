@@ -1,6 +1,7 @@
 #include "rfpch.h"
 #include "AssetChangeReview.h"
 #include "../ForgeTool.h"
+#include "Redflag/Utils/FileSystem.h"
 #include <imgui.h>
 
 namespace Redflag
@@ -27,6 +28,8 @@ namespace Redflag
     void AssetChangeReview::Select(const std::string& id)
     {
         m_ID = id;
+        m_Record.reset();
+        m_Version.clear();
         m_NextPoll = 0;
         m_Message.clear();
     }
@@ -62,8 +65,11 @@ namespace Redflag
         for (const Item& item : m_Items)
             if (item.File.parent_path().filename().u8string() == m_ID)
             {
-                std::ifstream stream(item.File);
-                m_Record.reset(YAML::Load(stream));
+                // 面板显示的字段和交给保存工具的版本必须来自同一次读取，保留原文件的换行。
+                std::ifstream stream(item.File, std::ios::binary);
+                const std::string bytes(std::istreambuf_iterator<char>(stream), {});
+                m_Record.reset(YAML::Load(bytes));
+                m_Version = FileSystem::Sha256(bytes.data(), bytes.size());
                 break;
             }
     }
@@ -77,11 +83,17 @@ namespace Redflag
                 const YAML::Node result = m_Task.get();
                 m_Message =
                     result["error"] ? result["error"].as<std::string>() : "文件已保存。重新打开该资产后可以看到修改。";
+                m_Version.clear();
                 m_NextPoll = 0;
             }
+            bool changed = false;
             if (ImGui::GetTime() >= m_NextPoll)
             {
+                const std::string previous = m_Version;
                 Refresh();
+                changed = !previous.empty() && previous != m_Version;
+                if (changed)
+                    m_Message = "修改记录已更新，请重新核对原值和新值。";
                 m_NextPoll = ImGui::GetTime() + 1;
             }
             if (m_Items.empty())
@@ -151,7 +163,8 @@ namespace Redflag
                 ImGui::PopID();
             }
             ImGui::Spacing();
-            ImGui::BeginDisabled(m_Task.valid());
+            // 按下和松开之间若换了内容，让这次点击失效。
+            ImGui::BeginDisabled(m_Task.valid() || changed);
             const char* action = applied ? "撤销这次修改" : "应用到项目文件";
             if (ImGui::Button(trial ? "撤销这次试改" : action))
             {
@@ -159,6 +172,7 @@ namespace Redflag
                 request["action"] = "asset-change";
                 request["project"] = m_Project.u8string();
                 request["change"] = m_ID;
+                request["version"] = m_Version;
                 request["undo"] = applied;
                 m_Task = std::async(std::launch::async, RunForgeTool, "forge_review.py", request);
             }

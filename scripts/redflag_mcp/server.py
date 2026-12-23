@@ -253,9 +253,27 @@ def iterate_playtest(scene: str, profile: str, intent: str, rounds: int = 4, rev
         raise ToolError(str(error)) from error
 
 
+@app.tool(annotations=READ_ONLY)
+def list_asset_changes(offset: int = 0, limit: int = 10) -> dict[str, object]:
+    """按最近保存的时间列出 Forge「资产修改」中的记录。offset 从 0 开始，传 id 给 get_asset_change 查看详情。"""
+    try:
+        return asset_changes.list_changes(FORGE, offset, limit)
+    except (OSError, ValueError) as error:
+        raise ToolError(str(error)) from error
+
+
+@app.tool(annotations=READ_ONLY)
+def get_asset_change(change: str) -> dict[str, object]:
+    """查看这笔修改记录中的原值、新值、理由与版本。应用或撤销时请带上本次核对的 version。"""
+    try:
+        return asset_changes.get_change(FORGE, change)
+    except (OSError, ValueError) as error:
+        raise ToolError(str(error)) from error
+
+
 @app.tool()
 def propose_asset_change(intent: str, operations: list[dict]) -> dict[str, object]:
-    """预览同一意图涉及的多个资产。每项给出 asset、field、before、after，可附 reason 和 evidence。组件字段可从 inspect_scene_fields 取得。"""
+    """预览同一意图涉及的多个资产。每项给出 asset、field、before、after，可附 reason 和 evidence。组件字段可从 inspect_scene_fields 取得。应用时传回 id 和 version。"""
     try:
         return asset_changes.propose(FORGE, intent, operations)
     except (OSError, ValueError) as error:
@@ -263,10 +281,10 @@ def propose_asset_change(intent: str, operations: list[dict]) -> dict[str, objec
 
 
 @app.tool()
-def apply_asset_change(change: str, undo: bool = False) -> dict[str, object]:
-    """保存或撤销这次创作修改。先核对全部目标字段，保留作者同时改动的其他字段。"""
+def apply_asset_change(change: str, undo: bool = False, version: str | None = None) -> dict[str, object]:
+    """保存或撤销修改。传入刚核对的 version 可防止误用同一编号下的新内容。返回保存后的版本，冲突时用 get_asset_change 重读。"""
     try:
-        return asset_changes.apply(FORGE, change, undo)
+        return asset_changes.apply(FORGE, change, undo, version=version)
     except (OSError, ValueError) as error:
         raise ToolError(str(error)) from error
 
@@ -427,7 +445,8 @@ def get_capabilities() -> dict[str, object]:
             "packaging": {"tools": ["package_scene"], "kinds": ["scene_assets", "local_player_debug"],
                           "output": "output/packages", "missing_debug_files": missing_package_files(FORGE)},
             "component_fields": {"components": list(component_fields.component_types()), "scope": "saved_scene",
-                                 "tools": ["inspect_scene_fields", "propose_asset_change", "apply_asset_change"]},
+                                 "tools": ["inspect_scene_fields", "list_asset_changes", "get_asset_change",
+                                           "propose_asset_change", "apply_asset_change"]},
             "editable_assets": ["environment zone descriptions", "UI layouts", "UI images and source records"] +
                               (["NPC profile", "NPC behavior links", "NPC animation states"] if npc_assets.TOOL.is_file() else []),
             "npc_tool": npc_assets.TOOL.relative_to(ROOT).as_posix(), "npc_tool_exists": npc_assets.TOOL.is_file(),

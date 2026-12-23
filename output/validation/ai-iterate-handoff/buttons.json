@@ -1,0 +1,261 @@
+{
+  "date": "2026-12-23",
+  "baseline": "368712bd",
+  "method": "独立 ImGui 测试程序使用 AssetChangeReview、RunForgeTool 和项目的 Python 脚本。资产取自维修站和独立维修间的副本，未运行完整游戏。",
+  "timing": {
+    "before": "松开时面板还没刷新",
+    "edge": "松开当帧刷新",
+    "held": "按住时刷新，稍后松开"
+  },
+  "columns": {
+    "shown": "按下按钮时看到的目标值",
+    "original": "点击前资产里的值",
+    "replaced": "替换提案后的目标值",
+    "baseline": "旧版松开按钮后",
+    "new": "新版松开按钮后",
+    "after_confirmation": "看过新内容再次确认后",
+    "source_sha256": "资产副本初始文件的 SHA-256"
+  },
+  "cases": [
+    {
+      "timing": "before",
+      "asset": "assets/ui/panel.yaml",
+      "action": "apply",
+      "shown": 28,
+      "original": 26,
+      "replaced": 42,
+      "baseline": 42,
+      "new": 26,
+      "after_confirmation": 42,
+      "raw_message": "修改记录已更新。请重新查看原值和新值，再决定是否应用或撤销。",
+      "source_sha256": "cfea68b90dd7d752cca31ff1cc4cf4ec8bae1c9da6a0aa27d821092a56943766",
+      "field": [
+        "Elements",
+        {
+          "Text": "prompt"
+        },
+        "Font"
+      ]
+    },
+    {
+      "timing": "before",
+      "asset": "assets/ui/panel.yaml",
+      "action": "undo",
+      "shown": 26,
+      "original": 28,
+      "replaced": 12,
+      "baseline": 12,
+      "new": 28,
+      "after_confirmation": 12,
+      "raw_message": "修改记录已更新。请重新查看原值和新值，再决定是否应用或撤销。",
+      "source_sha256": "cfea68b90dd7d752cca31ff1cc4cf4ec8bae1c9da6a0aa27d821092a56943766",
+      "field": [
+        "Elements",
+        {
+          "Text": "prompt"
+        },
+        "Font"
+      ]
+    },
+    {
+      "timing": "before",
+      "asset": "assets/ai/watt.tree.yaml",
+      "action": "apply",
+      "shown": "收集补给",
+      "original": "收集物资",
+      "replaced": "改采矿石",
+      "baseline": "改采矿石",
+      "new": "收集物资",
+      "after_confirmation": "改采矿石",
+      "raw_message": "修改记录已更新。请重新查看原值和新值，再决定是否应用或撤销。",
+      "source_sha256": "f487bfd385cbf49d0e998f41c57e0996d05d38ad4b2cbb7c29d13d3d6afb4f59",
+      "field": [
+        "Nodes",
+        {
+          "ID": 4
+        },
+        "Name"
+      ]
+    },
+    {
+      "timing": "before",
+      "asset": "assets/ai/watt.tree.yaml",
+      "action": "undo",
+      "shown": "收集物资",
+      "original": "收集补给",
+      "replaced": "搬运货物",
+      "baseline": "搬运货物",
+      "new": "收集补给",
+      "after_confirmation": "搬运货物",
+      "raw_message": "修改记录已更新。请重新查看原值和新值，再决定是否应用或撤销。",
+      "source_sha256": "f487bfd385cbf49d0e998f41c57e0996d05d38ad4b2cbb7c29d13d3d6afb4f59",
+      "field": [
+        "Nodes",
+        {
+          "ID": 4
+        },
+        "Name"
+      ]
+    },
+    {
+      "timing": "edge",
+      "asset": "assets/ui/panel.yaml",
+      "action": "apply",
+      "shown": 28,
+      "original": 26,
+      "replaced": 42,
+      "baseline": 42,
+      "new": 26,
+      "after_confirmation": 42,
+      "raw_message": "修改记录已更新，请重新核对原值和新值。",
+      "source_sha256": "cfea68b90dd7d752cca31ff1cc4cf4ec8bae1c9da6a0aa27d821092a56943766",
+      "field": [
+        "Elements",
+        {
+          "Text": "prompt"
+        },
+        "Font"
+      ]
+    },
+    {
+      "timing": "edge",
+      "asset": "assets/ui/panel.yaml",
+      "action": "undo",
+      "shown": 26,
+      "original": 28,
+      "replaced": 12,
+      "baseline": 12,
+      "new": 28,
+      "after_confirmation": 12,
+      "raw_message": "修改记录已更新，请重新核对原值和新值。",
+      "source_sha256": "cfea68b90dd7d752cca31ff1cc4cf4ec8bae1c9da6a0aa27d821092a56943766",
+      "field": [
+        "Elements",
+        {
+          "Text": "prompt"
+        },
+        "Font"
+      ]
+    },
+    {
+      "timing": "edge",
+      "asset": "assets/ai/watt.tree.yaml",
+      "action": "apply",
+      "shown": "收集补给",
+      "original": "收集物资",
+      "replaced": "改采矿石",
+      "baseline": "改采矿石",
+      "new": "收集物资",
+      "after_confirmation": "改采矿石",
+      "raw_message": "修改记录已更新，请重新核对原值和新值。",
+      "source_sha256": "f487bfd385cbf49d0e998f41c57e0996d05d38ad4b2cbb7c29d13d3d6afb4f59",
+      "field": [
+        "Nodes",
+        {
+          "ID": 4
+        },
+        "Name"
+      ]
+    },
+    {
+      "timing": "edge",
+      "asset": "assets/ai/watt.tree.yaml",
+      "action": "undo",
+      "shown": "收集物资",
+      "original": "收集补给",
+      "replaced": "搬运货物",
+      "baseline": "搬运货物",
+      "new": "收集补给",
+      "after_confirmation": "搬运货物",
+      "raw_message": "修改记录已更新，请重新核对原值和新值。",
+      "source_sha256": "f487bfd385cbf49d0e998f41c57e0996d05d38ad4b2cbb7c29d13d3d6afb4f59",
+      "field": [
+        "Nodes",
+        {
+          "ID": 4
+        },
+        "Name"
+      ]
+    },
+    {
+      "timing": "held",
+      "asset": "assets/ui/panel.yaml",
+      "action": "apply",
+      "shown": 28,
+      "original": 26,
+      "replaced": 42,
+      "baseline": 42,
+      "new": 26,
+      "after_confirmation": 42,
+      "raw_message": "修改记录已更新，请重新核对原值和新值。",
+      "source_sha256": "cfea68b90dd7d752cca31ff1cc4cf4ec8bae1c9da6a0aa27d821092a56943766",
+      "field": [
+        "Elements",
+        {
+          "Text": "prompt"
+        },
+        "Font"
+      ]
+    },
+    {
+      "timing": "held",
+      "asset": "assets/ui/panel.yaml",
+      "action": "undo",
+      "shown": 26,
+      "original": 28,
+      "replaced": 12,
+      "baseline": 12,
+      "new": 28,
+      "after_confirmation": 12,
+      "raw_message": "修改记录已更新，请重新核对原值和新值。",
+      "source_sha256": "cfea68b90dd7d752cca31ff1cc4cf4ec8bae1c9da6a0aa27d821092a56943766",
+      "field": [
+        "Elements",
+        {
+          "Text": "prompt"
+        },
+        "Font"
+      ]
+    },
+    {
+      "timing": "held",
+      "asset": "assets/ai/watt.tree.yaml",
+      "action": "apply",
+      "shown": "收集补给",
+      "original": "收集物资",
+      "replaced": "改采矿石",
+      "baseline": "改采矿石",
+      "new": "收集物资",
+      "after_confirmation": "改采矿石",
+      "raw_message": "修改记录已更新，请重新核对原值和新值。",
+      "source_sha256": "f487bfd385cbf49d0e998f41c57e0996d05d38ad4b2cbb7c29d13d3d6afb4f59",
+      "field": [
+        "Nodes",
+        {
+          "ID": 4
+        },
+        "Name"
+      ]
+    },
+    {
+      "timing": "held",
+      "asset": "assets/ai/watt.tree.yaml",
+      "action": "undo",
+      "shown": "收集物资",
+      "original": "收集补给",
+      "replaced": "搬运货物",
+      "baseline": "搬运货物",
+      "new": "收集补给",
+      "after_confirmation": "搬运货物",
+      "raw_message": "修改记录已更新，请重新核对原值和新值。",
+      "source_sha256": "f487bfd385cbf49d0e998f41c57e0996d05d38ad4b2cbb7c29d13d3d6afb4f59",
+      "field": [
+        "Nodes",
+        {
+          "ID": 4
+        },
+        "Name"
+      ]
+    }
+  ]
+}

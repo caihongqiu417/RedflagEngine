@@ -1,0 +1,50 @@
+\clearpage
+\section{提案的交接与复核}
+
+维修间的提示字号是 26 像素。打开 Forge 的「资产修改」，面板上写着要调到 28。按住「应用到项目文件」，让另一个工具把同一笔提案里的 28 换成 42，再松开鼠标。旧版把 42 写进了文件。检查原值的代码照常执行了，因为资产里的字号一直是 26。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\draw[rounded corners=4pt,draw=line] (0,0) rectangle (15.4,3.65);
+\node[anchor=west,text=blue,font=\small\bfseries] at (.35,3.2) {一次点击中发生的三件事};
+\node[module,text width=3.7cm,minimum height=1.25cm] (a) at (2.6,1.95) {按下应用按钮\\面板显示~~26 $\to$ 28};
+\node[module,text width=3.7cm,minimum height=1.25cm] (b) at (7.7,1.95) {另一工具改了提案\\新目标变为~~42};
+\node[module,text width=3.7cm,minimum height=1.25cm] (c) at (12.8,1.95) {松开按钮\\提示重新核对};
+\draw[flow] (a.east) -- (b.west);
+\draw[flow] (b.east) -- (c.west);
+\node[text=muted] at (7.7,.58) {资产文件里的字号一直是 26。看过新提案并再次点击，才会写入 42。};
+\end{tikzpicture}
+\caption*{根据维修间界面副本的测试重画。箭头按时间从左往右读，图中是新版的处理过程。}
+\end{figure}
+
+\subsection*{同一个编号下的两份内容}
+
+Forge 每秒刷新一次列表。过去按钮只传编号，保存工具可能读到另一份内容。现在 \path{RedflagForge/src/UI/AssetChangeReview.cpp} 的 \code{Refresh} 用同一份文件内容显示字段、计算版本。按住按钮时提案若变了，面板刷新时会取消点击。即使还没刷新，保存工具也会核对版本。
+
+两个 Agent 接手同一笔修改时也能这样核对。下面是 \path{scripts/redflag_mcp/server.py} 提供的 MCP 调用示意。先从列表里找出要接手的编号，读完每项差异后再决定是否应用。
+
+\begin{Code}
+items = list_asset_changes()                 # 最近的修改排在前面
+view = get_asset_change(change=change_id)    # 先核对这笔修改的内容
+apply_asset_change(change=change_id, version=view["version"])
+\end{Code}
+
+保存后，这笔记录变为“已应用”，版本也随之改变。撤销时要核对保存后的版本。旧客户端若省略版本，仍会核对资产原值，但发现不了上图中提案被换过的情况。
+
+\subsection*{应用与撤销的实测结果}
+
+\noindent\begin{tabularx}{\linewidth}{L{24mm}YL{28mm}L{23mm}L{23mm}}
+\toprule
+操作 & 面板原先显示 & 替换后的目标 & 旧版写入 & 新版保留 \\
+\midrule
+应用字号 & 26 $\to$ 28 & 42 & 42 & 26 \\
+撤销字号 & 28 $\to$ 26 & 12 & 12 & 28 \\
+应用节点名 & 收集物资 $\to$ 收集补给 & 改采矿石 & 改采矿石 & 收集物资 \\
+撤销节点名 & 收集补给 $\to$ 收集物资 & 搬运货物 & 搬运货物 & 收集补给 \\
+\bottomrule
+\end{tabularx}
+
+每行分别在刷新前、刷新当帧和刷新后松开按钮。旧版 12 次都写入了替换后的目标。新版 12 次都保留了文件，重新核对后再点也都保存成功。自动试玩若中途退出，恢复时还要用修改前的文件在内存里重做一次。结果和当时写入的文件不同，就停下供作者核对。
+
+\note{旧版为 368712bd。测试单独运行 Forge 的 ImGui 控件，未启动游戏。记录见 \path{output/validation/ai-iterate-handoff/buttons.json}，会话交接可用 \path{tests/check_asset_handoff.py} 复测。}

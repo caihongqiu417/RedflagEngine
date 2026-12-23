@@ -32,11 +32,12 @@ def capture_interval():
 
 
 def write_json(path: Path, value):
-    with NamedTemporaryFile("w", dir=path.parent, delete=False, encoding="utf8") as file:
+    # 保留原来的换行方式。调用者可以用本次写入的原文计算版本，无需重新打开文件。
+    data = (json.dumps(value, ensure_ascii=False, allow_nan=False) + os.linesep).encode("utf8")
+    with NamedTemporaryFile("wb", dir=path.parent, delete=False) as file:
         temporary = Path(file.name)
         try:
-            json.dump(value, file, ensure_ascii=False, allow_nan=False)
-            file.write("\n")
+            file.write(data)
         except BaseException:
             file.close()
             temporary.unlink(missing_ok=True)
@@ -45,6 +46,7 @@ def write_json(path: Path, value):
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
+    return data
 
 
 def read_json(path: Path):
